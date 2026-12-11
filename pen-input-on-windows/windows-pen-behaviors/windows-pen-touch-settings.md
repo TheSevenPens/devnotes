@@ -17,7 +17,7 @@ Read them with `SystemParametersInfo` (the `SPI_GET…` actions). Each writes it
 | --------------------- | -------------------------------------- | -------------------------------------------- |
 | Contact visualization | `SPI_GETCONTACTVISUALIZATION` `0x2018` | touch contact rings                          |
 | Gesture visualization | `SPI_GETGESTUREVISUALIZATION` `0x201A` | gesture visuals; bit `0x08` = press-and-hold |
-| Pen visualization     | `SPI_GETPENVISUALIZATION` `0x201E`     | pen tap / press feedback                     |
+| Pen visualization     | `SPI_GETPENVISUALIZATION` `0x201E`     | pen tap feedback, and the [hover cursor](windows-ink-hover-cursor/README.md) |
 | Pen arbitration       | `SPI_GETPENARBITRATIONTYPE` `0x2020`   | pen/touch arbitration mode                   |
 
 Value constants (`winuser.h`):
@@ -27,6 +27,7 @@ CONTACTVISUALIZATION_OFF  0x0000   ON 0x0001   PRESENTATIONMODE 0x0002
 GESTUREVISUALIZATION_ON   0x001F   // bitmask: TAP 0x01 DOUBLETAP 0x02
                                    //          PRESSANDTAP 0x04 PRESSANDHOLD 0x08 RIGHTTAP 0x10
 PENVISUALIZATION_ON       0x0023   OFF 0x0000
+                                   // bitmask: TAP 0x01 DOUBLETAP 0x02 CURSOR 0x20
 ```
 
 ```c
