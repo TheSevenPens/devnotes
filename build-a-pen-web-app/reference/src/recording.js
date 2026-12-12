@@ -40,8 +40,14 @@ export function parseStrokeCsv(text, { fitTo = null, margin = 40 } = {}) {
     buttons: Number(r.buttons ?? 1),
     phase: r.phase ?? (i === 0 ? 'd' : i === rows.length - 1 ? 'u' : 'm'),
   }));
-  if (xKey === 'desktopX' || fitTo) samples = fit(samples, fitTo, margin);
+  // Desktop-pixel recordings always move to the origin. Document-pixel recordings stay
+  // where they were drawn unless they would fall outside fitTo.
+  if (xKey === 'desktopX' || (fitTo && !inside(samples, fitTo))) samples = fit(samples, fitTo, margin);
   return { meta, samples };
+}
+
+function inside(samples, { width, height }) {
+  return samples.every(s => s.x >= 0 && s.y >= 0 && s.x < width && s.y < height);
 }
 
 // Move (and, only if fitTo is given and the stroke is too big, scale) a stroke into view.

@@ -1,5 +1,7 @@
 # HTML pointer events
 
+For a step-by-step guide with a tested reference implementation, see [Build a pen web app](../build-a-pen-web-app/README.md).
+
 ## Using HTML5 canvas with a stylus
 
 * [https://github.com/amoshydra/draw](https://github.com/amoshydra/draw) ([try it out](https://amoshydra.github.io/draw/))

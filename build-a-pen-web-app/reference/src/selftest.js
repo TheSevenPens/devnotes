@@ -156,7 +156,7 @@ export async function runSelfTest(app) {
   {
     try {
       const text = await (await fetch('strokes/wmpointer-hardware-stroke.csv')).text();
-      hardware = parseStrokeCsv(text, { fitTo: app.layers });
+      hardware = parseStrokeCsv(text, { fitTo: { width: 800, height: 500 } });
       const ps = hardware.samples.map(s => s.pressure);
       check('R2', 'a WinPenKit hardware recording loads and normalizes',
         hardware.samples.length > 100 && Math.max(...ps) <= 1 && Math.min(...ps) >= 0,
@@ -206,7 +206,7 @@ export async function runSelfTest(app) {
       `diameter ${Math.min(...ds).toFixed(2)}..${Math.max(...ds).toFixed(2)} over ${b.dabs.length} dabs`);
   }
   if (hardware) {
-    const L = new LayerStack(app.layers.width, app.layers.height);
+    const L = new LayerStack(800, 500);
     const b = new BrushEngine(L, { size: 12, spacing: 0.15 });
     b.playStroke(hardware.samples);
     let ink = 0;
@@ -242,10 +242,20 @@ export async function runSelfTest(app) {
       `${received.length}/${path.length} samples, max position error ${err.toFixed(4)} px` +
       (err >= 0.01 ? ' (MouseEvent coordinates may be rounded to whole CSS pixels for script-made events)' : ''));
 
-    const direct = new LayerStack(L.width, L.height);
+    // Replay into a small stack (the stroke fits in 400 x 200) to keep memory down at
+    // high scales, then compare that region of the app's paint layer.
+    const direct = new LayerStack(400, 200);
     new BrushEngine(direct, { ...pick(app.brush) }).playStroke(received);
+    let diff = 0, outside = 0;
+    for (let y = 0; y < L.height; y++) for (let x = 0; x < L.width; x++) {
+      const i = (y * L.width + x) * 4;
+      if (x < 400 && y < 200) {
+        const j = (y * 400 + x) * 4;
+        for (let k = 0; k < 4; k++) diff = Math.max(diff, Math.abs(direct.paint.px[j + k] - L.paint.px[i + k]));
+      } else if (L.paint.px[i + 3] !== 0) outside++;
+    }
     check('I2', 'live input and direct replay of the same samples draw the same pixels',
-      sameArray(direct.paint.px, L.paint.px, 1e-6), '');
+      diff <= 1e-6 && outside === 0, `max difference ${diff}, ${outside} stray pixels outside the stroke area`);
     check('I3', 'the canvas has touch-action: none', getComputedStyle(canvas).touchAction === 'none',
       getComputedStyle(canvas).touchAction);
   }
