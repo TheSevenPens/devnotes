@@ -44,7 +44,7 @@ The checks run in pipeline order and the first failure is the one to fix: each l
 * `WintabDiagnostics.DeviceName()`, `DriverScreen()` (the default system context's `lcSys`, `lcOut` and `lcIn` extents) and `ContextTable()` answer without opening a context. A failed open appends the context counts to its error message. `WintabContextTable.AboveStatedMaximum` is true when the driver reports more contexts open than its stated maximum. On a Wacom driver stating 32, opens kept succeeding up to 334, so this is not a capacity check.
 * `WintabDiagnostics.LogPath` names the per-process log, `%TEMP%\WinPenKit.<pid>.log`, which records the context before and after each open. The native DLL logs to `WintabSessionCpp.log`.
 
-**Needs a person.** Every Wintab check. Synthetic pen injection does not reach the Wintab driver, so no automated check exercises any Wintab path.
+**Needs a person.** Every Wintab check. Synthetic pen injection does not reach the Wintab driver, so no automated check exercises any Wintab path. [Injecting Wintab input](../pointer-injection/wintab.md) describes a replacement `wintab32.dll` that would make these checks automatable.
 
 ## Stage 2: Delivery
 
