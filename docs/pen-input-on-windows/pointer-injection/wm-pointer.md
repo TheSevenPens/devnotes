@@ -53,9 +53,9 @@ Position is a whole pixel. Pressure is a whole number. Injected input cannot car
 
 ## Drawing a stroke
 
-A stroke is a sequence of calls. The contact state is in `pointerFlags`:
+A stroke is a sequence of calls. The contact state is in `pointerFlags`. **Every call also sets `POINTER_FLAG_PRIMARY`** (`0x2000`): a single pen is the primary pointer, and without the flag Chrome ignores the input (see [Against Chrome](#against-chrome)).
 
-| Step | Flags |
+| Step | Flags (each also `\| POINTER_FLAG_PRIMARY`) |
 | --- | --- |
 | Hover | `POINTER_FLAG_INRANGE \| POINTER_FLAG_UPDATE` |
 | Pen down | `POINTER_FLAG_INRANGE \| POINTER_FLAG_INCONTACT \| POINTER_FLAG_DOWN` |
@@ -107,11 +107,11 @@ int main(void)
         return 1;
     }
 
-    const POINTER_FLAGS HOVER = POINTER_FLAG_INRANGE | POINTER_FLAG_UPDATE;
-    const POINTER_FLAGS DOWN  = POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT | POINTER_FLAG_DOWN;
-    const POINTER_FLAGS MOVE  = POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT | POINTER_FLAG_UPDATE;
-    const POINTER_FLAGS UP    = POINTER_FLAG_INRANGE | POINTER_FLAG_UP;
-    const POINTER_FLAGS LEAVE = POINTER_FLAG_UPDATE;
+    const POINTER_FLAGS HOVER = POINTER_FLAG_PRIMARY | POINTER_FLAG_INRANGE | POINTER_FLAG_UPDATE;
+    const POINTER_FLAGS DOWN  = POINTER_FLAG_PRIMARY | POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT | POINTER_FLAG_DOWN;
+    const POINTER_FLAGS MOVE  = POINTER_FLAG_PRIMARY | POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT | POINTER_FLAG_UPDATE;
+    const POINTER_FLAGS UP    = POINTER_FLAG_PRIMARY | POINTER_FLAG_INRANGE | POINTER_FLAG_UP;
+    const POINTER_FLAGS LEAVE = POINTER_FLAG_PRIMARY | POINTER_FLAG_UPDATE;
 
     int x0 = 500, y0 = 400;
     InjectPen(pen, x0, y0, HOVER, 0, 0);
@@ -156,6 +156,7 @@ const POINTER_FLAG_INCONTACT: u32 = 0x0000_0004;
 const POINTER_FLAG_DOWN: u32 = 0x0001_0000;
 const POINTER_FLAG_UPDATE: u32 = 0x0002_0000;
 const POINTER_FLAG_UP: u32 = 0x0004_0000;
+const POINTER_FLAG_PRIMARY: u32 = 0x0000_2000;
 
 const PEN_MASK_PRESSURE: u32 = 0x1;
 const PEN_MASK_TILT_X: u32 = 0x4;
@@ -254,11 +255,11 @@ pub fn main() u8 {
     }
     defer DestroySyntheticPointerDevice(pen);
 
-    const hover = POINTER_FLAG_INRANGE | POINTER_FLAG_UPDATE;
-    const down = POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT | POINTER_FLAG_DOWN;
-    const move = POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT | POINTER_FLAG_UPDATE;
-    const up = POINTER_FLAG_INRANGE | POINTER_FLAG_UP;
-    const leave = POINTER_FLAG_UPDATE;
+    const hover = POINTER_FLAG_PRIMARY | POINTER_FLAG_INRANGE | POINTER_FLAG_UPDATE;
+    const down = POINTER_FLAG_PRIMARY | POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT | POINTER_FLAG_DOWN;
+    const move = POINTER_FLAG_PRIMARY | POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT | POINTER_FLAG_UPDATE;
+    const up = POINTER_FLAG_PRIMARY | POINTER_FLAG_INRANGE | POINTER_FLAG_UP;
+    const leave = POINTER_FLAG_PRIMARY | POINTER_FLAG_UPDATE;
 
     const x0: i32 = 500;
     const y0: i32 = 400;
@@ -290,6 +291,16 @@ The `Sleep` between points spaces the input out in time, as a pen moving at a st
 * **Wintab sees none of it.** See [Injecting Wintab input](wintab.md).
 * **One known difference from a real pen.** The barrel-button circle did not appear for an injected pen. See [Disable press-and-hold right-click](../windows-pen-behaviors/disable-press-and-hold-right-click/README.md#the-circle-that-appears-when-a-pen-button-is-pressed).
 
+## Against Chrome
+
+First tried by an AI agent (Gemini, building the pen tester for [devnotes #61](https://github.com/TheSevenPens/devnotes/issues/61)) on 12 December 2026, injecting into a visible window of Chrome 159 on Windows at 225% display scale:
+
+* **Without `POINTER_FLAG_PRIMARY`, Chrome received nothing.** `InjectSyntheticPointerInput` returned success over Chrome's window, and the page got no pointer events at all. This page's samples did not set the flag then; they do now.
+* **With it, Chrome delivered real pen events:** `pointerType` pen, trusted, pressure on the 1/1024 grid, tilt as sent, coalesced samples (up to 3 per move), and `twist` 225°, which confirms the twist fix in Chrome 157 and later through the real Windows path ([the twist bug](../../build-a-pen-web-app/6-live-input.md#known-chromium-bug-twist-on-windows-before-157)).
+* **The eraser did not arrive as the eraser.** With `PEN_FLAG_ERASER | PEN_FLAG_INVERTED` in `penFlags`, with or without `POINTER_FLAG_FIRSTBUTTON`, Chrome reported `buttons` 1 and pressure 0.5, as if the tip were touching, never `buttons` 32. How to inject an eraser that Chrome recognises is not known yet.
+
+These come from the agent's report, not from a run on this site's machines.
+
 ## Where this site uses it
 
 * The sample apps' `--selftest` and `--replay` modes drive WM\_POINTER and framework sessions with injected strokes. See [Stage 8: Verifying the pipeline](../pipeline/8-verifying.md).
@@ -304,6 +315,7 @@ The `Sleep` between points spaces the input out in time, as a pen moving at a st
 | Injected timestamps do not match hardware | Measured; see [Stage 3](../pipeline/3-timing.md) |
 | Injected input does not reach Wintab | Seen in every Wintab self-test attempt |
 | The flag sequence in the table | Common practice; not checked against every framework |
+| Chrome needs `POINTER_FLAG_PRIMARY`; with it, pen, pressure, tilt, twist and coalesced samples arrive; the eraser flags arrive as the tip | Reported by an AI agent with Chrome 159 (see [Against Chrome](#against-chrome)) |
 | Both samples compile for x86 and x86_64 Windows (Zig 0.17.1; the C with `zig cc`, using the MinGW headers) | Checked |
 | Structure sizes in the Zig sample match the SDK headers (96, 120, 152 bytes on x64; 88, 112, 144 on x86) | Checked against the MinGW headers |
 | Either sample draws the stroke when run | Not run |

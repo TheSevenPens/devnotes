@@ -10,9 +10,43 @@ Before building a surface, a canvas or a brush, confirm that the browser is deli
 
 This page also answers questions every later layer depends on: is the pen reported as a pen, does pressure vary, is hover reported, does the pen report tilt, rotation, a barrel button or an eraser, and how often do samples arrive.
 
+## What the browser sends: the basics
+
+Everything on this page, and in the rest of the guide, comes from **pointer events**. The browser sends one to the page each time a mouse, pen or finger does something: `pointerdown`, `pointermove`, `pointerup`, and a few others covered in [Layer 6](6-live-input.md#events-to-handle). Each event carries:
+
+| Property | What it is |
+| --- | --- |
+| `pointerType` | `"pen"`, `"mouse"` or `"touch"`. A tablet pen that arrives as `"mouse"` has no pressure |
+| `clientX`, `clientY` | Position in CSS pixels from the top-left of the window. Often fractional: that comes from display scaling, not from extra pen precision ([Layer 3](3-display.md#what-the-fractions-are-and-are-not)) |
+| `pressure` | 0 to 1. A hovering pen reports 0. A mouse reports 0.5 while any button is down |
+| `tiltX`, `tiltY` | How far the pen leans, in **degrees**, −90 to 90: to the right for positive `tiltX`, toward the user for positive `tiltY`. 0 and 0 is upright |
+| `altitudeAngle`, `azimuthAngle` | The same lean another way, in **radians**. `altitudeAngle` is the angle from the surface: π/2 upright, 0 lying flat. `azimuthAngle` is the direction of the lean around the vertical: 0 toward the right (+X), increasing clockwise, so π/2 toward the bottom of the screen (+Y). Chromium fills both in from `tiltX` and `tiltY` |
+| `twist` | Rotation of the pen around its own axis, in degrees, 0 to 359, for pens that report it |
+| `buttons` | Which buttons are down, as bits added together (below) |
+| `timeStamp` | When the event happened, in milliseconds |
+
+**`buttons`** is a number made by adding these together:
+
+| Bit | Mouse | Pen |
+| --- | --- | --- |
+| 1 | left | tip touching |
+| 2 | right | barrel button |
+| 4 | middle | |
+| 8 | back | |
+| 16 | forward | |
+| 32 | | eraser end touching |
+
+So `buttons` 3 is the tip and the barrel button together, and `buttons & 32` is non-zero when the eraser is touching.
+
+**Touching or hovering.** A pen is touching when the tip bit (1) or the eraser bit (32) is set, **or its pressure is above 0**. The pressure part matters: with the barrel button held, a Wacom pen in Chrome touches with `buttons` 2 and no tip bit. For a mouse, only the left button counts. [Layer 6](6-live-input.md#contact-is-not-pointerdown-and-pointerup) explains why `pointerdown` and `pointerup` are not the same thing as touching.
+
+**Coalesced samples.** A pen reports its position more often than the screen refreshes, and the browser sends at most one `pointermove` per refresh. The readings in between are not lost: `event.getCoalescedEvents()` returns all of them, in order, as an array of events. **Samples received per second** counts those readings (one per coalesced event, or one per `pointermove` without them) over the last second. [Layer 6](6-live-input.md#coalesced-events) covers using them.
+
+**Script-made events.** A page can make its own events with `new PointerEvent('pointermove', { pointerType: 'pen', pressure: 0.5, buttons: 1, clientX: 100, clientY: 100, bubbles: true })` and send them with `element.dispatchEvent(...)`. Self-tests do this. Two things differ from a real pen: `setPointerCapture` throws for them (wrap it in `try`/`catch`), and `getCoalescedEvents()` returns an empty list (fall back to the event itself).
+
 ## The reference readout page
 
-[reference-readout/index.html](reference-readout/index.html) is one HTML file with no canvas, no modules and no dependencies. **Open it straight from disk** (double-click it); unlike the drawing reference, it needs no web server.
+[reference-readout/index.html](reference-readout/index.html) is one HTML file with no canvas, no modules and no dependencies. **Open it straight from disk** (double-click it); unlike the drawing reference, it needs no web server. Chromium treats a page opened from disk (`file://`) as a secure page, so `getCoalescedEvents` is available there; it is missing only on pages that are not secure, such as `about:blank` or a page loaded from a `data:` URL.
 
 It shows:
 
@@ -58,7 +92,7 @@ When the pen is reported as a pen, pressure varies, and contact and hover both s
 
 ## Checks
 
-`index.html?selftest` dispatches script-made pen and mouse events and checks the readouts. As everywhere in this guide, script-made events test the page, not the pen; the table above is the real test.
+`index.html?selftest` dispatches script-made pen and mouse events and checks the readouts. As described [above](#what-the-browser-sends-the-basics), its `setPointerCapture` call is wrapped in `try`/`catch`, because capture throws for script-made events. As everywhere in this guide, script-made events test the page, not the pen; the table above is the real test.
 
 | Id | Check |
 | --- | --- |

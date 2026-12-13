@@ -123,3 +123,12 @@ Measured on 12 December 2026 with [How many pressure levels arrive?](reference-p
 
 Kleki in Safari also got only 0.5, so Safari's result is not specific to this page. See [Pressure levels](6-live-input.md#pressure-levels).
 
+## Windows built-in pen support, Chrome
+
+Measured by hand on 12 December 2026, with Windows' own pen support (no Wacom driver and no OpenTabletDriver), in Chrome 159.0.8154.58 (64-bit) on Windows, while trying the app Gemini built for [devnotes #61](https://github.com/TheSevenPens/devnotes/issues/61). The tablet was a Wacom; rotation was tried with a **Wacom Art Pen**.
+
+* **A still pen sends nothing.** Pressing down and holding still, or changing only the pressure, produced no events; they resumed only when the pen moved. A native app gets reports the whole time. See [A still pen sends nothing](6-live-input.md#a-still-pen-sends-nothing).
+* **Hover is reported**, so an app can show the pen is hovering, not touching.
+* **Pressure, tilt direction and tilt amount** all worked in the app's brushes.
+* **Barrel rotation with the Art Pen turned smoothly through a full turn**, with no jump at 180°. This is the real-pen confirmation that the twist bug is fixed in current Chrome ([the twist bug](6-live-input.md#known-chromium-bug-twist-on-windows-before-157)).
+

@@ -16,10 +16,12 @@ There are three ways to get closer to a real pen without a person. Each one goes
 | --- | --- | --- | --- | --- | --- | --- |
 | Script-made `PointerEvent` | No | No | No | No | Yes (any `buttons`) | Yes |
 | **Chrome DevTools Protocol** | Yes | Yes | No | No | No | Yes, any OS |
-| **OS-level injection** (Windows, macOS) | Yes | Yes | Yes | No | Yes | No: needs a desktop session |
+| **OS-level injection** (Windows, macOS) | Yes | Yes | Yes | No | Not in Chrome on Windows so far (arrives as the tip) | No: needs a desktop session |
 | Real pen | Yes | Yes | Yes | Yes | Yes | No: needs a person |
 
 Use all of them for what each is good at. The real-pen test ([Layer 6](6-live-input.md#real-pen-acceptance-test-required)) is still required: only it shows what a particular pen and driver send ([What a real pen does](what-a-real-pen-does.md)).
+
+**A test only catches bugs in the layers it passes through.** The barrel rotation bug is the example. Chrome on Windows before version 157 reported `twist` as 0 to 179, twice per turn ([the twist bug](6-live-input.md#known-chromium-bug-twist-on-windows-before-157)). The bug was in Chrome's conversion of the pen data it gets from Windows. Script-made events and the DevTools Protocol both enter the browser after that conversion, so they hand the page whatever rotation the test chose, and a test of rotation passes even on a Chrome that has the bug. Only input that comes through Windows, injected or from a real pen that reports rotation, can show it. When the Gemini build for [devnotes #61](https://github.com/TheSevenPens/devnotes/issues/61) tested its rotation brush with script-made events and the DevTools Protocol, every check passed, and those checks could not have seen the bug either way. It then injected pen input through Windows, the one path that could: a `twist` of 225° arrived intact, which confirms the fix in Chrome 159. So when a check passes, ask which layers its input went through.
 
 ## Chrome DevTools Protocol
 
@@ -52,7 +54,7 @@ Limits:
 
 * **No eraser.** `button` only names left, middle, right, back and forward, so `buttons` 32 cannot be sent. (`"back"` gives `buttons` 8.)
 * **Only what you send.** No operating system or driver is involved, so none of their behaviour appears: no hidden cursor, no Windows barrel ring, no missing tip bit unless you send it that way.
-* **`getCoalescedEvents` exists only in secure contexts.** Serve the page from `http://localhost` or `127.0.0.1`, not `about:blank` or a data URL, or the method is missing.
+* **`getCoalescedEvents` exists only in secure contexts.** `http://localhost`, `127.0.0.1` and pages opened from disk (`file://`) count; `about:blank` and data URLs do not, and there the method is missing.
 
 ### The reference's test
 
@@ -91,7 +93,13 @@ Injection hands pen input to the operating system, which passes it to the browse
 
 `CreateSyntheticPointerDevice` and `InjectSyntheticPointerInput` inject `WM_POINTER` pen input, with pressure, tilt, rotation, the barrel button and the eraser. Chrome on Windows reads pen input from `WM_POINTER`, so it should see injected input as a pen. See [Injecting WM\_POINTER input](../pen-input-on-windows/pointer-injection/wm-pointer.md), with samples in C and Zig.
 
-Not yet tried against Chrome. Known so far: Windows' barrel-button circle did not appear for an injected pen (in an Avalonia window), so injected and real input are not identical.
+**Tried against Chrome 159** by the Gemini build for [devnotes #61](https://github.com/TheSevenPens/devnotes/issues/61) (details in [Against Chrome](../pen-input-on-windows/pointer-injection/wm-pointer.md#against-chrome)):
+
+* Every call must set **`POINTER_FLAG_PRIMARY`**. Without it, injection reports success and Chrome receives nothing.
+* With it, Chrome delivers trusted pen events with pressure (on the 1/1024 grid), tilt, `twist` and coalesced samples. A `twist` of 225° arrived intact, confirming the twist fix through the real Windows path.
+* The eraser flags arrived as the tip (`buttons` 1), not as the eraser (`buttons` 32).
+
+Windows' barrel-button circle did not appear for an injected pen either (in an Avalonia window), so injected and real input are not identical.
 
 ### macOS
 

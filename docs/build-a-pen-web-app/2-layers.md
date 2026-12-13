@@ -23,13 +23,17 @@ The composite is rebuilt from these, bottom to top, source-over. It is rebuilt o
 
 Dabs within one stroke overlap heavily: with spacing at 15% of the diameter, each pixel on the stroke's centre line is under six or seven dabs. If each dab is drawn at 50% opacity onto the paint layer, the stroke's centre comes out nearly opaque, and its edges, where fewer dabs overlap, come out lighter.
 
-The reference draws dabs onto the stroke layer with a **max** blend at full opacity: each pixel keeps the highest coverage any dab gave it. When the stroke is composited, its opacity is applied once. A 50% stroke is 50% everywhere. This is what most painting programs call stroke opacity, as opposed to flow.
+The reference draws dabs onto the stroke layer with a **max** blend at full opacity: each pixel keeps the highest coverage any dab gave it.
+
+With premultiplied colour, "max" is decided by **alpha**, and the winner replaces the **whole pixel**, not each channel on its own. For a dab of colour `(r, g, b, a)` covering a pixel by `c`, its alpha there is `sa = a × c`. If `sa` is greater than the pixel's alpha, the pixel becomes `(r × c, g × c, b × c, sa)` (premultiplied: `r`, `g`, `b` already include `a`); otherwise it is left alone. Taking the maximum of each channel separately looks the same in black and white, and gives wrong colours as soon as two dabs differ in colour or opacity. When the stroke is composited, its opacity is applied once. A 50% stroke is 50% everywhere. This is what most painting programs call stroke opacity, as opposed to flow.
 
 If you want dab build-up (flow or airbrush), draw dabs with source-over at a low alpha instead. C3 then no longer applies.
 
 ## The overlay
 
 The brush outline preview is drawn on the overlay: a circle at the pen position, sized to what the next dab would be. Clearing it means clearing its bounding box on the overlay and marking that box dirty. Paint is never touched, so the preview cannot leave marks.
+
+**A second option: a separate canvas on top.** The software overlay is exact and easy to test, and it is cheap for a small circle. A large preview costs more: an outline bigger than the brush (such as a tilt or rotation guide) means rasterizing it, recompositing a larger dirty area and copying it to the screen every frame. The alternative is a transparent `<canvas>` placed exactly over the drawing canvas (`position: absolute`, `pointer-events: none`), sized from the same `device-pixel-content-box` and drawn with the browser's 2D drawing, mapped through the same document coordinates. The drawing layers are then never recomposited for the preview. The costs: the preview is drawn by the browser, not by your own arithmetic, so the exact checks do not apply to it; the two canvases must stay the same size and position at every scale and offset; and an overlay layer kept only for tests is code that no longer matches the app. Choose one and test the one you ship. In the Gemini build for [devnotes #61](https://github.com/TheSevenPens/devnotes/issues/61), a stacked canvas drew 200 large rotated ellipses in about 1 ms; the software overlay was not measured against it.
 
 ## Checks
 

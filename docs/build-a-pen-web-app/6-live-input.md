@@ -81,7 +81,19 @@ Cancellation is not a release: never draw to a cancel or capture-loss position, 
 ## Clear, and leaving the canvas
 
 * **Clear during a stroke** must abandon that stroke, or the stroke's remaining moves and its release commit it again after the clear. The reference's `clear()` drops queued samples and cancels the open stroke; later moves of that stroke draw nothing.
+
+  **Watch the interaction with per-sample contact.** Clear cancels the *brush* stroke, but the pen is still touching. If clear also resets the input's state, the very next move is a touching sample with no stroke open, and per-sample contact starts a new stroke: the clear appears not to work. The reference avoids this because clear does not touch the input layer: the input still holds the pen as drawing, so later moves are plain moves ('m'), which the cancelled brush ignores, and a new stroke ('d') can only start after contact ends. If your design resets input state on clear, remember the pointer that was drawing and ignore it until it lifts, including samples already queued for the next frame.
 * **Leaving the canvas while hovering** removes the brush preview and ends ownership. A stroke in progress is unaffected: with pointer capture, it keeps receiving moves outside the canvas.
+
+## A still pen sends nothing
+
+A native Windows app reading the pen keeps receiving reports while the pen rests on the surface, around 200 a second, even when nothing moves. **A web page does not.** In Chrome 159 on Windows, a pen pressed down and held still produced no events at all, and changing only the pressure, without moving, did not produce any either: events came again only when the pen moved to a new position. (Measured by hand on 12 December 2026, with Windows' built-in pen support and no vendor driver. The Pointer Events specification says a change of pressure alone should fire `pointermove`; this setup did not.)
+
+What follows for an app:
+
+* **Do not expect a sample per time interval.** Anything that should happen while the pen is still must run on its own timer: an airbrush that keeps spraying ([Time is not used, except by the airbrush](5-brush-engine.md#time-is-not-used-except-by-the-airbrush)), a pressure graph that keeps scrolling, a "pen idle" indicator.
+* **Pressing harder in one spot shows nothing until the pen moves.** A pressure readout, graph or brush that responds to pressure alone will look stuck while the pen is still. That is the input, not a bug in the app.
+* **Received samples per second drops to zero** while the pen is still. It measures delivery, not the tablet.
 
 ## Coalesced events
 
@@ -94,6 +106,8 @@ function onMove(e) {
   for (const ev of list) queue.push(sampleFrom(ev));
 }
 ```
+
+**`getCoalescedEvents` exists only on secure pages.** In Chromium that means pages served over `https`, from `localhost` or `127.0.0.1`, or opened from disk (`file://`). On a page that is not secure, such as `about:blank` or one loaded from a `data:` URL, the method is missing. The `?.()` above then falls back to the event itself, so nothing fails, but every move gives one sample instead of all of them. Test pages are where this bites: a test that loads its page from a `data:` URL silently tests the fallback, not the real thing.
 
 Reading only the `pointermove` event itself drops most of the pen's samples. Fast strokes then turn into long straight segments, and anything that works per sample changes its result: an exponential moving average over the outer events only is a different filter from the same average over every coalesced sample. If two views of one app process input differently, they are not comparing the same thing.
 
@@ -109,9 +123,9 @@ Chromium also has `pointerrawupdate`, fired for every report without waiting for
 | --- | --- |
 | `clientX`, `clientY` | CSS pixels, often fractional. Map with layer 3; never round. In Chromium on Windows these are screen positions, not digitizer positions: the fraction comes from display scaling. See [What the fractions are](3-display.md#what-the-fractions-are-and-are-not). |
 | `pressure` | 0 to 1. A mouse reports 0.5 while a button is down and 0 otherwise. A hovering pen reports 0. **Not as fine as the tablet:** see [Pressure levels](#pressure-levels). |
-| `tiltX`, `tiltY` | −90 to 90 degrees. Newer browsers also offer `altitudeAngle` and `azimuthAngle`. |
+| `tiltX`, `tiltY` | −90 to 90 **degrees**. Newer browsers also offer `altitudeAngle` and `azimuthAngle`, in **radians**: altitude π/2 upright and 0 flat; azimuth 0 toward +X, clockwise, π/2 toward +Y. See [Layer 0](0-is-pen-data-arriving.md#what-the-browser-sends-the-basics). |
 | `twist` | 0 to 359 degrees of barrel rotation, for pens that report it. **Chromium on Windows before version 157 reports only 0 to 179**; see [the twist bug](#known-chromium-bug-twist-on-windows-before-157). |
-| `buttons` | Bit 1 is the tip or left button, bit 2 the barrel button, bit 32 the eraser |
+| `buttons` | Bits added together: 1 tip or left, 2 barrel or right, 4 middle, 8 back, 16 forward, 32 eraser |
 | `pointerType` | `pen`, `mouse` or `touch` |
 | `timeStamp` | Milliseconds, high resolution in most browsers. Coalesced events carry their own. |
 

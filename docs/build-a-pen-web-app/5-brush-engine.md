@@ -25,6 +25,8 @@ The rest of this page describes approach 3, which the reference uses unless told
 
 The engine stamps round dabs along the path. The distance between dabs is a fraction of the dab diameter (`spacing`, 0.15 by default), with a floor of half a pixel so tiny dabs cannot stall it.
 
+**The spacing comes from the last dab, not the new sample.** The distance to the next dab is `spacing × diameter`, using the diameter of the dab just placed (from the pressure at that dab), not of the sample just received. Using the new sample's pressure makes the spacing jump whenever pressure changes quickly, and B1 and B3 fail.
+
 The distance left over at the end of one input segment is **carried into the next**. That gives the property worth having: where the dabs land does not depend on how the input was split into events. One 100-pixel segment and a hundred 1-pixel segments put dabs in the same places. [Rendering options for paint apps](../rendering-for-pen-apps.md) explains this property, called segmentation invariance, and how Krita implements it.
 
 Drawing one line per event instead gives sparse, angular ink when the pen moves fast, and a stroke that looks different depending on the event rate.
@@ -35,6 +37,14 @@ Diameter is `size × (minSizeFraction + (1 − minSizeFraction) × curve(pressur
 
 Replaying the same recording through each curve is how to see what a pressure curve does to a real stroke, without a person drawing it three times.
 
+## Elliptical dabs: tilt and rotation brushes
+
+The reference only stamps round dabs. A brush that shows tilt or barrel rotation stamps ellipses, and that raises three things a round brush never meets.
+
+* **Which angle turns the ellipse.** For a tilt brush, use `azimuthAngle`: in radians, 0 pointing right (+X) and increasing clockwise, so π/2 points down (+Y). That is the same direction as canvas 2D `rotate()`, so it can be used directly. How far the pen leans comes from `altitudeAngle`: π/2 upright, 0 flat. For a rotation brush, use `twist`, which is in **degrees** (0 to 359): convert it, and do not mix in tilt. The units and directions are in [Layer 0](0-is-pen-data-arriving.md#what-the-browser-sends-the-basics).
+* **Spacing.** Spacing a round dab by its diameter works in every direction. An ellipse is wide one way and narrow the other, so spacing it by its long axis leaves gaps whenever the stroke runs across the long axis: the stroke breaks into separate ovals. The safe rule is to space by the **short axis**. The exact rule is the ellipse's width along the direction of travel, which gives fewer dabs when the stroke runs along the long axis.
+* **Interpolating the angle between samples.** Angles wrap around. Going from 350° to 10° is a 20° turn, but averaging the numbers sweeps 340° the long way round. Interpolate along the shorter arc. On Windows Chromium before 157, `twist` also jumps from 179 to 0 ([the twist bug](6-live-input.md#known-chromium-bug-twist-on-windows-before-157)).
+
 ## Time is not used, except by the airbrush
 
 With the airbrush off (the default), the engine ignores `timeUs`. Spacing is by distance; pressure is interpolated by distance. This makes it immune to the slow second point and to uneven event timing (B4).
@@ -43,9 +53,9 @@ The airbrush is the deliberate exception: it uses sample timestamps, not the wal
 
 ## Opacity, flow and build-up
 
-Dabs overlap heavily. With spacing at 15% of the diameter, a point on the stroke's centre line is under six or seven dabs. What happens where they overlap is a choice, and it decides what "opacity" means:
+Dabs overlap heavily. With spacing at 15% of the diameter, a point on the stroke's centre line is under six or seven dabs; at 10%, about ten. What happens where they overlap is a choice, and it decides what "opacity" means:
 
-* **Do nothing special: every dab is painted over the last (flow).** Each dab adds its alpha on top: two at 50% give 75%, three give 87.5%. A stroke at 30% comes out nearly opaque in the middle (B8 measures 0.97), and denser stroke parts come out darker than sparse ones, so the result depends on dab spacing and on how many samples land close together. Painting programs call this **flow**, and use it on purpose for build-up and airbrush effects (`blend: 'flow'`).
+* **Do nothing special: every dab is painted over the last (flow).** Each dab adds its alpha on top: two at 50% give 75%, three give 87.5%. A stroke at 30% comes out nearly opaque in the middle: under *n* dabs the centre reaches 1 − 0.7ⁿ, so about 0.92 at the default 15% spacing and 0.97 at 10% (B8 uses 10%), and denser stroke parts come out darker than sparse ones, so the result depends on dab spacing and on how many samples land close together. Painting programs call this **flow**, and use it on purpose for build-up and airbrush effects (`blend: 'flow'`).
 * **Paint the stroke into its own buffer, keeping the maximum, and apply opacity once (stroke opacity).** Each pixel of the stroke layer keeps the highest alpha any dab gave it, and the whole stroke is composited onto the paint at its opacity when it is drawn. A stroke at 30% is 30% everywhere, and a stroke that crosses itself does not darken. Separate strokes still build up on each other, as paint does. This is the reference's default (`blend: 'stroke'`), using the stroke layer from [Layers](2-layers.md#the-stroke-layer-and-opacity).
 
 **When pressure controls opacity** (`opacityFromPressure`), each dab's alpha comes from the pressure curve at that point:
@@ -74,7 +84,7 @@ The reference draws straight between samples, with no smoothing. Klecks, for com
 | B5 | Noisy pressure near zero never shrinks a dab below the minimum size | Strokes that break up at light pressure |
 | B6 | In the rendered hardware recording, the pixels at least half covered form one connected region containing every dab's centre | A stroke that breaks up on real data |
 | B7 | A pen held still for 100 samples, then moved in 20 px steps: every-sample stamps 100 dabs on the still point; new-position stamps 1 but leaves 20 px gaps; distance stamps 1 and leaves no gap larger than the spacing | The placement ladder, measured |
-| B8 | The same dense stroke at 30%: as flow its centre builds up past 0.95; as stroke opacity it is exactly 0.3 | Opacity building up inside a stroke when it should not |
+| B8 | The same dense stroke at 30%, with spacing 0.1 (10%): as flow its centre builds up past 0.95; as stroke opacity it is exactly 0.3 | Opacity building up inside a stroke when it should not |
 | B9 | Pressure-to-opacity at pressure 0.2, stroke opacity: a stroke crossing itself stays at 0.2; a second stroke over it gives 0.36 | Overlaps inside a stroke darkening; separate strokes not building up |
 | B10 | Airbrush at 100 Hz, pen still for 500 ms, flow 0.2: 51 dabs and alpha above 0.99; with the rate at 0, one dab at 0.2 | Airbrush not depositing, or depositing when off |
 
@@ -85,6 +95,6 @@ Each of B3, B4, B6, B9 and B10 has been confirmed to fail when the fault it targ
 ## Things that go wrong
 
 * **Resetting the spacing accumulator at each event.** B1 fails. Fast strokes get dabs at every event and none between.
-* **Spacing from the new sample's pressure instead of the last dab's.** Spacing jumps when pressure changes quickly. The reference uses the pressure at the last dab.
+* **Spacing from the new sample's pressure instead of the last dab's.** Spacing jumps when pressure changes quickly. See [Dabs, spaced by distance](#dabs-spaced-by-distance).
 * **No dab at pen-down.** A tap leaves nothing. The reference stamps a dab on `begin`.
 * **Opacity per dab.** Overlapping dabs darken the stroke. See [Layers](2-layers.md#the-stroke-layer-and-opacity).
