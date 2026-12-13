@@ -29,9 +29,9 @@ Last run, Chromium headless:
 
 | Run | Result |
 | --- | --- |
-| Scales 1, 1.25, 1.5, 1.75, 2, 3 | 28/28 at every scale |
-| Scales 1.25 and 1.5, canvas offset 0.37 CSS px | 28/28 |
-| Fallback sizing, scales 1, 1.5 and 2 | 28/28 |
+| Scales 1, 1.25, 1.5, 1.75, 2, 3 | 32/32 at every scale |
+| Scales 1.25 and 1.5, canvas offset 0.37 CSS px | 32/32 |
+| Fallback sizing, scales 1, 1.5 and 2 | 32/32 |
 
 Each run starts a fresh page at its scale. None of them changes the scale of a page that is already open.
 
@@ -41,7 +41,7 @@ Each run starts a fresh page at its scale. None of them changes the scale of a p
 node check-faults.mjs
 ```
 
-For each of ten known faults, this copies the reference to a temporary folder, puts the fault in, runs the self-test at scale 1, and expects the named check to fail. Last run, every fault was caught:
+For each of 14 known faults, this copies the reference to a temporary folder, puts the fault in, runs the self-test at scale 1, and expects the named check to fail. Last run, every fault was caught:
 
 | Fault put back | Check expected to fail | Checks that failed |
 | --- | --- | --- |
@@ -50,11 +50,15 @@ For each of ten known faults, this copies the reference to a temporary folder, p
 | Timestamps rounded on save | R1 | R1 |
 | Pressure not interpolated between samples | B3 | B3 |
 | A long input gap stamps an extra, larger dab | B4 | B4 |
-| Dabs spaced three diameters apart | B6 | C3, D5, B2, B3, B6, I6, I7 |
+| Dabs spaced three diameters apart | B6 | C3, D5, B2, B3, B6, I6, I7, I8 |
 | Touch accepted | I4 | I4 |
-| Moves from any pointer accepted during a stroke | I5 | I4, I5 |
+| Any accepted pointer can take over during a stroke | I5 | I5 |
 | A cancelled stroke is committed | I6 | I6, I7 |
-| Lost pointer capture not handled | I7 | I7 |
+| Lost pointer capture not handled | I7 | I7, I8, I9, I11 |
+| No pen pressure fallback for contact | I8 | I8 |
+| The release sample always drawn | I9 | I9 |
+| Clear does not cancel the stroke in progress | I10 | I10 |
+| `pointerleave` not handled | I11 | I11 |
 
 The D3 fault shows why the corners were added: with the offset dropped from both directions, the round trip alone still passed.
 

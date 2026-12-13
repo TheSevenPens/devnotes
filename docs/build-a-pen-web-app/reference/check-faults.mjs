@@ -24,12 +24,20 @@ const faults = [
     edits: [['Math.max(0.5, this.spacing * this.diameterFor', 'Math.max(0.5, 3 * this.diameterFor']] },
   { check: 'I4', file: 'src/input.js', what: 'touch accepted',
     edits: [['touch: false', 'touch: true']] },
-  { check: 'I5', file: 'src/input.js', what: 'moves from any pointer accepted during a stroke',
-    edits: [['if (drawing ? e.pointerId !== this.activePointer : !this.#accepted(e)) return;', '']] },
+  { check: 'I5', file: 'src/input.js', what: 'any accepted pointer can take over during a stroke',
+    edits: [['if (this.owner !== null || !this.#accepted(e)) return false;', 'if (!this.#accepted(e)) return false;']] },
   { check: 'I6', file: 'src/app.js', what: 'a cancelled stroke is committed',
-    edits: [['this.brush.cancel();', 'this.brush.end();']] },
+    edits: [["{ this.recording = []; this.brush.cancel(); }", "{ this.recording = []; this.brush.end(); }"]] },
   { check: 'I7', file: 'src/input.js', what: 'lost pointer capture not handled',
     edits: [["canvas.addEventListener('lostpointercapture', e => this.#cancel(e));", '']] },
+  { check: 'I8', file: 'src/input.js', what: 'no pressure fallback: a tip touching with only the barrel bit is not contact',
+    edits: [[' || ev.pressure > 0;', ';']] },
+  { check: 'I9', file: 'src/brush.js', what: 'the release sample is always drawn',
+    edits: [['if (s && s.pressure > 0) this.add(s);', 'if (s) this.add(s);']] },
+  { check: 'I10', file: 'src/app.js', what: 'Clear does not cancel the stroke in progress',
+    edits: [['    this.queue.length = 0;\n    this.brush.cancel();\n', '']] },
+  { check: 'I11', file: 'src/input.js', what: 'pointerleave not handled',
+    edits: [["canvas.addEventListener('pointerleave', e => this.#leave(e));", '']] },
 ];
 
 let bad = 0;

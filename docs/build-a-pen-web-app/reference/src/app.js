@@ -41,6 +41,7 @@ export class PenApp {
       else if (s.phase === 'm') { this.recording.push(s); this.brush.add(s); }
       else if (s.phase === 'u') { this.recording.push(s); this.brush.end(s); this.lastStroke = this.recording; }
       else if (s.phase === 'c') { this.recording = []; this.brush.cancel(); }
+      // 'x': the pointer left while hovering; only the preview changes.
       hover = s;
     }
     this.queue.length = 0;
@@ -53,13 +54,19 @@ export class PenApp {
     const ov = this.layers.overlay;
     ov.clear(this.outline);
     this.layers.markDirty(this.outline);
-    if (s.phase === 'u' || s.phase === 'c') { this.outline = Rect.empty(); return; }
+    if (s.phase === 'u' || s.phase === 'c' || s.phase === 'x') { this.outline = Rect.empty(); return; }
     const d = this.brush.diameterFor(s.phase === 'h' ? 1 : s.pressure);
     this.outline = ov.strokeCircle(s.x, s.y, d / 2, 1, [0.2, 0.5, 1, 0.9]);
     this.layers.markDirty(this.outline);
   }
 
+  // Clear also abandons the stroke in progress: queued samples are dropped, the open
+  // stroke is cancelled, and later moves and the release of that stroke draw nothing
+  // (the engine ignores add/end while no stroke is open).
   clear() {
+    this.queue.length = 0;
+    this.brush.cancel();
+    this.recording = [];
     this.layers.paint.clear();
     this.layers.markDirty(new Rect(0, 0, this.layers.width, this.layers.height));
   }

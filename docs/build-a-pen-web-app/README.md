@@ -36,11 +36,30 @@ So the app is built in layers, in this order, and each layer has checks that mus
 | 3 | [Display and coordinates](3-display.md) | A canvas that shows the image at one device pixel per pixel, and maps pointer positions to it | D1–D5 |
 | 4 | [Recorded strokes](4-recordings.md) | Pen data from files: real recordings and synthetic test strokes | R1–R2 |
 | 5 | [Brush engine](5-brush-engine.md) | Turning samples into dabs, driven only by recordings | B1–B6 |
-| 6 | [Live pen input](6-live-input.md) | Pointer events from a real pen, last of all | I1–I7 |
+| 6 | [Live pen input](6-live-input.md) | Pointer events from a real pen, last of all | I1–I11 |
+
+[Evaluation checklist](checklist.md) is for reviewing an existing pen app, led by the mistakes people make most often.
 
 [Verifying](7-verifying.md) covers the self-test that runs all of these checks, how to run it headless at several display scales, and how to tell a real failure from a test-environment artifact.
 
 **Live pen input comes last on purpose.** Agents tend to connect the pen early, because it feels like the core of the app. Then every problem has to be debugged with a person drawing, and hand-drawn strokes are never the same twice. Recorded pen data is the same every time, needs no person, and can hold the strange things real tablets do. By the time the pen is connected, everything below it has passed its checks. That narrows the search, but does not rule the lower layers out: they can still fail on inputs the checks never tried. When a live stroke looks wrong, save it and replay it. If the replay looks wrong too, the problem is below the input layer.
+
+## If you are building a test page, not a drawing app
+
+Not every pen-aware page needs all six layers. A diagnostic page that shows what a tablet reports, or a tool that compares pressure curves, can draw directly with canvas 2D. Use this table to decide what applies:
+
+| Need | Diagnostic or test page | Drawing app | Reusable painting foundation |
+| --- | --- | --- | --- |
+| Canvas sized in device pixels, exact coordinate mapping (layer 3) | Yes | Yes | Yes |
+| Input ownership, contact per sample, cancel and release handling (layer 6) | Yes | Yes | Yes |
+| Honest readouts: received rate, screen-coordinate fractions, `twist` on old Chromium | Yes | If shown | If shown |
+| Coalesced events | Yes, if it measures or draws strokes | Yes | Yes |
+| Own pixel buffer and exact rasterization (layer 1) | No: canvas 2D is fine | Optional | Yes |
+| Layers and compositing (layer 2) | No | When needed (preview, stroke opacity) | Yes |
+| Recordings and replay (layer 4) | Optional | Recommended | Yes |
+| Distance-spaced brush engine (layer 5) | No | Yes | Yes |
+
+The build order still holds for whatever you do build: get the canvas and mapping right before trusting what you draw, and the input layer last. The [evaluation checklist](checklist.md) marks which items apply to which kind of page.
 
 ## When a check fails
 
@@ -65,7 +84,7 @@ When adding a check of your own, confirm it can fail: break the thing it checks 
 
 Use it in whichever way suits the project. Copy one layer, copy all of them, or only use the checks against your own code. Serve the folder over HTTP (ES modules do not load from `file://`), open `index.html`, and draw. Open `index.html?selftest` to run the checks in the page.
 
-All 28 checks pass in headless Chromium at display scales 1, 1.25, 1.5, 1.75, 2 and 3, with the canvas on and off the CSS pixel grid. [check-faults.mjs](reference/check-faults.mjs) puts ten known faults back into the code one at a time and confirms the matching check fails for each. The live pen path has been tested with script-made pointer events, not with a real pen.
+All 32 checks pass in headless Chromium at display scales 1, 1.25, 1.5, 1.75, 2 and 3, with the canvas on and off the CSS pixel grid. [check-faults.mjs](reference/check-faults.mjs) puts 14 known faults back into the code one at a time and confirms the matching check fails for each. The live pen path has been tested with script-made pointer events, not with a real pen.
 
 ## Design choices in the reference
 

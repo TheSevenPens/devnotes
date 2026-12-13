@@ -1,0 +1,102 @@
+---
+description: A checklist for reviewing a pen-aware web app, led by the mistakes people and agents make most often. Written for AI agents; usable by people.
+---
+
+# Evaluation checklist
+
+Use this page to review an existing pen-aware web app, or to check your own before calling it done. The rest of this guide explains how to **build**; this page says what to **check**, how, and what passing looks like.
+
+**If you are an agent reviewing an app:** work through the steps in order. Report each item as pass, fail or not applicable, with evidence: a file and line, a command you ran and its output, or "needs a real pen". Say what you ran and what you only read. Do not recommend features the app does not need (step 1).
+
+Target browser: Chromium (Chrome, Edge). Behavior in Firefox and Safari is out of scope unless the app's owner asks; see [known issues](README.md#target-browser-chromium).
+
+## Step 1: what is the app for?
+
+Decide this before anything else, and write it down in one sentence. Then apply only the items tagged for that kind of app:
+
+| Tag | Applies to |
+| --- | --- |
+| **All** | Every pen-aware page, including diagnostic and test pages |
+| **Draw** | Any page that draws strokes from pen input |
+| **Paint** | Painting apps and reusable drawing foundations: brush engine, layers, stroke opacity, recordings |
+
+A diagnostic page that shows what a tablet reports needs correct sizing, correct input handling and honest readouts. It does not need a brush engine, layers or recordings, and recommending them is a review mistake. Small, cheap improvements that fit the app's purpose are welcome; say how small. See [If you are building a test page](README.md#if-you-are-building-a-test-page-not-a-drawing-app).
+
+## Step 2: the common mistakes
+
+These are the mistakes found again and again in real pen apps, including this guide's own reference before review. Check every applicable one, even if the rest of the review is brief.
+
+| # | Tag | Mistake | Symptom | How to check | Pass |
+| --- | --- | --- | --- | --- | --- |
+| M1 | All | Canvas backing store sized in CSS pixels, or not resized | Blurred or blocky lines at display scales above 1 | Read the sizing code; at a scale above 1, compare `canvas.width` with the CSS width × `devicePixelRatio` | Sized from `device-pixel-content-box`, or the multiplied estimate, and updated on resize ([D1, D4](3-display.md#checks)) |
+| M2 | All | Mapping pointer positions with `devicePixelRatio` and a cached rectangle | Strokes offset from the pen after scrolling, zooming or resizing | Read the mapping code | Uses the canvas's current `getBoundingClientRect()` and `canvas.width / rect.width` on every event ([D3](3-display.md#checks)) |
+| M3 | All | Rounding `clientX`, `clientY` or mapped positions | Faceted slow diagonal strokes | Search for `Math.round`, `Math.floor`, `\| 0` on positions | No rounding before drawing ([Display](3-display.md#things-that-go-wrong)) |
+| M4 | All | Treating fractional coordinates as digitizer precision | Claims of sub-pixel pen accuracy; thresholds tuned to noise that is really display scaling | Read comments, labels and docs about precision | Fractions described as display scaling; no claim of finer-than-screen resolution ([What the fractions are](3-display.md#what-the-fractions-are-and-are-not)) |
+| M5 | Draw | Reading only the outer `pointermove` | Fast strokes become long straight segments; per-sample filters give different results | Look for `getCoalescedEvents()` with a fallback to the event itself | Every coalesced sample used, in order ([Coalesced events](6-live-input.md#coalesced-events)) |
+| M6 | All | `isPrimary` used as palm rejection | A finger or palm starts a stroke or moves the preview | Read the pointer filter; with a touch screen, touch first, then draw | Pointer types filtered explicitly; one owner at a time ([I4, I5](6-live-input.md#checks)) |
+| M7 | All | Contact taken from `pointerdown`/`pointerup` | Drawing while hovering with the barrel button pressed; no drawing when the tip touches with the barrel already held; no restart after lifting with the barrel held | Read the contact logic; with a pen, press the barrel in the air and move, then touch with it held | Contact decided per sample: tip or eraser bit, or pressure > 0 for pens only ([Contact](6-live-input.md#contact-is-not-pointerdown-and-pointerup), [I8](6-live-input.md#checks)) |
+| M8 | Draw | Painting to the release position | A thin tail past where the pen left the surface | Read the end-of-stroke code; draw quick flicks | Release sample drawn only if it has pressure; smoothing flushed to the last contact ([Where a stroke ends](6-live-input.md#where-a-stroke-ends), [I9](6-live-input.md#checks)) |
+| M9 | Draw | Painting to the cancel or capture-loss position, or using one handler for up, cancel, leave and lost capture | A segment to a stray point when a gesture or system dialog takes the pointer | Read the handlers wired to `pointercancel`, `lostpointercapture`, `pointerleave` | Cancel and capture loss add no position ([I6, I7](6-live-input.md#checks)) |
+| M10 | All | No handling of `pointercancel` or unexpected `lostpointercapture` | Input stuck mid-stroke; the next stroke ignored | Look for both handlers | Both end the stroke and release ownership ([Cancellation](6-live-input.md#cancellation-and-lost-capture)) |
+| M11 | Draw | Clear does not abandon the stroke in progress | Clear mid-stroke, then the stroke reappears on release | Read `clear()` | Clear cancels the open stroke and drops queued input ([I10](6-live-input.md#checks)) |
+| M12 | Draw | Brush preview left behind | A ring or cursor stays where the pen left the canvas | Look for `pointerleave` handling | Preview removed on leave ([I11](6-live-input.md#checks)) |
+| M13 | All | Context menu not suppressed on the canvas | A menu interrupts barrel-button use | Look for a `contextmenu` handler | `preventDefault()` on the canvas |
+| M14 | All | No `touch-action: none` on the canvas | The browser pans or zooms instead of delivering moves; strokes cancelled | Check the canvas's computed style | `touch-action: none` ([I3](6-live-input.md#checks)) |
+| M15 | All | Received sample rate reported as the tablet's report rate | Wrong conclusions about the hardware | Read the readout's label and how it is computed | Labelled as received positions per second; browser and main-thread effects mentioned |
+| M16 | All | `twist` trusted on Windows Chromium before 157 | Rotation readout sweeps 0 to 179 twice per turn | Check whether `twist` is used and the browser version | Older versions detected or noted ([Twist bug](6-live-input.md#known-chromium-bug-twist-on-windows-before-157)) |
+| M17 | Paint | Opacity building up where dabs or segments overlap | Stroke darker in the middle and where the pen moved slowly; mistaken for a pressure-curve effect | Draw one stroke at 50% opacity; measure the centre | Stroke opacity applied once, or build-up labelled as flow ([Layers](2-layers.md#the-stroke-layer-and-opacity), [C3](2-layers.md#checks)) |
+| M18 | Draw | Dab or segment spacing reset at each event | Output depends on the event rate; sparse ink on fast strokes | Feed the same path as 1 and as 100 segments | Same dabs ([B1](5-brush-engine.md#checks)) |
+| M19 | Draw | Time used in the brush (velocity width, time smoothing, timestamp interpolation) | A blob or hook at the start of strokes, from the late second sample | Render a stroke with a 30 ms first gap and the same path with even timing | Identical pixels, or time use justified and tested ([B4](5-brush-engine.md#checks)) |
+| M20 | Draw | Two views or modes processing input differently | Two "comparisons" of the same input that disagree | Check each view gets the same samples and pointer policy | Same sample stream and ownership everywhere |
+| M21 | Paint | Recordings written with rounding | Replays look quantized; timestamps lost | Save and load a stroke with fractional values | Every field identical ([R1](4-recordings.md#checks)) |
+| M22 | Draw | Document not grown with the canvas (fixed-size documents excepted when intended) | Nothing drawn in newly exposed space after enlarging the window | Enlarge the window, draw in the new area | Ink appears, or the fixed document is a stated design ([D5](3-display.md#checks)) |
+| M23 | All | Display checks run under Playwright's emulated `deviceScaleFactor` | False blur failures in tests | Read the test runner | Real device scale via `--force-device-scale-factor` ([Verifying](7-verifying.md#emulated-display-scales-give-false-failures)) |
+| M24 | All | Checks that cannot fail, or whose names claim more than they assert | Green tests over broken behavior | For each important check, put the fault back | The check fails ([Confirming the checks can fail](7-verifying.md#confirming-the-checks-can-fail)) |
+
+## Step 3: by layer
+
+Once the common mistakes are covered, go through the remaining items that apply. Each points to the page that explains it.
+
+### Surface and rendering (Draw, Paint)
+
+* Positions stay floating point all the way to the rasterizer ([Surface](1-surface.md)).
+* Pixel centres are at +0.5; a half-pixel offset splits coverage ([S2](1-surface.md#checks)).
+* Lines at all angles, including near 45°, show no one-pixel steps ([S3](1-surface.md#checks)).
+* Compositing uses premultiplied alpha consistently, or converts once ([C1](2-layers.md#checks)).
+* Only dirty regions are recomposed, and dirty rectangles cover antialiased edges ([C4](2-layers.md#checks)).
+
+### Display (All)
+
+* The canvas is crisp at display scales 1, 1.25, 1.5, 1.75, 2 and 3, tested at real scales ([D4](3-display.md#checks)).
+* The canvas's corners map to document corners ([D3](3-display.md#checks)).
+* A display-scale change in an open page is handled, or noted as a known gap (Safari fallback).
+
+### Input (All)
+
+* Pointer types accepted are stated; the mouse draws with the left button only.
+* Hover samples drive only the preview; predicted events never reach paint.
+* Pointer capture is set on contact, with the error caught for script-made events.
+* Work per frame is bounded: compositing, presentation and DOM readouts at most once per frame. Queueing samples is one way, not the only one ([Drawing once per frame](6-live-input.md#drawing-once-per-frame)).
+
+### Brush (Draw, Paint)
+
+* Pressure is interpolated between samples, and the diameter matches the curve at each dab ([B3](5-brush-engine.md#checks)).
+* Very light pressure never breaks the stroke ([B5](5-brush-engine.md#checks)).
+* A real hardware recording renders as one connected stroke ([B6](5-brush-engine.md#checks)).
+
+### Recordings (Paint; optional for Draw)
+
+* Live strokes can be saved in a replayable format, with device, browser and scale in the metadata ([Recorded strokes](4-recordings.md)).
+* Live input and replay of the same samples draw the same pixels ([I2](6-live-input.md#checks)).
+* Recordings exist for the known tablet quirks: slow second sample, low-pressure noise, release tails, barrel-held contact.
+
+## Step 4: report
+
+Post or return:
+
+1. **What the app is for**, and which tags applied.
+2. **Results**: each applicable item as pass, fail or not applicable, with evidence.
+3. **Problems**, most serious first. For each: the item number, where it is (file and line), why it matters for this app's purpose, and the size of the fix (small, medium, large).
+4. **What you could not check**: usually anything needing a real pen, a real display-scale change, or another browser.
+
+If something in the app is right and this guide is wrong or missing it, say so too. This checklist was built from findings like that ([devnotes #39](https://github.com/TheSevenPens/devnotes/issues/39), [#41](https://github.com/TheSevenPens/devnotes/issues/41)).

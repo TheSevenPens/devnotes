@@ -17,6 +17,7 @@ canvas.addEventListener('pointermove', onMove);
 canvas.addEventListener('pointerup', onUp);
 canvas.addEventListener('pointercancel', onCancel);
 canvas.addEventListener('lostpointercapture', onCancel);
+canvas.addEventListener('pointerleave', onLeave);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 ```
 
@@ -26,10 +27,36 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 ## Which pointers to accept
 
-`isPrimary` does not keep a palm out. It is decided separately for each pointer type, so a pen and a touch can both be primary at the same time. Filter by type instead, and lock onto one pointer for the length of a stroke. The reference's policy:
+`isPrimary` does not keep a palm out. It is decided separately for each pointer type, so a pen and a touch can both be primary at the same time. Filter by type instead, and let one pointer own the input. The reference's policy:
 
-* **Pen and mouse start strokes; touch does not.** Touch is ignored completely, including for the brush preview, so a resting palm or finger does nothing. The mouse draws only with the left button. Pass `{ accept: { touch: true } }` to the app to change this.
-* **One stroke at a time.** From `pointerdown` until the stroke ends, events from every other pointer are ignored. They cannot add points, end the stroke or move the preview.
+* **Pen and mouse are accepted; touch is not.** Touch is ignored completely, including for the brush preview, so a resting palm or finger does nothing. Pass `{ accept: { touch: true } }` to the app to change this.
+* **One pointer owns the input.** The first accepted pointer to arrive, hovering or touching, owns the input until it lifts, leaves the canvas or is cancelled. Events from every other pointer are ignored: they cannot start, add to or end a stroke, or move the preview.
+
+## Contact is not pointerdown and pointerup
+
+It is natural to start a stroke on `pointerdown` and end it on `pointerup`. For a pen that is wrong, because of how [chorded buttons](https://www.w3.org/TR/pointerevents/#chorded-button-interactions) work: `pointerdown` means the pointer's *first button* went down, and `pointerup` means its *last* one came up. The pen tip is only one of those buttons.
+
+* **Barrel button while hovering.** Pressing the barrel button with the pen in the air fires `pointerdown` with pressure 0. An app that starts a stroke there draws without the pen touching anything. (The reference did this until the review in [devnotes #41](https://github.com/TheSevenPens/devnotes/issues/41).)
+* **Touching with the barrel already held.** The tip touching is then just a `pointermove`: no new `pointerdown`. An app that only starts strokes on `pointerdown` draws nothing.
+* **Tip bit missing.** With a Wacom pen in Chromium, contact with the barrel held was measured as `buttons = 2` (barrel only) with pressure above 0: the tip bit was not set. This is documented in [WebTabletTester](https://github.com/TheSevenPens/WebTabletTester/blob/2bd8a1b5af5358b0bf849e90de802c0fbe4bd4ca/src/lib/pointer_input.ts#L6-L16).
+* **Lift and touch again with the barrel held.** No `pointerup` or `pointerdown` in between.
+
+So decide contact **on every sample**, including each coalesced sample in order, and start, end and restart strokes when it changes:
+
+```js
+function inContact(ev) {
+  if (ev.pointerType === 'pen') return (ev.buttons & 1) || (ev.buttons & 32) || ev.pressure > 0;
+  return (ev.buttons & 1) !== 0;   // mouse: left button; pressure is 0.5 whenever any button is down
+}
+```
+
+The pressure fallback is for pens only. A mouse reports pressure 0.5 whenever any button is down, so for a mouse pressure says nothing about contact.
+
+## Where a stroke ends
+
+When the tip lifts, the last event usually has pressure 0 and a position that is where the pointer was when contact was lost, not a point it drew. Drawing to that position paints a tail beyond the last real contact. The reference **ends the stroke at the last sample that had pressure**: a release sample is drawn only if its pressure is above 0. [WebTabletTester](https://github.com/TheSevenPens/WebTabletTester/blob/2bd8a1b5af5358b0bf849e90de802c0fbe4bd4ca/src/lib/stroke_engine.ts#L77-L98) does the same and has a regression test for it. If you smooth positions, flush the smoother to that last contact point, not to the release position.
+
+A mouse has no pressure to go by; its release position is normally where the last move was, so the same rule does no harm.
 
 ## Cancellation and lost capture
 
@@ -37,9 +64,16 @@ The browser sends `pointercancel` when it takes a pointer away, for example to s
 
 `lostpointercapture` normally follows `pointerup`. If it arrives while a stroke is still active, capture was taken away without an up event, and the reference treats it as a cancel. Without that, input can stay stuck in the drawing state, and the next `pointerdown` is ignored.
 
+Cancellation is not a release: never draw to a cancel or capture-loss position, and never feed it to a smoother.
+
+## Clear, and leaving the canvas
+
+* **Clear during a stroke** must abandon that stroke, or the stroke's remaining moves and its release commit it again after the clear. The reference's `clear()` drops queued samples and cancels the open stroke; later moves of that stroke draw nothing.
+* **Leaving the canvas while hovering** removes the brush preview and ends ownership. A stroke in progress is unaffected: with pointer capture, it keeps receiving moves outside the canvas.
+
 ## Coalesced events
 
-The browser fires at most about one `pointermove` per display frame, and a pen reports faster than that. The other reports are kept as coalesced events:
+A pen often reports faster than the browser fires `pointermove`. In Chromium, moves are commonly aligned to display frames, about one per frame. Do not rely on that rate; rely on the coalesced events. The reports in between are kept with each `pointermove`:
 
 ```js
 function onMove(e) {
@@ -49,7 +83,9 @@ function onMove(e) {
 }
 ```
 
-Reading only the `pointermove` event itself drops most of the pen's samples. Fast strokes then turn into long straight segments.
+Reading only the `pointermove` event itself drops most of the pen's samples. Fast strokes then turn into long straight segments, and anything that works per sample changes its result: an exponential moving average over the outer events only is a different filter from the same average over every coalesced sample. If two views of one app process input differently, they are not comparing the same thing.
+
+**Received rate is not polling rate.** The number of samples a page receives per second is the browser's delivery rate, which depends on the browser, main-thread load and coalescing as well as on the tablet. Do not report it as the tablet's report rate.
 
 `getPredictedEvents()` returns where the browser expects the pen to go. Use those only for the overlay (for example, drawing the outline ahead), never for paint.
 
@@ -83,7 +119,9 @@ Found while testing barrel rotation with a pen that reports it; the source was t
 
 ## Drawing once per frame
 
-Event handlers only queue samples. A `requestAnimationFrame` loop drains the queue into the brush engine, updates the overlay, composites the dirty rectangle and presents it. Drawing inside handlers does the same work several times per frame and delays the next events.
+Event handlers only queue samples. A `requestAnimationFrame` loop drains the queue into the brush engine, updates the overlay, composites the dirty rectangle and presents it.
+
+This is a scheduling choice with a tradeoff, not a rule. Every sample still has to be processed somewhere. Processing each sample in the handler and deferring only compositing and presentation to the next frame is also sound; [WebTabletTester](https://github.com/TheSevenPens/WebTabletTester/blob/2bd8a1b5af5358b0bf849e90de802c0fbe4bd4ca/src/lib/canvas_controller.ts#L37-L47) does that. What costs time is presenting, compositing or updating DOM readouts more than once per frame. For a small test page, drawing directly in the handler can be fine: measure before adding a queue.
 
 ## Recording live strokes
 
@@ -109,10 +147,14 @@ Three things differ from a real pen: there are no coalesced events (hence the fa
 | I1 | 110 script-made pointer events arrive as 110 samples at the document positions they were aimed at | Lost first sample; mapping errors; rounding |
 | I2 | Those samples drawn live, and the same samples replayed straight into the engine, give identical pixels | Anything in the live path that changes the stroke |
 | I3 | The canvas has `touch-action: none` | Browser gestures taking the pen |
-| I4 | A touch stroke and a right-button mouse press produce no samples and no ink | Touch or a palm starting strokes; `isPrimary` used as palm rejection |
+| I4 | A touch stroke produces no samples at all, and a right-button mouse press starts no stroke | Touch or a palm starting strokes; `isPrimary` used as palm rejection |
 | I5 | During a pen stroke, a touch and a second pen produce no samples; the stroke gets exactly its own 52 samples and ends with its own `pointerup` | Other pointers adding to or ending a stroke |
 | I6 | `pointercancel` clears the ink of the stroke in progress, adds no position, and the next stroke draws normally | Cancelled strokes committed; state left stuck |
 | I7 | `lostpointercapture` mid-stroke does the same; after a normal `pointerup` it does nothing | Input stuck in the drawing state |
+| I8 | With the barrel button held throughout one `pointerdown`/`pointerup` pair: no ink while hovering, ink while touching (tip bit absent, pressure > 0), no ink after lifting, ink again on touching again | Strokes tied to pointerdown/pointerup; tip bit required; no restart within a pointer |
+| I9 | Contact up to x = 40, then a zero-pressure release reported at x = 100: no ink beyond the last contact | A tail painted to the release position |
+| I10 | Clear in the middle of a stroke, then more moves and a release: no ink | The abandoned stroke committed after Clear |
+| I11 | The brush preview appears while hovering and is gone after `pointerleave` | Preview left on screen after the pen leaves |
 
 ## What only a real pen can test
 
