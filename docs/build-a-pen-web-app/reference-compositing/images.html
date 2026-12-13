@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compositing reference: images for the guide</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font: 13px system-ui, sans-serif; margin: 0; background: #fff; color: #222; }
+  .fig { display: inline-flex; flex-wrap: wrap; gap: 10px; padding: 12px; background: #fff; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .tile canvas { border: 1px solid #ccc; image-rendering: pixelated; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row span { width: 200px; text-align: right; }
+  .group-label { width: 100%; font-weight: 600; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div id="blend" class="fig" style="width: 860px"></div><br>
+<div id="gamma" class="fig" style="flex-direction: column"></div><br>
+<div id="groups" class="fig"></div><br>
+<div id="clip" class="fig"></div>
+<script type="module">
+import { Doc, layer, group, addMask } from './src/composite.js';
+import { MODE_GROUPS, toLinear, toSrgb } from './src/blend.js';
+
+const LABEL = { normal: 'Normal', multiply: 'Multiply', darken: 'Darken', 'color-burn': 'Colour burn', screen: 'Screen', lighten: 'Lighten',
+  'color-dodge': 'Colour dodge', add: 'Add', overlay: 'Overlay', 'soft-light': 'Soft light', 'hard-light': 'Hard light', difference: 'Difference',
+  exclusion: 'Exclusion', hue: 'Hue', saturation: 'Saturation', color: 'Colour', luminosity: 'Luminosity' };
+const GROUP = ['', 'Darkening', 'Lightening', 'Contrast', 'Comparing', 'Hue, saturation and luminosity'];
+
+function show(pic, w, h, scale = 1) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.style.width = `${w * scale}px`; c.style.height = `${h * scale}px`;
+  c.getContext('2d').putImageData(new ImageData(Doc.toBytes(pic), w, h), 0, 0);
+  return c;
+}
+function tile(parent, canvas, text) {
+  const t = document.createElement('div'); t.className = 'tile'; t.append(canvas);
+  if (text) { const s = document.createElement('span'); s.textContent = text; t.append(s); }
+  parent.append(t);
+}
+function put(l, x, y, [r, g, b], a = 1) { l.px.set([r * a * 255, g * a * 255, b * a * 255, a * 255].map(Math.round), (y * l.w + x) * 4); }
+function hsv(h, s, v) { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)]; }
+
+// 1. Every blend mode: the same backdrop (hues across, light to dark down), and the same
+// layer on top (an orange band with soft ends, and a grey ramp below it).
+{
+  const W = 150, H = 96, root = document.getElementById('blend');
+  const backdrop = layer('backdrop', W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) put(backdrop, x, y, hsv(x / W * 360, 0.75, 1 - y / H * 0.85));
+  const top = layer('top', W, H);
+  for (let y = 18; y < 46; y++) for (let x = 0; x < W; x++) put(top, x, y, [1, 0.55, 0.15], Math.min(1, x / 30, (W - 1 - x) / 30));
+  for (let y = 58; y < 82; y++) for (let x = 0; x < W; x++) put(top, x, y, [x / (W - 1), x / (W - 1), x / (W - 1)]);
+  MODE_GROUPS.forEach((modes, gi) => {
+    const lab = document.createElement('div'); lab.className = 'group-label'; lab.textContent = GROUP[gi] || 'Normal'; root.append(lab);
+    for (const m of modes) {
+      const d = new Doc(W, H); top.blend = m; d.root.children = [backdrop, top];
+      tile(root, show(d.render(), W, H), LABEL[m]);
+    }
+  });
+}
+
+// 2. Mixing red into green: in sRGB, as stored, the middle is dark; in linear light it is not.
+{
+  const W = 360, H = 36, root = document.getElementById('gamma');
+  const row = (name, mix) => {
+    const pic = new Float32Array(W * H * 4);
+    for (let x = 0; x < W; x++) { const t = x / (W - 1), c = mix(t); for (let y = 0; y < H; y++) pic.set([...c, 1], (y * W + x) * 4); }
+    const r = document.createElement('div'); r.className = 'row';
+    const s = document.createElement('span'); s.textContent = name; r.append(s, show(pic, W, H)); root.append(r);
+  };
+  row('Mixed in sRGB (as stored)', t => [1 - t, t, 0]);
+  row('Mixed in linear light', t => [toSrgb((1 - t) * toLinear(1)), toSrgb(t * toLinear(1)), 0]);
+}
+
+// 3. A group at 50% holding two overlapping black squares, on white.
+{
+  const W = 120, H = 80, root = document.getElementById('groups');
+  for (const [isolated, text] of [[true, 'Isolated group at 50%'], [false, 'Pass-through group at 50%']]) {
+    const a = layer('a', W, H), b = layer('b', W, H);
+    for (let y = 10; y < 60; y++) for (let x = 10; x < 70; x++) put(a, x, y, [0, 0, 0]);
+    for (let y = 25; y < 75; y++) for (let x = 45; x < 110; x++) put(b, x, y, [0, 0, 0]);
+    const d = new Doc(W, H); d.root.children = [group('g', [a, b], { opacity: 0.5, isolated })];
+    tile(root, show(d.render(), W, H), text);
+  }
+}
+
+// 4. Clipping: flat colour, a multiply layer of shadow, and the shadow clipped to the flats.
+{
+  const W = 120, H = 90, root = document.getElementById('clip');
+  const flats = layer('flats', W, H), shadow = layer('shadow', W, H, { blend: 'multiply' });
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const d = Math.hypot(x - 60, y - 45);
+    if (d < 36) put(flats, x, y, [0.95, 0.75, 0.55], Math.min(1, 36 - d));
+    if (x > 52) put(shadow, x, y, [0.55, 0.45, 0.75]);
+  }
+  const doc = (children) => { const d = new Doc(W, H); d.root.children = children; return d.render(); };
+  tile(root, show(doc([flats]), W, H), 'Flats');
+  tile(root, show(doc([flats, shadow]), W, H), 'Shadow (multiply), not clipped');
+  const clipped = layer('shadow', W, H, { blend: 'multiply', clip: true }); clipped.px.set(shadow.px);
+  tile(root, show(doc([flats, clipped]), W, H), 'Shadow clipped to the flats');
+}
+window.ready = true;
+</script>
+</body>
+</html>

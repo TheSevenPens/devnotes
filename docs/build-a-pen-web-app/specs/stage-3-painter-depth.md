@@ -4,7 +4,7 @@ description: Draft. Stage 3 of the agent-build exercise - the depth a painting a
 
 # Stage 3: a painter's depth (3A, 3B and 3C)
 
-> **Draft, not ready for a run.** The guide pages this stage depends on are not written yet; see [Guide pages needed](#guide-pages-needed). Until they are, these specs are a plan.
+> **Draft.** The guide pages for 3A ([Part 3](../painter-depth/README.md), pages 5 to 7) are written, with a tested reference. Those for 3B and 3C are not yet; see [Guide pages needed](#guide-pages-needed).
 
 **Starts from:** your own `stage-2b-done` tag · **Guide:** Part 3 (to be written), on top of Parts 1 and 2
 
@@ -71,6 +71,8 @@ Settled with Seven on 13 December 2026:
 Stage 2 worked because its guide pages existed first, each grounded in code that was checked. Stage 3 needs the same. Proposed, as **Part 3** of the guide, continuing Part 2's numbering, plus additions to *Painting app UI*. Each page gets a reference model with checks, and fault proofs, before it is published.
 
 ### For 3A: compositing
+
+*Pages 5 to 7 are written: [Part 3](../painter-depth/README.md). The outlines below are kept as the plan they were written from.*
 
 **5. Blend modes and colour.**
 1. What a blend mode is: the formula that combines a layer's colour with what is below, before opacity. The W3C formula, `(1 − αb) × Cs + αb × B(Cb, Cs)`, then source-over, from [Layer management](../../painting-app-ui/layer-management.md#opacity-and-blend-modes), now with premultiplied 8-bit layers.
@@ -145,7 +147,7 @@ Stage 2 worked because its guide pages existed first, each grounded in code that
 * [Performance](../performance.md): caching around the active layer, adjustment layers above it, smudge reading pixels, a flood fill on a large document; a PF check for each.
 * [Evaluation checklist](../checklist.md): items for the mistakes these pages warn about.
 * [Part 2](../painter/README.md): a pointer onward to Part 3.
-* Check ids: Part 2's layer checks (L1–L7) and *Layer management*'s (L1–L11) share ids. Rename one set before Part 3 adds more.
+* Check ids: *Layer management*'s checks are LM1 to LM11, so they no longer clash with Part 2's L1 to L7. Part 3's pages use BM, GM and AJ.
 
 ## How it is checked
 
