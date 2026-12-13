@@ -18,7 +18,7 @@ They are written for the agent-build tests (an AI agent given a brief and the gu
 | ↳ [2A: painter engine](stage-2a-painter-engine.md) | The engine on a 4000 × 3000 document, with plain controls | Prove the view, layers, undo and pressure before any app is built on them |
 | ↳ [2B: painting app](stage-2b-painting-app.md) | The full app on that engine | Find what the *Painting app UI* pages and the brush pages are missing |
 
-A brief (a GitHub issue) gives the background, links one spec, and says how the work will be judged. The spec is the requirement. If the brief and the spec disagree, ask.
+A brief (a GitHub issue) gives the background, links the specs, says how the work will be judged, and asks for a review of the guide at the end. Briefs are made from the [brief template](brief-template.md). The spec is the requirement. If the brief and the spec disagree, ask.
 
 ## How the stages build on each other
 
