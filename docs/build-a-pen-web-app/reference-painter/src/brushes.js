@@ -19,10 +19,17 @@
 // when the pen lifts the stroke is redrawn from its dabs with the end tapered too. The
 // stroke mask is separate from the layer, which is what makes that redraw cheap and exact.
 
+// Each brush owns its settings, including its own pressure curve, so switching brushes
+// restores that brush's response. Colour and the view are shared; smoothing is shared too
+// in this reference (a choice: it could belong to each brush as well).
+// The eraser is a brush of its own: a round brush that removes paint. It is also what
+// the pen's eraser end uses while it touches.
+const curve = () => ({ low: 0, high: 1, bend: 0 });
 export const BRUSHES = {
-  round:    { kind: 'round', size: 16, opacity: 1, spacing: 0.1, minWidth: 1, taper: 0, endTaper: false },
-  airbrush: { kind: 'air', size: 80, opacity: 1, flow: 0.04, spacing: 0.15, rateHz: 60, minWidth: 2, taper: 0, endTaper: false },
-  pencil:   { kind: 'pencil', size: 5, opacity: 0.85, spacing: 0.15, minWidth: 0.8, grain: 0.55, taper: 0, endTaper: false },
+  round:    { kind: 'round', size: 16, opacity: 1, spacing: 0.1, minWidth: 1, taper: 0, endTaper: false, curve: curve() },
+  airbrush: { kind: 'air', size: 80, opacity: 1, flow: 0.04, spacing: 0.15, rateHz: 60, minWidth: 2, taper: 0, endTaper: false, curve: curve() },
+  pencil:   { kind: 'pencil', size: 5, opacity: 0.85, spacing: 0.15, minWidth: 0.8, grain: 0.55, taper: 0, endTaper: false, curve: curve() },
+  eraser:   { kind: 'round', size: 40, opacity: 1, spacing: 0.1, minWidth: 1, taper: 0, endTaper: false, erase: true, curve: curve() },
 };
 
 export class BrushEngine {

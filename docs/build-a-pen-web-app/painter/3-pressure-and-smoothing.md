@@ -41,11 +41,24 @@ function applyCurve(p, { low = 0, high = 1, bend = 0 }) {
 }
 ```
 
-The endpoints move **left and right only**. Moving them up or down (output never reaching 0, or never reaching 1) is what the minimum width and the brush size are for.
+The endpoints move **left and right only**, and `low` stays below `high` (the editor keeps a small gap; if code sets them equal, the reference's `applyCurve` gives 0 at or below that point and 1 above it). Moving them up or down (output never reaching 0, or never reaching 1) is what the minimum width and the brush size are for.
 
 **A curved pressure of 0 draws nothing.** Inside the dead zone there is no ink at all, not even a minimum-width line: that is what a dead zone is for. Check Q6 tests it.
 
-Show the curve to the artist with the latest pressure marked on it, and show recent raw, smoothed and curved pressure side by side. That is how someone tunes a dead zone: they see where their light strokes actually are. Plot recent **samples**, not the clock: a still pen sends nothing ([A still pen sends nothing](../6-live-input.md#a-still-pen-sends-nothing)), and a clock-driven graph scrolls the stroke away while the artist looks at it.
+### Editing the curve
+
+How artists expect to edit a curve:
+
+* **A square plot.** Input across, output up, both on the same scale, so a straight line runs at 45°. A wide, shallow plot makes every curve look flat.
+* **Drag the endpoint nodes on the curve itself.** The lower node slides left and right along the bottom (the dead zone), the upper node along the top (where full output starts). Painting apps almost all work this way. Separate "dead zone" and "full at" sliders are a valid design, and useful for typing exact values, but they make the artist translate between a control and a point on the graph, so they should not be the main control.
+* **Keep the nodes in order.** Dragging one past the other stops it a small gap away (1% in the reference), so `low` is always less than `high` and the curve is always defined. Make each node easy to grab, capture the pointer while dragging (and catch the error script-made test events cause), and make sure dragging in the editor never paints on the canvas.
+* **One control for the bend,** a slider, and a **Reset** that puts this curve back to a straight line.
+* **Each brush keeps its own curve,** including the eraser. Switching brushes brings back that brush's curve, both on screen and in what the brush paints. Curve changes are preferences, not edits to the picture: they are not undone by Undo.
+* **Mark the latest pressure on the curve,** a dot at (input, output), so the artist sees where their light strokes actually land while tuning.
+
+A **live graph of pressure over time** (raw, smoothed and curved, side by side) is a diagnostic, not a painting control. It belongs in a tester page like the one Part 1 builds, not in a painting app, where it only takes space from the canvas. If you do draw one, plot recent **samples**, not the clock: a still pen sends nothing ([A still pen sends nothing](../6-live-input.md#a-still-pen-sends-nothing)), and a clock-driven graph scrolls the stroke away while it is being looked at.
+
+The reference's editor is checked by T6 ([Brushes and tools](4-brushes-and-tools.md#checks)): the plot is square within one device pixel at every display scale, the nodes move and stay in order, and dragging leaves no ink and no undo step.
 
 ## Smoothing: the exponential moving average
 

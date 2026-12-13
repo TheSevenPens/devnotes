@@ -10,6 +10,26 @@ Before building a surface, a canvas or a brush, confirm that the browser is deli
 
 This page also answers questions every later layer depends on: is the pen reported as a pen, does pressure vary, is hover reported, does the pen report tilt, rotation, a barrel button or an eraser, and how often do samples arrive.
 
+## Before anything else: the page and how it is opened
+
+**Write every page with an explicit document skeleton:** the doctype and both the opening and the closing tags of `html`, `head` and `body`, even though HTML lets you leave some of them out. Development tools read the page's source **before** the browser does, and some look for those tags. VS Code's Live Server, for example, inserts its reload script just before the literal `</body>`. In the Codex build for [devnotes #77](https://github.com/TheSevenPens/devnotes/issues/77), a page without `</body>` worked when opened from disk and broke over Live Server 5.7.10: with no `</body>` to find, the server inserted its script inside an inline SVG, twice, the page arrived cut off, and none of the app's scripts ran. The server still answered with status 200.
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pen app</title>
+</head>
+<body>
+  <main><!-- the app, including any inline SVG --></main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
+```
+
+**Decide how the page will be opened, and test each way from the start.** From disk (`file://`), from the development server you actually use (with its reload injection on), and from where it will be published (for example GitHub Pages). Pages that use JavaScript modules cannot be opened from disk at all ([Reference apps](reference-apps.md#opening-them)); say so and drop that way. [Verifying](7-verifying.md#the-page-starts-the-way-it-is-opened) has the checks.
+
 ## What the browser sends: the basics
 
 Everything on this page, and in the rest of the guide, comes from **pointer events**. The browser sends one to the page each time a mouse, pen or finger does something: `pointerdown`, `pointermove`, `pointerup`, and a few others covered in [Layer 6](6-live-input.md#events-to-handle). Each event carries:
@@ -71,7 +91,7 @@ Work through these with the real pen. Each row says what the readouts should sho
 | Do this | Expect | If not |
 | --- | --- | --- |
 | Hover over the dashed area without touching | `pointerType` **pen**, pressure **0**, buttons **0**; "Hover reported" | `pointerType` **mouse**: the pen is reaching the browser as a mouse, so there will be no pressure. On Windows this commonly means the tablet driver's Windows Ink option is off. No events at all: the pen is not over the page, or the driver is not running |
-| Touch the surface and draw | buttons **1** (tip), pressure above 0 | Pressure stays at exactly **0.5** while touching: mouse input, not pen input |
+| Touch the surface and draw | buttons **1** (tip), pressure above 0 | Pressure stays at exactly **0.5** while touching: pressure is not reaching the page. Check `pointerType`. **mouse**: the pen arrives as a mouse (Safari on macOS does this; on Windows, often Windows Ink switched off). **pen**: the browser sees a pen but gets no pressure from it; 0.5 is the value the Pointer Events standard gives any pointer that has no pressure while a button is down |
 | Press lightly, then harder | "Pressure varies", with many distinct values | Only two values: the pen's pressure is not reaching the browser |
 | Tilt the pen | tiltX and tiltY change | No change: the pen or driver may not report tilt. Some pens do not |
 | Press the barrel button while hovering | Nothing at all (buttons stay **0**), or buttons **2**, or even buttons **1** with pressure **1** | All are normal: it depends on what the driver maps the button to. With Wacom's driver a button set to click or double-click reports **1**, the tip's bit, in the air ([What a real pen does](what-a-real-pen-does.md#wacom-ptk-470-with-wacoms-driver)). A Wacom tablet with OpenTabletDriver in Chrome on Windows sends nothing, and Windows draws a small ring under the pen instead ([What a real pen does](what-a-real-pen-does.md)). Other setups send the `pointerdown`, which is why a drawing app must not start a stroke on `pointerdown` alone ([Contact](6-live-input.md#contact-is-not-pointerdown-and-pointerup)) |
@@ -85,7 +105,7 @@ For what one real pen, driver and browser actually send, and what is normal, see
 
 Two readouts are easy to misread:
 
-* **Samples received per second** is the browser's delivery rate. It depends on the browser, on how busy the page is, and on coalescing, as well as on the tablet. It is not the tablet's report rate.
+* **Samples received per second** is the browser's delivery rate. It depends on the browser, on how busy the page is, and on coalescing, as well as on the tablet. It is not the tablet's report rate. It drops to zero while the pen holds still, even if it is touching, because a still pen sends no events ([A still pen sends nothing](6-live-input.md#a-still-pen-sends-nothing)); say "no new samples" then, rather than showing a stale rate.
 * **Fractional positions** come from display scaling, not from extra pen precision. See [What the fractions are](3-display.md#what-the-fractions-are-and-are-not).
 
 When the pen is reported as a pen, pressure varies, and contact and hover both show up, go on to [Layer 1](1-surface.md). Keep the report: it tells you what this pen and machine actually deliver.

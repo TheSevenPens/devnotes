@@ -72,7 +72,33 @@ Not every pen-aware page needs all six layers. A diagnostic page that shows what
 | Recordings and replay (layer 4) | Optional | Recommended | Yes |
 | Distance-spaced brush engine (layer 5) | No | Yes | Yes |
 
+The kind of page is not always enough to decide. A diagnostic page can still need a faint line that stays evenly faint where it crosses itself, which is Layer 2 and Layer 5 work. So also ask these questions of the brief or spec, and follow every branch that applies. They are for whoever builds the page to answer from the requirements, not questions to put to the person.
+
+| Does the brief require... | If yes | If no |
+| --- | --- | --- |
+| Marks that stay after the pen leaves? | Layers 1 to 3 (surface, coordinates), 5 (strokes) and 6 (contact), and the checklist's Draw items | A readout or a moving marker: Layer 0, Layer 3's mapping and Layer 6's contact rules are enough |
+| A faint line that stays equally faint where it crosses itself? | Layer 2, [The stroke layer and opacity](2-layers.md#the-stroke-layer-and-opacity), and Layer 5, [Opacity, flow and build-up](5-brush-engine.md#opacity-flow-and-build-up), with B9 | If ink is opaque, skip that machinery. If build-up is wanted, specify it and test it |
+| Anything about touch? | Decide what touch may do (draw, move the preview, interrupt the pen): [Which pointers to accept](6-live-input.md#which-pointers-to-accept) | Apply the pointer policy (ignore touch) without a touch readout |
+| Recorded input for testing? | Layer 4 in the test harness. Decide separately whether the person can save or replay strokes | Leave recording out of the product unless it is asked for |
+
+For example, the pen tester built in [devnotes #73](https://github.com/TheSevenPens/devnotes/issues/73) needed All and Draw: its 20% opacity stroke had to stay at 20% where it crossed itself (and reach 36% where a second stroke crossed it: 0.2 + 0.8 × 0.2), so it tracked each stroke's own coverage, without any user-facing layers. Stroke Corpus belonged in its tests, with no save or load button.
+
 The build order still holds for whatever you do build: get the canvas and mapping right before trusting what you draw, and the input layer last. The [evaluation checklist](checklist.md) marks which items apply to which kind of page.
+
+## Correct but unfinished: what each layer should look like
+
+Building in layers means that, part way through, the app is supposed to be incomplete. Something missing can look like a bug, and an agent may start building later layers just to make an early check look finished. So, at the end of each layer:
+
+| At the end of | Should work now | Missing on purpose (not a bug) | Comes with |
+| --- | --- | --- | --- |
+| Layer 0 | Readouts change with the pen: type, pressure, tilt, buttons, hover | No ink at all | Layers 1 to 3 |
+| Layers 1 and 2 | Dabs stamped into your own buffer match the expected pixels in the checks | Nothing on screen yet | Layer 3 |
+| Layer 3 | The canvas is sharp at any display scale, and a test mark lands where the mapping says | No strokes; no pen | Layers 4 to 6 |
+| Layer 4 | A recording loads and its samples are listed or drawn as points | No brush: points, not strokes | Layer 5 |
+| Layer 5 | Recordings draw as evenly spaced strokes whose width follows pressure | The live pen draws nothing | Layer 6 |
+| Layer 6 | The live pen draws, and the real-pen test passes | Zoom, layers the user can see, undo | Part 2 |
+
+**The same observation can pass at one checkpoint and fail at the next.** Take pressure. After Layer 0, a pressure readout that changes is a pass. If, while building Layer 5, you first draw strokes at a fixed width, a line that stays equally wide while the readout changes is still a pass: pressure is not connected to width yet. Once Layer 5 connects them, the same unchanging width is a failure, and the place to look is the step that turns a sample's pressure into a dab's size. If the readout itself never changed, go back to Layer 0 first.
 
 ## When a check fails
 

@@ -51,6 +51,33 @@ Each call passes one `POINTER_TYPE_INFO` with `type = PT_PEN`. Its `penInfo` mem
 
 Position is a whole pixel. Pressure is a whole number. Injected input cannot carry the sub-pixel positions or the finer pressure steps a real tablet reports.
 
+### Where (0, 0) is: the virtual screen
+
+Windows has two ways to say where a point is on the desktop, and `ptPixelLocation` uses the less familiar one.
+
+* **Screen coordinates** put (0, 0) at the top-left corner of the **primary** monitor. A monitor placed above or to the left of the primary has negative coordinates. This is what `GetCursorPos` and `ClientToScreen` give.
+* **The virtual screen** is the rectangle that contains every monitor. Its top-left corner, in screen coordinates, is `(GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN))` (the two constants are 76 and 77). `ptPixelLocation` is measured from that corner.
+
+On a single monitor, or when no monitor is above or left of the primary, the corner is (0, 0) and the two agree. Otherwise, convert before injecting:
+
+```c
+// x, y: physical-pixel screen coordinates, for example from ClientToScreen
+int vx = x - GetSystemMetrics(SM_XVIRTUALSCREEN);
+int vy = y - GetSystemMetrics(SM_YVIRTUALSCREEN);
+```
+
+```
+  virtual screen corner (0, -314) in screen coordinates
+  ┌───────────────────────────┐
+  │ second monitor, above     │
+  ├───────────────┬───────────┘
+  │ primary       │   screen (0, 0) is here, at the primary's corner
+  │   ● pen       │   inject at (x - 0, y - (-314)) = (x, y + 314)
+  └───────────────┘
+```
+
+**Measured** by an AI agent (Codex, building the pen tester for [devnotes #73](https://github.com/TheSevenPens/devnotes/issues/73)) with Chrome 159 at 225% display scale on a machine whose virtual screen corner was (0, −314): injecting screen coordinates unchanged put the stroke 314 physical pixels too high (client y 151.67 instead of about 291 in CSS pixels; 314 / 2.25 = 139.6). Subtracting the corner put it at 291.22, where it belonged.
+
 ## Drawing a stroke
 
 A stroke is a sequence of calls. The contact state is in `pointerFlags`. **Every call also sets `POINTER_FLAG_PRIMARY`** (`0x2000`): a single pen is the primary pointer, and without the flag Chrome ignores the input (see [Against Chrome](#against-chrome)).
@@ -285,7 +312,7 @@ The `Sleep` between points spaces the input out in time, as a pen moving at a st
 
 ## Things to know
 
-* **Coordinates are physical pixels.** Make the injecting process per-monitor DPI aware. Otherwise the positions you pass and the pixels Windows uses may differ by the display scale.
+* **Coordinates are physical pixels, measured from the virtual screen's corner** ([above](#where-0-0-is-the-virtual-screen)). Make the injecting process per-monitor DPI aware. Otherwise the positions you pass and the pixels Windows uses may differ by the display scale.
 * **The window under the point gets the input.** Injection does not target a window. Bring the window under test to the front, and check it is fully on screen before injecting.
 * **Timestamps come from the injection path.** On this site's test machines, injected input made WM\_POINTER and WinUI look like 1 ms clocks, which they are not on hardware. See [Stage 3: Timing](../pipeline/3-timing.md).
 * **Wintab sees none of it.** See [Injecting Wintab input](wintab.md).
@@ -297,7 +324,8 @@ First tried by an AI agent (Gemini, building the pen tester for [devnotes #61](h
 
 * **Without `POINTER_FLAG_PRIMARY`, Chrome received nothing.** `InjectSyntheticPointerInput` returned success over Chrome's window, and the page got no pointer events at all. This page's samples did not set the flag then; they do now.
 * **With it, Chrome delivered real pen events:** `pointerType` pen, trusted, pressure on the 1/1024 grid, tilt as sent, coalesced samples (up to 3 per move), and `twist` 225°, which confirms the twist fix in Chrome 157 and later through the real Windows path ([the twist bug](../../build-a-pen-web-app/6-live-input.md#known-chromium-bug-twist-on-windows-before-157)).
-* **The eraser did not arrive as the eraser.** With `PEN_FLAG_ERASER | PEN_FLAG_INVERTED` in `penFlags`, with or without `POINTER_FLAG_FIRSTBUTTON`, Chrome reported `buttons` 1 and pressure 0.5, as if the tip were touching, never `buttons` 32. How to inject an eraser that Chrome recognises is not known yet.
+* **The eraser did not arrive as the eraser.** With `PEN_FLAG_ERASER | PEN_FLAG_INVERTED` in `penFlags`, with or without `POINTER_FLAG_FIRSTBUTTON`, Chrome reported `buttons` 1, as if the tip were touching, never `buttons` 32 (pressure was 0.5 in Gemini's run; a second agent, Codex, saw the same `buttons` 1 with pressure 0.6328125). How to inject an eraser that Chrome recognises is not known yet.
+* **Coordinates must be converted** when a monitor sits above or left of the primary: see [The virtual screen](#where-0-0-is-the-virtual-screen). Codex's first strokes landed 314 physical pixels too high until it did.
 
 These come from the agent's report, not from a run on this site's machines.
 
@@ -319,7 +347,7 @@ These come from the agent's report, not from a run on this site's machines.
 | Both samples compile for x86 and x86_64 Windows (Zig 0.17.1; the C with `zig cc`, using the MinGW headers) | Checked |
 | Structure sizes in the Zig sample match the SDK headers (96, 120, 152 bytes on x64; 88, 112, 144 on x86) | Checked against the MinGW headers |
 | Either sample draws the stroke when run | Not run |
-| Whether "relative to the top left of the virtual screen" means screen coordinates when a monitor sits left of or above the primary | Not checked |
+| "Relative to the top left of the virtual screen" means measured from the virtual screen's corner, not the primary monitor's, when a monitor sits above the primary | Reported by an AI agent with Chrome 159 (offset of 314 physical pixels, see [The virtual screen](#where-0-0-is-the-virtual-screen)); a monitor to the left not checked |
 
 ## Reference
 

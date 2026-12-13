@@ -7,7 +7,7 @@ The working app for [Part 2: a painter's core](../painter/README.md). Plain ES m
 * **Self-test in the page:** `index.html?selftest&doc=1200x900`.
 * **Self-test headless at several display scales:** `node run-selftest.mjs` (needs Node and Playwright with Chromium). It also screenshots the page and checks that, at 100%, a 300 × 200 picture covers exactly 300 × 200 device pixels (V9).
 * **Trusted pen input:** `node run-pen-cdp.mjs` draws through a zoomed, rotated, flipped view with Chrome DevTools Protocol pen events, which use pointer capture and coalesced events like a real pen.
-* **Confirm the checks can fail:** `node check-faults.mjs` puts 25 known mistakes back one at a time and expects the matching check to fail.
+* **Confirm the checks can fail:** `node check-faults.mjs` puts 29 known mistakes back one at a time and expects the matching check to fail.
 * **Target browser:** Chromium (Chrome, Edge).
 
 | File | Contents |
@@ -15,8 +15,8 @@ The working app for [Part 2: a painter's core](../painter/README.md). Plain ES m
 | `src/view.js` | Pan, zoom, rotate and flip; screen ↔ document mapping; filtering choice; tilt direction through the view |
 | `src/document.js` | Layers (8-bit), the stroke mask, compositing, the real eraser, tile bookkeeping, undo and redo |
 | `src/pressure.js` | Pressure curve, pressure and position smoothing, the catch-up at the end of a stroke |
-| `src/brushes.js` | Round, airbrush and pencil brushes; taper and minimum width |
+| `src/brushes.js` | Round, airbrush, pencil and eraser brushes, each with its own settings and pressure curve; taper and minimum width |
 | `src/app.js` | Wiring: input → view → smoothing → brush → document → screen; tools; export |
 | `src/selftest.js` | The checks |
 
-Controls: Space + drag pans, Alt + click picks a colour, `[` and `]` change the size, the mouse wheel zooms about the cursor, Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes. The pen's eraser end erases; the Erase button erases with any input.
+Controls: Space + drag pans, Alt + click picks a colour, `[` and `]` change the size, the mouse wheel zooms about the cursor, Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes. The pen's eraser end uses the Eraser brush while it touches; "Erase with this brush" makes the chosen brush remove paint. The pressure curve is edited by dragging its two nodes in the square plot; each brush keeps its own.

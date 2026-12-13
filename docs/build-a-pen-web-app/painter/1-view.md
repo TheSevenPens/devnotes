@@ -28,7 +28,7 @@ As a formula, with `F` the mirror and `R` the rotation: `view = pan + R(angle) �
 
 **The order matters.** Mirroring after rotating gives a different picture from mirroring before. Pick one order, write it down, and use it everywhere: for drawing, for mapping the pen, and for the inverse.
 
-**The inverse** takes a view point (where the pen is) back to the document: subtract the pan, then multiply by the inverse of the 2 × 2 matrix. Write it as an exact inverse, not as a second formula worked out separately; check V1 tests that going there and back returns the same point at any zoom, angle and flip.
+**The inverse** takes a view point (where the pen is) back to the document: subtract the pan, then multiply by the inverse of the 2 × 2 matrix. Write it as an exact inverse, not as a second formula worked out separately; check V1 tests that going there and back returns the same point at any zoom, angle and flip. Build the six numbers directly and invert the 2 × 2 matrix, rather than chaining several transform objects: the Codex build for [devnotes #75](https://github.com/TheSevenPens/devnotes/issues/75) found that chained `DOMMatrix` operations missed by 0.00023 pixels with a large pan, and computing the coefficients directly passed a 1e-6 tolerance.
 
 **Map each pen sample when it arrives,** with the view as it is at that moment. If the view changes during a stroke (a keyboard shortcut rotates the canvas), samples already taken keep their document positions.
 
@@ -41,6 +41,8 @@ When the artist zooms with the wheel, the point under the cursor should stay und
 3. Find where that document point is now on screen, and move the pan by the difference.
 
 Use the same three steps for rotating and flipping about the centre of the view. Check V2 tests it.
+
+**Rounding the pan moves the anchor slightly.** When the zoom ends on a whole number (100%, 200%) the pan is then rounded to whole device pixels ([below](#making-100-exact)), and that can move the point under the cursor by up to half a device pixel. That is expected: test zooming about the cursor with a tolerance of half a device pixel when the result is rounded, and exactly otherwise (V2 uses a non-whole zoom).
 
 ## What "100%" means
 

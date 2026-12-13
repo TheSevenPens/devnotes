@@ -73,10 +73,10 @@ The simplest undo saves a copy of the whole layer before each stroke. At 48 MB a
 
 * **A painting step** (a stroke, or clearing a layer) saves the touched tiles from **before** the change and from **after** it. Undo copies the "before" tiles back; redo copies the "after" tiles back. Both are exact copies, so undo and redo give the very same pixels (check L4), and the memory follows the size of the change: a 60-pixel stroke costs 64 KB, not 16 MB (check L5).
 * **A layer step** (adding or deleting a layer, changing opacity or visibility) saves what is needed to reverse it: the layer object and its position, or the old and new values. Dragging an opacity slider should be **one** step, not one per movement, so the old value is taken when the drag starts and the step is recorded when it ends (check L6).
-* **A memory budget.** When undo uses more than its budget (512 MB in the reference), the oldest steps are dropped.
+* **A memory budget.** When undo uses more than its budget (512 MB in the reference), the oldest steps are dropped. Count everything history keeps alive: the tile copies of every step, **a deleted layer's whole buffer** (its undo step is the only thing still holding it), and the redo steps as well as the undo steps. Test the dropping on purpose with a deliberately small budget, or it never runs in a test (check L7).
 * **No undo in the middle of a stroke.** The reference ignores undo and redo while the pen is down.
 
-Saving "after" as well as "before" costs twice the memory but keeps redo exact without redrawing anything. Redrawing the stroke from its samples would be smaller, but every brush, curve and smoothing setting would then have to be stored and replayed exactly.
+Saving "after" as well as "before" costs twice the memory but keeps redo exact without redrawing anything. A cheaper variant, used by the Codex build for [devnotes #75](https://github.com/TheSevenPens/devnotes/issues/75): keep only the other state, and on undo or redo swap the saved tiles with the layer's current ones. Redrawing the stroke from its samples would be smaller, but every brush, curve and smoothing setting would then have to be stored and replayed exactly.
 
 ## Checks
 
@@ -88,7 +88,16 @@ Saving "after" as well as "before" costs twice the memory but keeps redo exact w
 | L4 | Undo gives back the exact pixels; redo gives back the exact result | Undo that restores nothing, or restores the wrong tiles |
 | L5 | A 60-pixel stroke on a 2048 × 2048 document stores at most a few tiles for undo | Saving the whole layer for every stroke |
 | L6 | Layer opacity and adding a layer undo and redo too | Undo that only knows about pixels |
+| L7 | 40 strokes under a 300 KB budget: the oldest are dropped, memory stays under the budget, undoing everything kept gives the exact state from before the oldest kept stroke, and redo gives the exact final state; a deleted layer is charged to the budget | Undo that grows without limit, a budget that never drops anything, or dropping that breaks the steps kept |
 | PF6 | Composing a 256 × 256 region of three layers, and committing a long diagonal stroke | Slow compositing, or a commit that walks the bounding box |
+
+### A long-session test
+
+The checks above use small documents. To show that undo holds up in a real session, and to compare builds, run the same workload on every build ([devnotes #75](https://github.com/TheSevenPens/devnotes/issues/75)):
+
+1. A 4000 × 3000 document with three visible layers. Replay the same 50 recorded strokes four times (Stroke Corpus works), spread over the picture and including long diagonals, changing a layer's opacity or visibility between rounds, so history holds both kinds of step.
+2. Promise a depth, for example **at least the last 50 edits** (a stroke or a layer change each). After 200 edits, undo 50 and compare every layer's pixels and properties with a saved checkpoint from 50 edits earlier; redo 50 and compare with the final state. Both must match exactly.
+3. Record the budget, the peak bytes history used, how many steps it kept and how many it dropped. Run it again with a budget small enough to force dropping, and check the promised depth still holds.
 
 ## Things that go wrong
 

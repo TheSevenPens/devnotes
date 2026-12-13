@@ -8,6 +8,19 @@ description: Running every layer's checks, in the page and headless at several d
 
 All of this runs in Chromium, the guide's [target browser](README.md#target-browser-chromium).
 
+## The page starts the way it is opened
+
+Before any other check, confirm the page actually starts in each way it will be opened ([Layer 0](0-is-pen-data-arriving.md#before-anything-else-the-page-and-how-it-is-opened)). A page can work from disk and fail over a development server, or the reverse, and a test runner that always opens it one way never sees the other. Run these at one display scale, at every stage; the full set of scales can run separately.
+
+| Id | Check | Evidence |
+| --- | --- | --- |
+| E1 | From disk, if the page supports it | In a fresh browser context, within a time limit, a control or readout that only the app's scripts fill in has its value |
+| E2 | From the development server you actually use, with its normal reload or injection settings | The same, through that server; record the server, its version and the URL. A plain static server is not a substitute: it leaves the source alone |
+| E3 | The same behaviour both ways | The same assertions in each: at Layer 0, a pen event changes a readout; once drawing exists, ink appears at a known point |
+| E4 | Diagnostics when they differ | Uncaught errors, failed requests and failed responses. Compare the raw HTTP response with the file on disk, including its end and its length: a reload script may change it legitimately, but the page must still reach `</html>` |
+
+Also check the source, not the parsed page, for the explicit document tags: the browser fills in missing `head` and `body` elements, so `document.body` existing proves nothing about what was written.
+
 ## In the page
 
 Open `index.html?selftest`. The checks run in layer order and the results appear in the corner of the page, in `window.__selftest`, and on one console line starting `SELFTEST `. An agent driving a browser can read either.

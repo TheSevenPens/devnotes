@@ -241,6 +241,41 @@ Trusted pen input, with working pointer capture, can be sent through the Chrome 
 | I12 | A mouse hovers over the canvas, then a pen arrives and draws, with no `pointerleave` for the mouse: the pen draws | Ownership locked by a hovering pointer, so the pen is ignored |
 | I13 | A stroke with the eraser bit (buttons 32, button 5) is drawn red; a tip stroke is drawn in the ink colour | Eraser treated as the tip |
 
+### Three small test cases
+
+I8, I9 and the coalesced-events rule are the easiest to get subtly wrong, and a check that only asks "did it draw?" passes all three broken versions. These cases, from the Codex build for [devnotes #73](https://github.com/TheSevenPens/devnotes/issues/73), give exact input and say where ink must be **and where it must not be**. They work with any renderer.
+
+Start each on blank paper, with one pen, an opaque round brush 4 CSS pixels wide, no smoothing, and positions relative to the drawing area. Check the ink only, not the preview. Cases 1 and 2 are at y = 50. Each row is: event, x, `buttons`, `pressure`.
+
+**1. The barrel held across two contacts (I8).**
+
+```text
+down   10   2   0
+move   30   2   0.5
+move   50   2   0.5
+move   70   2   0
+move   90   2   0.5
+move  110   2   0.5
+move  120   2   0
+up    120   0   0
+```
+
+Expect two strokes: ink at x = 40 and x = 100; none at 10, 70 or 120. The first mark shows pressure can mean contact without the tip bit; the gap and the second mark show a lift and a new stroke inside one `pointerdown`/`pointerup` pair.
+
+**2. A flick with a distant release (I9).**
+
+```text
+down   20   1   0.5
+move   40   1   0.5
+up    100   0   0
+```
+
+Expect ink at 40; none at 70 or 100. Then, on blank paper, repeat with the release's pressure changed to 0.25: now expect ink at 70 and 100 too, because a release with pressure above 0 is still a contact ([Where a stroke ends](#where-a-stroke-ends)). The pair tells apart "always draw the release", "never draw it" and the right rule.
+
+**3. A corner inside one move (coalesced events).** Start contact at (20, 20). Send one `pointermove` ending at (80, 80) whose coalesced samples are, in order, (20, 80) and (80, 80). All contact samples have `buttons` 1 and pressure 0.5. Release at (80, 80) with `buttons` 0 and pressure 0.
+
+Expect an L: ink at (20, 50) and (50, 80); none at (50, 50). Drawing only the outer event gives a diagonal instead. Script-made events have no coalesced samples, so for this case replace `getCoalescedEvents` on the test event (or pass the samples through a test double) to supply the two readings.
+
 ## Real-pen acceptance test (required)
 
 **Layer 6 is not done until a person has run this with a real pen.** The automated checks use script-made events, and they only test what someone thought to simulate. The first time the reference met a real pen, every check passed and the pen drew nothing: a mouse resting over the canvas had kept control of the input, a sequence no check had tried (see I12). Five minutes with a pen would have found it.

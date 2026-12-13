@@ -96,6 +96,7 @@ Injection hands pen input to the operating system, which passes it to the browse
 **Tried against Chrome 159** by the Gemini build for [devnotes #61](https://github.com/TheSevenPens/devnotes/issues/61) (details in [Against Chrome](../pen-input-on-windows/pointer-injection/wm-pointer.md#against-chrome)):
 
 * Every call must set **`POINTER_FLAG_PRIMARY`**. Without it, injection reports success and Chrome receives nothing.
+* **Positions are measured from the virtual screen's corner**, not the primary monitor's. With a monitor above or left of the primary, subtract `SM_XVIRTUALSCREEN` and `SM_YVIRTUALSCREEN` first, or every stroke lands in the wrong place. The Codex build for [devnotes #73](https://github.com/TheSevenPens/devnotes/issues/73) found its strokes 314 physical pixels too high until it did ([The virtual screen](../pen-input-on-windows/pointer-injection/wm-pointer.md#where-0-0-is-the-virtual-screen)).
 * With it, Chrome delivers trusted pen events with pressure (on the 1/1024 grid), tilt, `twist` and coalesced samples. A `twist` of 225° arrived intact, confirming the twist fix through the real Windows path.
 * The eraser flags arrived as the tip (`buttons` 1), not as the eraser (`buttons` 32).
 
