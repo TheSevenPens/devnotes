@@ -35,12 +35,31 @@ These checks put a number on the specific mistakes found so far, at the layer wh
 | Id | Layer | What to time | Starting limit | Catches |
 | --- | --- | --- | --- | --- |
 | PF1 | 1: Surface | 100 round dabs of 50 px, and 100 elliptical dabs about 70 × 20 px | Under 0.1 ms per round dab, 0.25 ms per elliptical dab | Dab code that loops over far more pixels than the dab covers |
-| PF2 | 2: Layers | A long diagonal stroke across most of a 2048 × 1536 layer stack, then committing it | Commit under 4 ms, and nothing marked for redisplay by the commit | Committing the whole bounding box; repainting after a commit that changes nothing on screen |
-| PF3 | 3: Display | Presenting a small (64 × 64) changed region, at 1× and at 3× | Under 0.5 ms at 3×, **and** the 3× time less than 2.5 times the 1× time | `willReadFrequently`, or anything else that makes a small update cost as much as the whole canvas |
+| PF2 | 2: Layers | A long diagonal stroke across most of a 2048 × 1536 layer stack, then committing it. **Draw one warm-up stroke first**, untimed | Commit under 4 ms, and nothing marked for redisplay by the commit | Committing the whole bounding box; repainting after a commit that changes nothing on screen |
+| PF3 | 3: Display | Presenting a small (64 × 64) changed region, at 1× and at 3×; and `getContextAttributes()` of every canvas that is shown | `willReadFrequently` is `false` on every shown canvas; under 0.5 ms at 3×, and the 3× time less than 2.5 times the 1× time | `willReadFrequently`, or anything else that makes a small update cost as much as the whole canvas |
 | PF4 | Overlay | 200 updates of a large rotated outline at 3×, and a hover-only sweep | Under 0.5 ms per update; nothing on the drawing canvas changes while hovering; no dropped frames | Drawing a large outline through the software layers ([The overlay](2-layers.md#the-overlay)) |
 | PF5 | 6: Live input | The fast stroke below, at 2× and 3×, with each brush | App work p95 under 5 ms; pen event to end of drawing p95 under 8 ms; no dropped frames with round brushes | Waiting a frame to draw, forced layout, everything together |
+| PF8 | Part 2 | Every brush at its **largest** size on the 4000 × 3000 document at Fit, a fast figure 8 for 4 seconds, the pencil also leaning 65°; a long end taper with strong smoothing; the airbrush held still for 3 seconds ([Big brushes](#big-brushes-the-worst-case-is-the-largest-size)) | Each **second's** average frame work under one frame (16.7 ms); report each second, p95, and the pen-up frame | Per-pixel maths in dab code, drawing on every event, redrawing a whole stroke at pen-up |
 
-PF3 compares two scales on purpose: a small update should cost about the same at any scale. If it grows with the size of the whole canvas, the canvas is being sent in full, which is what `willReadFrequently` does.
+PF3 compares two scales on purpose: a small update should cost about the same at any scale. If it grows with the size of the whole canvas, the canvas is being sent in full, which is what `willReadFrequently` does. But on a fast graphics card the times alone did not catch it (below), so PF3 also checks the setting itself.
+
+**The warm-up in PF2.** The first stroke into a freshly made buffer is slower than every later one: the operating system hands memory to the page only when it is first written, a page at a time. In the Gemini build for [devnotes #88](https://github.com/TheSevenPens/devnotes/issues/88) that added 4 to 7 ms to the first commit into a new 48 MB float buffer, and PF2 failed for a cost a user pays once. Time the second stroke. If the very first stroke matters, write the buffer once when it is made.
+
+### Check the structure, and report the time
+
+A timing check passes when the slow path happens to be fast on the machine it runs on. On Chrome 159 with an RTX 3060, the Gemini build put `willReadFrequently: true` back and PF3 still measured 0.10 ms with no dropped frames; and redrawing the whole view came out *faster* than redrawing a small region plus the read-back the check used for timing (0.64 ms against 2.25 ms), so the reference's old PF7 would have failed a correct app. On a slower machine, both faults are what made the app sluggish.
+
+So, where a fault has a visible cause, check the cause, and report the time beside it:
+
+| Speed fault | Check this instead of (or as well as) the time |
+| --- | --- |
+| `willReadFrequently` on a shown canvas | `ctx.getContextAttributes().willReadFrequently === false` |
+| Redrawing the whole view for a small change | The rectangle actually redrawn is about the screen size of the change |
+| Committing the whole bounding box | The number of tiles touched, against the tiles the stroke covered |
+| Repainting after a commit | Nothing is marked for redisplay by the commit |
+| Drawing on every event | Draws per frame: at most one |
+
+Keep the times in the speed log: they are what a person feels. But a check that has to pass or fail on any machine should rest on the structure.
 
 The Ids start with PF so they do not clash with the real-pen steps P1 to P14. Report them like the other checks: id, name, pass or fail, and the measured numbers. **The reference does not implement PF1 to PF5 yet**, so unlike the correctness checks, they have not been shown to fail when the fault they target is put back ([Confirming the checks can fail](7-verifying.md#confirming-the-checks-can-fail)). When you implement them, do that: for example, adding `willReadFrequently: true` should fail PF3, and marking the stroke area dirty in the commit should fail PF2.
 
@@ -101,7 +120,7 @@ What to record:
 
 * **App work per frame:** `performance.now()` around the page's per-frame work.
 * **Dropped frames:** the time between successive `requestAnimationFrame` callbacks while a stroke is drawn. Gaps much longer than one frame are drops. **Always measure this in a `requestAnimationFrame` callback, even if the app draws its ink elsewhere** (for example right after each input). The gap between ink draws is the gap between input events, about 5 ms for a fast pen, and says nothing about frames.
-* **Pen to pixel:** from the event's `timeStamp` to the frame in which its ink is drawn. This measures up to the browser handing the frame over, not to the light leaving the screen; for the last part, use the Performance panel in Chrome's DevTools, which shows what the browser does after the page.
+* **Pen to pixel:** from the event's `timeStamp` to the frame in which its ink is drawn. Measure it while drawing, not while hovering: Chrome lines up `pointermove` events for a pen that is not touching with the display's refresh, so hover events arrive about one frame late (about 16 ms in the Gemini build), whatever the app does. Judge hover by the app's own work per frame. This measures up to the browser handing the frame over, not to the light leaving the screen; for the last part, use the Performance panel in Chrome's DevTools, which shows what the browser does after the page.
 
 Drive the stroke the same way each time: trusted pen input through the DevTools Protocol, or Windows injection ([Testing with real input](testing-with-real-input.md)), at more than one display scale. Two standard strokes:
 
@@ -145,11 +164,52 @@ function flushInk(pending) {                // wherever the app draws its ink
 
 * **`willReadFrequently` on the canvas you display.** `canvas.getContext('2d', { willReadFrequently: true })` tells Chrome the page will read the canvas's pixels back often. Chrome then keeps the canvas in ordinary memory and draws it without the graphics card, and every frame the changed canvas has to be sent to the graphics card to be shown. It is easy to turn on for a good reason (self-tests that read pixels back) and hard to notice, because the cost is inside the browser. In the Gemini build, at 225% display scale in a visible Chrome, `putImageData` onto such a canvas took 4.5 ms per frame and 40 to 49 of 72 frames were dropped; at 300%, 7.4 ms and 66 of 72. The cost grew with the size of the whole canvas, not with the region drawn: Chrome sent the entire canvas to the graphics card after every update. Removing the option took `putImageData` from 4.45 ms to 0.04 ms and dropped frames to 0. Do not set it on a canvas that is shown. If tests need to read pixels, read them from the app's own buffers (this guide's layers are already arrays), or from a separate canvas used only by the tests.
 * **A big job at pen-up.** Committing the stroke by going over its whole bounding box when the pen lifts stalls the frame in which the stroke ends, and a long diagonal stroke has a huge, mostly empty box. In the Gemini build this stalled 36 to 42 ms at 225% and up to 107 ms at 300%, on every lift. Two fixes removed it: track which small tiles (32 × 32 pixels) the stroke touched, and commit only those; and do not mark the committed area for redisplay, because merging the stroke layer into the paint layer does not change what is on screen.
-* **Waiting for the next frame.** Drawing new input in the next `requestAnimationFrame`, as this guide's reference does, keeps work to once per frame, but adds up to a frame of delay (Gemini measured 14 to 17 ms of waiting). Two ways to cut it, both used in the Gemini build: draw the ink as soon as the input has been handled (it used `queueMicrotask` after each input event, and kept readouts and graphs to once per frame), and create the canvas with `getContext('2d', { alpha: false, desynchronized: true })`, Chrome's low-latency path, which can skip a frame of queuing. The cost is that ink may be drawn several times per frame when input arrives fast; keep each draw small. Chrome's `pointerrawupdate` events are a further option, not tried here. If you use `desynchronized: true`: check that Chrome granted it, with `ctx.getContextAttributes().desynchronized` (it can silently be `false`); run D4 again afterwards, so the canvas is still one device pixel per pixel; and look at it with a real pen if another canvas is stacked over it, such as an outline overlay. Whether the two can flicker or draw out of step was not checked; look for it.
+* **Waiting for the next frame.** Drawing new input in the next `requestAnimationFrame`, as this guide's reference does, keeps work to once per frame, but adds up to a frame of delay (Gemini measured 14 to 17 ms of waiting). Two ways to cut it, both used in the Gemini build: draw the ink as soon as the input has been handled (it used `queueMicrotask` after each input event, and kept readouts and graphs to once per frame), and create the canvas with `getContext('2d', { alpha: false, desynchronized: true })`, Chrome's low-latency path, which can skip a frame of queuing. The cost is that ink may be drawn several times per frame when input arrives fast; this is only safe while each draw is small, well under a millisecond. In Part 2 it is not: see [Part 2: draw once per frame](#part-2-draw-once-per-frame). Chrome's `pointerrawupdate` events are a further option, not tried here. If you use `desynchronized: true`: check that Chrome granted it, with `ctx.getContextAttributes().desynchronized` (it can silently be `false`); run D4 again afterwards, so the canvas is still one device pixel per pixel; and look at it with a real pen if another canvas is stacked over it, such as an outline overlay. Whether the two can flicker or draw out of step was not checked; look for it.
 * **Large overlays.** An outline bigger than the brush, redrawn every frame, costs more than a small circle. See [The overlay](2-layers.md#the-overlay).
 * **Measuring layout right after changing the page.** Calling `getBoundingClientRect()` (or reading `offsetWidth` and similar) after writing to the page in the same frame, such as resizing a graph canvas right after updating readout text, makes the browser lay out the page again on the spot, every frame. Size canvases in a `ResizeObserver` instead. Reading the canvas's rectangle in a pointer handler, as [Layer 3](3-display.md#mapping-pointer-positions) requires, is fine: it happens before anything is written.
 
 **Why `willReadFrequently` gets turned on.** Self-tests that read pixels back with `getImageData` make Chrome print a console warning suggesting `willReadFrequently: true`. An agent that tidies up warnings will follow it. The warning is about reading speed, and the price is drawing speed. Leave it off on any canvas that is shown.
+
+## Part 2: draw once per frame
+
+In Part 1 one draw is a few dabs into a window-sized buffer, and drawing straight after each event is cheap. In Part 2 it is not: a 4000 × 3000 document, brushes up to 300 pixels, and one draw (composite, copy to the canvas, draw the view) can take 3 to 12 ms. **In Part 2, collect samples as they arrive, and draw once per `requestAnimationFrame`.** Keep the pen-up draw immediate, so the end of the stroke is never left waiting.
+
+What happens otherwise was found with a real pen in the Gemini build for [devnotes #88](https://github.com/TheSevenPens/devnotes/issues/88). It drew after every pen event, about 200 a second. With the Pencil at its largest size, each draw took longer than the gap between events, so events queued up; the next draw then covered a larger area and took longer still. The stroke felt fine for two or three seconds and then lagged further and further behind the pen. Moving the drawing to once per frame (and fixing the pencil's dab code, below) took it from 14 to 60 frames per second.
+
+## Big brushes: the worst case is the largest size
+
+The cost of a dab grows with its area, and several settings multiply it: brush size, the pencil's stretch when the pen leans (up to 3 times), how fast the pen moves (dabs per frame), and how often the pen reports (about 200 times a second). The worst case is all of them at once: the largest size, leaning hard, moving fast. **Measure that, not the default size** (PF8).
+
+The Gemini build's speed log passed everywhere at the default sizes. With a real pen, the Pencil at 200 pixels became sluggish after a few seconds; Round, Airbrush and Eraser at the same size were fine. Its pencil dab code did, for every pixel of the dab's square, a `Math.hypot` and, for the paper grain, a `Math.sin` and a `Math.cos`: about a million trigonometry calls a frame, 48 to 58 ms of dab placement where a round dab took 1 ms. This guide's own painter reference had the same problem in a milder form (a hash and `Math.hypot` per pixel of the square): 50 ms a frame for the pencil leaning 65° at 300 pixels in headless Chromium.
+
+Habits for any code that runs once per pixel of a dab:
+
+* **Visit only the pixels the dab can cover.** For an ellipse turned at an angle, the square around it is up to three times its area, and the corners are empty. Work out each row's first and last pixel from the ellipse's equation, plus a pixel or two for the soft edge.
+* **Decide inside and outside without a square root.** For a round dab, compare the squared distance with the squared inner and outer radii; only the one-pixel ring between them needs `Math.sqrt`. For an ellipse whose edge is softened by `f / |∇f|`, compare `f²` with `|∇f|² / 4` the same way. Never `Math.hypot` in such a loop: it is much slower than `Math.sqrt` of a sum.
+* **No `Math.sin`, `Math.cos` or `Math.pow` per pixel.** Anything that depends only on the document position, such as paper grain, goes in a table computed once (for example 512 × 512, repeating seamlessly) and is looked up. Anything that depends only on the dab, such as its angle, is computed once per dab.
+* **Step, do not recompute.** Along a row, the turned coordinates change by a constant from one pixel to the next.
+* **When compositing layers, skip a layer's pixel when it is empty** (alpha 0) before any multiplication.
+
+None of this changes the picture. In the painter reference, the faster pencil dab gives the same coverage as the slow one to within 2 × 10⁻⁹, checked over 3,000 random dabs. It is 14 times faster for a 300-pixel dab leaning 65° (1.0 ms instead of 14 ms).
+
+### Two pen-up costs that grow with the stroke
+
+* **Redrawing the stroke for an end taper.** The end of a stroke can only be tapered once the pen lifts, and redrawing the whole stroke then costs as much as drawing it did. A 4-second stroke at 300 pixels took a third of a second to redraw in the reference. Only the end changes: clear the tiles the tapered part drew into, and stamp again only the dabs that reach those tiles ([Taper and minimum width](painter/3-pressure-and-smoothing.md#taper-and-minimum-width)). That took the same pen-up frame from 330 ms to 125 to 140 ms, most of which is the next item.
+* **Committing a huge stroke.** A figure 8 at 300 pixels covers a third of a 4000 × 3000 document: about 1,000 tiles, 4 million pixels. Merging it into the layer and saving the tiles before and after for undo takes about 0.1 s in the reference on a 2-core machine without a graphics card. It happens once, at pen-up, so it is a pause, not lag. Spreading it over several frames, or doing it in a worker, is left for later.
+
+### What the reference measures
+
+`reference-painter/run-stress.mjs` runs PF8 headless. On a 2.1 GHz Xeon with 2 virtual cores and no graphics card, Chromium 158, 4000 × 3000 at Fit, at a 2.25 display scale, average frame work per second of a 4-second figure 8, in ms, as the range over the four seconds (*Before*: one run; *After*: three runs). *Before* is the reference before the changes on this page (for the taper row, before only the end was redrawn); the last row is the frame in which the pen lifts:
+
+| Brush, 300 px | Before | After |
+| --- | --- | --- |
+| Round | 10 to 11 | 9 to 12 |
+| Eraser | 8 to 10 | 7 to 9 |
+| Pencil, upright | 19 to 20 | 9 to 12 |
+| Pencil, leaning 65° | 49 to 51 | 14 to 18 |
+| Pen-up, 300 px end taper | 330 | 125 to 160 |
+
+The pencil leaning 65° is still at or slightly over one frame here, so `run-stress.mjs` reports it as a failure on this machine. Of its remaining cost, the dabs take about 4 ms a frame and compositing about 6 ms; the rest is spent inside the browser after the page hands over the large changed area, most likely drawing it without a graphics card. Log the real numbers from a visible Chrome.
 
 ## Do not optimize by guessing
 
@@ -162,6 +222,8 @@ In the Gemini build these all measured well under a millisecond per frame at 225
 | The outline preview canvas | 0.03 ms |
 | The pressure graph | 0.08 to 0.13 ms |
 | Readouts, updated once per frame | 0.10 to 0.14 ms |
+
+These were measured with default brush sizes. Dab placement stays cheap only while the dab code is written for big dabs too ([Big brushes](#big-brushes-the-worst-case-is-the-largest-size)).
 
 Keep them as the guide describes. Rewriting the surface for speed would lose the exact checks (S1 to S4, B1 to B10) for nothing, and caching the canvas rectangle would break the coordinate mapping (M2). Measure first, and change what the measurements point at.
 

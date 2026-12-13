@@ -14,13 +14,15 @@ They are written for the agent-build tests (an AI agent given a brief and the gu
 | Spec | What gets built | Purpose |
 | --- | --- | --- |
 | [Stage 1: pen tester](stage-1-pen-tester.md) | A page that shows whether a pen works, and what it sends | Prove the pen kernel: input, contact, mapping and rendering, fast and reliable |
-| [Stage 2: painter](stage-2-painter.md) | The core of a small painting app | Use a real app to find what the guide is missing. Its feature list is large on purpose |
+| [Stage 2: painter](stage-2-painter.md), in two parts: | A small painting app | Use a real app to find what the guide is missing. Its feature list is large on purpose |
+| ↳ [2A: painter engine](stage-2a-painter-engine.md) | The engine on a 4000 × 3000 document, with plain controls | Prove the view, layers, undo and pressure before any app is built on them |
+| ↳ [2B: painting app](stage-2b-painting-app.md) | The full app on that engine | Find what the *Painting app UI* pages and the brush pages are missing |
 
 A brief (a GitHub issue) gives the background, links one spec, and says how the work will be judged. The spec is the requirement. If the brief and the spec disagree, ask.
 
 ## How the stages build on each other
 
-**Each stage continues from the agent's own previous stage.** Stage 2 starts from the agent's stage 1 code, at the commit that passed the real-pen test, and adds to it. The brief names that commit's tag. The rules:
+**Each stage continues from the agent's own previous stage.** 2A starts from the agent's stage 1 code at its `stage-1-done` tag, and 2B from 2A's `stage-2a-done`; each adds to what is there. The brief names the tag to start from. The rules:
 
 * Reuse only **your own** earlier code, never another agent's and never the guide's reference apps.
 * If you find a bug in an earlier stage, fix it openly: say what it was in that stage's comment, and rerun that stage's checks.
@@ -35,15 +37,22 @@ index.html             the launcher: lists every stage built so far (never an ap
 stage-1/
   index.html           the stage 1 app
   ...                  its tests and its checks report
-stage-2/
-  index.html           the stage 2 app
+stage-2a/
+  index.html           the painter engine, with plain controls
+  ...
+stage-2b/
+  index.html           the painting app
   ...
 shared/                code used by more than one stage (see below)
 test/                  the test harness: self-test runner, trusted pen input, speed timing
 README.md              what this is, how to run it, how to run the checks
 ```
 
-**Tag the end of each stage** (`stage-1-done`, `stage-2-done`) at the commit the real-pen test was run on.
+### Tags and the real-pen tests
+
+**Tag the end of each stage** (`stage-1-done`, `stage-2a-done`, `stage-2b-done`) at the commit where its automated checks all pass, and start the next stage from there straight away.
+
+**No person takes part during a run.** The real-pen tests for every stage are run by a person **at the end**, after the last stage. Until then the launcher shows each stage's real-pen status as *pending*. If the real-pen tests find a problem, fix it on top of the last stage, say which stage it belongs to, rerun every stage's automated checks, and move nothing back: the tags stay where they were, as the record of what each stage first delivered.
 
 ### The launcher
 
@@ -69,6 +78,8 @@ Shared code is organised like the guide, so each file maps to a page:
 | `shared/brush/` | Dab placement, spacing, opacity and flow | [Layer 5](../5-brush-engine.md) |
 | `shared/pressure/` | Pressure curves and smoothing | [Pressure and smoothing](../painter/3-pressure-and-smoothing.md) |
 | `shared/view/` | Pan, zoom, rotate, flip; screen ↔ document | [The view](../painter/1-view.md) |
+| `shared/document/` | The 8-bit layer stack, the stroke mask, tiles, undo | [Layers, eraser and undo](../painter/2-layers-and-undo.md) |
+| `shared/colour/` | Colour conversions (RGB, HSV, OKLCH); no picker | [Colour picker](../../painting-app-ui/colour-picker.md) |
 | `shared/replay/` | Loading Stroke Corpus and other recordings, replaying them | [Layer 4](../4-recordings.md) |
 
 Two rules make this work:
@@ -76,7 +87,7 @@ Two rules make this work:
 * **Shared modules hold no UI.** No DOM controls, no layout. They can be tested without a page.
 * **A stage folder holds only that stage's UI and the wiring** between shared modules.
 
-A change made for stage 2 that breaks stage 1 then shows up when stage 1's checks run again, which they must at the end of every stage.
+A change made for a later stage that breaks an earlier one then shows up when the earlier stage's checks run again, which they must at the end of every stage.
 
 ### Every page
 
@@ -86,4 +97,14 @@ A change made for stage 2 that breaks stage 1 then shows up when stage 1's check
 
 ## Reporting
 
-For each stage, one comment on the brief's issue: what was built, what was checked and how, the speed numbers, and feedback on the guide. Then a final comment. Report script-made, trusted (DevTools Protocol), injected, recorded and real-pen results separately; say which is which.
+For each stage (2A and 2B count as stages), one comment on the brief's issue: what was built, what was checked and how, the speed numbers, and feedback on the guide. Then a final comment. Report script-made, trusted (DevTools Protocol), injected, recorded and real-pen results separately; say which is which.
+
+### Checks in any test harness
+
+The guide's reference checks run on Node and Playwright, but nothing requires them. What a check needs is the browser behaviour underneath, which any harness that drives Chrome through the DevTools Protocol can reach (one Gemini run used .NET and raw DevTools Protocol, with no Node on the machine):
+
+* **Display scales:** launch Chrome with `--force-device-scale-factor` at each scale; emulating a scale inside one launch is not the same.
+* **Trusted pen input:** `Input.dispatchMouseEvent` with `pointerType: "pen"`, pressure and tilt, through the DevTools Protocol.
+* **Startup (E1 to E4):** open the page every way it is opened, and check the bytes the development server and the static host actually send.
+* **Screenshots:** `Page.captureScreenshot` at the device scale, compared pixel for pixel.
+* **Fault proofs:** copy the app to a temporary folder, put one known mistake back with a text replacement, run the checks, and expect the named check to fail.

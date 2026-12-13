@@ -1,3 +1,5 @@
+import { TILE } from './document.js';
+
 // Brushes. Each brush stamps dabs into the document's stroke mask (coverage 0..1).
 //
 // Three brushes, each testing something different:
@@ -67,7 +69,9 @@ export class BrushEngine {
     const a = this.last, dx = s.x - a.x, dy = s.y - a.y, len = Math.hypot(dx, dy);
     let travelled = 0;
     while (true) {
-      const ref = this.diameter(this.lastDabP ?? a.pressure) || this.settings.minWidth;
+      // Space dabs for the size the last one actually had, taper included, so the
+      // thin start of a tapered stroke gets dabs close enough together to join up.
+      const ref = this.diameter(this.lastDabP ?? a.pressure, this.lastDabAlong) || this.settings.minWidth;
       const step = Math.max(0.5, this.settings.spacing * ref) - this.carry;
       if (travelled + step > len) break;
       travelled += step;
@@ -98,12 +102,52 @@ export class BrushEngine {
     if (!this.active) return;
     this.active = false;
     if (this.settings.endTaper && this.settings.taper > 0) {
-      // Redraw the whole stroke with the end tapered. Same dabs, new diameters.
-      const total = this.along;
-      this.doc.clearStrokeMask();
+      // Dabs are placed by distance, so the last one can fall up to one spacing short of
+      // where the pen lifted. Without a taper that is hidden inside the dab (spacing is a
+      // fraction of the width); with one, the end dabs are tiny, so add one at the very
+      // end to reach it.
+      const lastDab = this.dabs.at(-1);
+      if (lastDab && Math.hypot(this.last.x - lastDab.x, this.last.y - lastDab.y) > 0.5)
+        this.dabs.push({ x: this.last.x, y: this.last.y, p: this.last.pressure, along: this.along,
+                         azimuth: this.last.azimuth ?? 0, altitude: this.last.altitude ?? Math.PI / 2 });
+      // Redraw the end of the stroke tapered: the same dabs, with new diameters.
+      //
+      // Only the end changes, so only the end is redrawn: clear the tiles the last `taper`
+      // pixels of dabs drew into, then stamp again every dab that reaches those tiles (the
+      // body of the stroke can pass through them too). Outside them the mask is already
+      // right. Redrawing the whole stroke instead made the pen-up frame of a long 300 px
+      // stroke take a third of a second. The airbrush adds paint dab on dab instead of
+      // keeping the larger coverage, so a dab stamped twice would darken; it redraws all.
+      //
+      // The dabs were spaced for the full width, so near the end, where they shrink, they
+      // would stand apart like beads. Wherever two neighbours are now further apart than
+      // the spacing for the first one's new size, add dabs between them.
+      const total = this.along, st = this.settings, doc = this.doc;
+      const size = d => this.diameter(d.p, d.along, total - d.along);
+      const reach = dia => (st.kind === 'pencil' ? 1.5 * dia : dia / 2) + 2;   // a dab's extent
+      let cleared = null;
+      if (st.kind !== 'air' && !st.fullRedraw) {
+        cleared = new Set();
+        for (const d of this.dabs) if (total - d.along < st.taper) forTiles(doc, d.x, d.y, reach(this.diameter(d.p, d.along)), t => { cleared.add(t); });
+        doc.clearStrokeTiles(cleared);
+      } else {
+        doc.clearStrokeMask();
+      }
+      const stamp = (d, dia) => {
+        if (!(dia > 0)) return;
+        if (cleared && !forTiles(doc, d.x, d.y, reach(dia), t => cleared.has(t))) return;
+        this.#stamp(d, dia);
+      };
+      let prev = null;
       for (const d of this.dabs) {
-        const dia = this.diameter(d.p, d.along, total - d.along);
-        if (dia > 0) this.#stamp(d, dia);
+        if (prev) {
+          const gap = Math.hypot(d.x - prev.x, d.y - prev.y);
+          const step = Math.max(0.5, st.spacing * (size(prev) || st.minWidth));
+          const n = Math.ceil(gap / step - 1e-6) - 1;
+          for (let k = 1; k <= n; k++) { const m = lerpDab(prev, d, k / (n + 1)); stamp(m, size(m)); }
+        }
+        stamp(d, size(d));
+        prev = d;
       }
     }
     this.doc.commitStroke();
@@ -118,7 +162,7 @@ export class BrushEngine {
   #dabAt(s, resetCarry, along = 0) {
     const dab = { x: s.x, y: s.y, p: s.pressure, along, azimuth: s.azimuth ?? 0, altitude: s.altitude ?? Math.PI / 2 };
     const dia = this.diameter(dab.p, along);
-    if (resetCarry) { this.carry = 0; this.lastDabP = dab.p; }
+    if (resetCarry) { this.carry = 0; this.lastDabP = dab.p; this.lastDabAlong = along; }
     if (dia <= 0) return;
     this.dabs.push(dab);
     this.#stamp(dab, dia);
@@ -130,6 +174,20 @@ export class BrushEngine {
     else if (st.kind === 'pencil') stampPencil(this.doc, d.x, d.y, dia, d.azimuth, d.altitude, st.grain);
     else stampRound(this.doc, d.x, d.y, dia);
   }
+}
+
+// Calls fn for each tile of a square around (x, y); stops and returns true when fn does.
+function forTiles(doc, x, y, r, fn) {
+  const tx0 = Math.max(0, Math.floor((x - r) / TILE)), tx1 = Math.min(doc.tilesX - 1, Math.floor((x + r) / TILE));
+  const ty0 = Math.max(0, Math.floor((y - r) / TILE)), ty1 = Math.min(doc.tilesY - 1, Math.floor((y + r) / TILE));
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) if (fn(ty * doc.tilesX + tx)) return true;
+  return false;
+}
+
+function lerpDab(a, b, t) {
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, p: a.p + (b.p - a.p) * t,
+           along: a.along + (b.along - a.along) * t, azimuth: lerpAngle(a.azimuth, b.azimuth, t),
+           altitude: a.altitude + (b.altitude - a.altitude) * t };
 }
 
 function smooth(t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }
@@ -153,11 +211,15 @@ export function stampRound(doc, cx, cy, dia) {
   const r = dia / 2, w = doc.width, m = doc.mask;
   const x0 = Math.max(0, Math.floor(cx - r - 1)), x1 = Math.min(w, Math.ceil(cx + r + 1));
   const y0 = Math.max(0, Math.floor(cy - r - 1)), y1 = Math.min(doc.height, Math.ceil(cy + r + 1));
+  // Coverage is 1 inside r - 0.5 and 0 outside r + 0.5; only the ring between needs the
+  // square root, so compare squared distances first.
+  const inner = r > 0.5 ? (r - 0.5) * (r - 0.5) : -1, outer = (r + 0.5) * (r + 0.5);
   for (let y = y0; y < y1; y++) {
     const dy = y + 0.5 - cy;
     for (let x = x0; x < x1; x++) {
-      const dx = x + 0.5 - cx;
-      const c = clamp01(r + 0.5 - Math.sqrt(dx * dx + dy * dy));
+      const dx = x + 0.5 - cx, d2 = dx * dx + dy * dy;
+      if (d2 >= outer) continue;
+      const c = d2 <= inner ? 1 : clamp01(r + 0.5 - Math.sqrt(d2));
       const i = y * w + x;
       if (c > m[i]) m[i] = c;
     }
@@ -187,7 +249,60 @@ export function stampSoft(doc, cx, cy, dia, flow) {
 // Pencil dab: an ellipse stretched along the tilt direction (in document space), with
 // anti-aliased edges, multiplied by a grain fixed to document pixels.
 // The more the pen leans (lower altitude), the longer the ellipse, up to 3x.
+//
+// Speed matters here more than anywhere: at the largest size, leaning hard, one dab is
+// 900 x 300 pixels, and a fast stroke places ten of them a frame. So:
+//   * each row visits only the pixels between the ellipse's edges (plus a margin for the
+//     soft edge), not the whole square around it;
+//   * no square root except on the soft edge: inside, coverage is 1, and far outside it
+//     is 0, both decided from squared values;
+//   * u and v step by a constant from one pixel to the next instead of being recomputed.
+// The result is the same as computing every pixel of the square the slow way.
 export function stampPencil(doc, cx, cy, dia, azimuth, altitude, grain) {
+  const ry = dia / 2;
+  const rx = ry * Math.min(3, 1 / Math.max(1 / 3, Math.sin(altitude)));
+  const cos = Math.cos(azimuth), sin = Math.sin(azimuth), w = doc.width, m = doc.mask;
+  const irx2 = 1 / (rx * rx), iry2 = 1 / (ry * ry);
+  // The row's span comes from a larger ellipse that contains every pixel with coverage.
+  const A = rx + 2, B = ry + 2, iA2 = 1 / (A * A), iB2 = 1 / (B * B);
+  const qa = cos * cos * iA2 + sin * sin * iB2, qb2 = cos * sin * (iA2 - iB2), qc = sin * sin * iA2 + cos * cos * iB2;
+  const ext = Math.sqrt(qa / (qa * qc - qb2 * qb2)) + 1;          // half-height of that ellipse
+  const y0 = Math.max(0, Math.floor(cy - ext)), y1 = Math.min(doc.height, Math.ceil(cy + ext));
+  let bx0 = w, bx1 = 0;
+  for (let y = y0; y < y1; y++) {
+    const py = y + 0.5 - cy;
+    // qa*px^2 + 2*qb2*py*px + qc*py^2 <= 1, solved for px.
+    const bh = qb2 * py, disc = bh * bh - qa * (qc * py * py - 1);
+    if (disc <= 0) continue;
+    const r = Math.sqrt(disc);
+    const xa = Math.max(0, Math.floor(cx - 0.5 + (-bh - r) / qa) - 1);
+    const xb = Math.min(w, Math.ceil(cx - 0.5 + (-bh + r) / qa) + 2);
+    if (xa >= xb) continue;
+    if (xa < bx0) bx0 = xa;
+    if (xb > bx1) bx1 = xb;
+    const px0 = xa + 0.5 - cx;
+    let u = px0 * cos + py * sin, v = -px0 * sin + py * cos;
+    const row = y * w;
+    for (let x = xa; x < xb; x++, u += cos, v -= sin) {
+      // Distance from the edge, approximated by the implicit function over its gradient
+      // length (Layer 5, "Elliptical dabs"). Gives a one-pixel soft edge all the way round.
+      // cov = 0.5 - f / g, so cov >= 1 when f <= -g/2 and cov <= 0 when f >= g/2:
+      // compare f^2 with g^2 / 4 and take the root only in between.
+      const f = u * u * irx2 + v * v * iry2 - 1;
+      const gu = 2 * u * irx2, gv = 2 * v * iry2, g2 = gu * gu + gv * gv;
+      let cov;
+      if (f * f >= 0.25 * g2) { if (f > 0) continue; cov = 1; }
+      else cov = 0.5 - f / Math.sqrt(g2);
+      const c = cov * (1 - grain + grain * grainAt(x, y));
+      const i = row + x;
+      if (c > m[i]) m[i] = c;
+    }
+  }
+  if (bx0 < bx1) doc.touch(bx0, y0, bx1, y1);
+}
+
+// The slow way, kept to check the fast one against: every pixel of the square.
+export function stampPencilSlow(doc, cx, cy, dia, azimuth, altitude, grain) {
   const ry = dia / 2;
   const rx = ry * Math.min(3, 1 / Math.max(1 / 3, Math.sin(altitude)));
   const cos = Math.cos(azimuth), sin = Math.sin(azimuth), w = doc.width, m = doc.mask;
@@ -197,9 +312,7 @@ export function stampPencil(doc, cx, cy, dia, azimuth, altitude, grain) {
   for (let y = y0; y < y1; y++) {
     for (let x = x0; x < x1; x++) {
       const px = x + 0.5 - cx, py = y + 0.5 - cy;
-      const u = px * cos + py * sin, v = -px * sin + py * cos;      // ellipse axes
-      // Distance from the edge, approximated by the implicit function over its gradient
-      // length (Layer 5, "Elliptical dabs"). Gives a one-pixel soft edge all the way round.
+      const u = px * cos + py * sin, v = -px * sin + py * cos;
       const f = (u * u) / (rx * rx) + (v * v) / (ry * ry) - 1;
       const g = Math.hypot((2 * u) / (rx * rx), (2 * v) / (ry * ry));
       const cov = g === 0 ? 1 : clamp01(0.5 - f / g);
@@ -214,11 +327,18 @@ export function stampPencil(doc, cx, cy, dia, azimuth, altitude, grain) {
 
 // Paper grain: a fixed pseudo-random value per document pixel, smoothed over 2 x 2
 // pixels. It depends only on the document position, so the texture does not move or
-// change when the view does.
-export function grainAt(x, y) {
-  const h = (i, j) => { let n = (i * 374761393 + j * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177 | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
-  const i = x >> 1, j = y >> 1;
-  return (h(i, j) * 2 + h(i + 1, j) + h(i, j + 1)) / 4;
+// change when the view does. It is computed once into a 512 x 512 table that repeats
+// seamlessly, so a dab looks it up instead of hashing every pixel. (Repeating every 512
+// document pixels is invisible in noise this fine.)
+const GRAIN_SIZE = 512, GRAIN = new Float32Array(GRAIN_SIZE * GRAIN_SIZE);
+{
+  const n = GRAIN_SIZE >> 1;      // hash cells, 2 x 2 pixels each, wrapping at the edge
+  const h = (i, j) => { i %= n; j %= n; let k = (i * 374761393 + j * 668265263) | 0; k = (k ^ (k >>> 13)) * 1274126177 | 0; return ((k ^ (k >>> 16)) >>> 0) / 4294967295; };
+  for (let y = 0; y < GRAIN_SIZE; y++) for (let x = 0; x < GRAIN_SIZE; x++) {
+    const i = x >> 1, j = y >> 1;
+    GRAIN[y * GRAIN_SIZE + x] = (h(i, j) * 2 + h(i + 1, j) + h(i, j + 1)) / 4;
+  }
 }
+export function grainAt(x, y) { return GRAIN[(y & (GRAIN_SIZE - 1)) * GRAIN_SIZE + (x & (GRAIN_SIZE - 1))]; }
 
 function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }

@@ -14,4 +14,10 @@ The [pen web app guide](../build-a-pen-web-app/README.md) builds the core of a p
 
 [Pressure curves](../processing-pen-data/pressure-curves/README.md), including how artists edit them, are in *Processing pen data*.
 
+## Closing a panel with the pen
+
+Panels that open over the canvas (brush settings, a colour picker, a menu) usually close when the artist taps outside them. With a mouse, a click outside is a press and a release in the same place. With a pen, a tap almost always moves a little between touching and lifting, and those moves arrive while the pen is touching the **canvas**. If the panel closes on `pointerdown` and the canvas starts a stroke on the next contact sample, the tap that closed the panel also paints a short mark, and adds an undo step.
+
+So when a pointer's touch closes a panel, that pointer must not paint until it lifts: remember its `pointerId` and ignore its samples until its `pointerup` or `pointercancel`. Check it with a script-made tap outside an open panel that drags 3 pixels before lifting: the panel closes, no pixel changes, and no undo step is added.
+
 None of these has been tried with a real pen yet.

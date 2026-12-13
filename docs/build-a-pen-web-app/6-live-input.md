@@ -171,7 +171,7 @@ Event handlers only queue samples. A `requestAnimationFrame` loop drains the que
 
 This is a scheduling choice with a tradeoff, not a rule. Every sample still has to be processed somewhere. Processing each sample in the handler and deferring only compositing and presentation to the next frame is also sound; [WebTabletTester](https://github.com/TheSevenPens/WebTabletTester/blob/2bd8a1b5af5358b0bf849e90de802c0fbe4bd4ca/src/lib/canvas_controller.ts#L37-L47) does that. What costs time is presenting, compositing or updating DOM readouts more than once per frame. For a small test page, drawing directly in the handler can be fine: measure before adding a queue.
 
-**Speed.** Waiting for the next frame adds up to a frame of delay before the ink appears. The Gemini build drew the ink and the outline straight after each input (with `queueMicrotask`) and kept readouts and graphs to once per frame, which cut the delay without extra work per frame. Whichever you choose, check it with PF5 and the per-layer log ([Performance](performance.md)), and measure dropped frames from `requestAnimationFrame`, not from your ink draws.
+**Speed.** Waiting for the next frame adds up to a frame of delay before the ink appears. The Gemini build drew the ink and the outline straight after each input (with `queueMicrotask`) and kept readouts and graphs to once per frame, which cut the delay without extra work per frame. Whichever you choose, check it with PF5 and the per-layer log ([Performance](performance.md)), and measure dropped frames from `requestAnimationFrame`, not from your ink draws. Drawing straight after each input is only safe while each draw is small. In Part 2, with a large document and big brushes, it is not: draw once per frame there ([Part 2: draw once per frame](performance.md#part-2-draw-once-per-frame)).
 
 ## Tip or eraser
 
@@ -245,7 +245,7 @@ Trusted pen input, with working pointer capture, can be sent through the Chrome 
 
 I8, I9 and the coalesced-events rule are the easiest to get subtly wrong, and a check that only asks "did it draw?" passes all three broken versions. These cases, from the Codex build for [devnotes #73](https://github.com/TheSevenPens/devnotes/issues/73), give exact input and say where ink must be **and where it must not be**. They work with any renderer.
 
-Start each on blank paper, with one pen, an opaque round brush 4 CSS pixels wide, no smoothing, and positions relative to the drawing area. Check the ink only, not the preview. Cases 1 and 2 are at y = 50. Each row is: event, x, `buttons`, `pressure`.
+Start each on blank paper, with one pen, an opaque round brush a **fixed** 4 CSS pixels wide (its width must not follow pressure: at pressure 0.25 a 4-pixel brush that follows pressure is 1 pixel wide, and at a display scale of 1 it can fall between the pixels you read), no smoothing, and positions relative to the drawing area. Check the ink only, not the preview, by reading the device pixel that contains each point. Cases 1 and 2 are at y = 50. Each row is: event, x, `buttons`, `pressure`.
 
 **1. The barrel held across two contacts (I8).**
 

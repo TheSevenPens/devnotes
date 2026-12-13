@@ -4,6 +4,8 @@ description: Process each pen sample before the brush sees it - a pressure curve
 
 # 3. Pressure and smoothing
 
+> **Read alongside this page:** [Live pen input](../6-live-input.md) and [Brush engine](../5-brush-engine.md) from Part 1, which this page builds on, and [Pressure curves](../../processing-pen-data/pressure-curves/README.md) for the curve shapes and [Editing a curve](../../processing-pen-data/pressure-curves/editing-a-curve.md) for the editor artists expect.
+
 In Part 1 the brush drew what the pen sent: the position as it arrived, and the pressure through a fixed curve. Real painting apps let the artist shape both, because pens and hands are not perfect:
 
 * An **EMR pen** (the kind in Wacom and most drawing tablets) needs a lot of force to reach full pressure, more than many people want to use. So artists bend the curve, or make full pressure come sooner.
@@ -93,9 +95,17 @@ taper    = smooth step from 0 to 1 over the taper length, from the start
            (and, if tapering the end, from the end too)
 ```
 
-**The start can be tapered while drawing,** because the distance from the start is known. **The end cannot,** because nobody knows where the end is until the pen lifts. The reference tapers the end by redrawing the stroke when the pen lifts: it keeps every dab of the stroke (position, pressure, distance along the stroke), clears the stroke mask, and stamps them again with the end tapered too. Because the stroke is still in its own mask (page 2) and has not been merged into the layer, this is cheap and exact. The artist sees the end of the line thin out when the pen lifts. Other ways exist, such as drawing the last part of the stroke late, which adds delay; choose and write it down.
+**The start can be tapered while drawing,** because the distance from the start is known. **The end cannot,** because nobody knows where the end is until the pen lifts. The reference tapers the end by redrawing it when the pen lifts: it keeps every dab of the stroke (position, pressure, distance along the stroke), and stamps them again with the end tapered too. Because the stroke is still in its own mask (page 2) and has not been merged into the layer, this is exact. The artist sees the end of the line thin out when the pen lifts. Other ways exist, such as drawing the last part of the stroke late, which adds delay; choose and write it down.
 
-Check Q5 tests that the start and end are thinner than the middle, and that a pressure of 0.01 still gives the minimum width.
+**Space the dabs for the size they are drawn at, taper included.** Dabs are placed a fraction of the brush's width apart ([Layer 5](../5-brush-engine.md)). A tapered end is much narrower than the brush, so dabs spaced for the full width stand apart like beads where the stroke thins: with a 32-pixel brush and spacing 0.15 they are 4.8 pixels apart, and at the tip each is under 2 pixels wide. Small brushes hide this; big ones show it. So:
+
+* **While drawing**, take the spacing from the last dab's own diameter, start taper included.
+* **When redrawing the end**, the recorded dabs were spaced for the full width. Wherever two neighbours are now further apart than the spacing for their new size, add dabs between them, interpolating position, pressure and distance along the stroke.
+* **Reach the end.** Dabs are placed by distance, so the last one can fall up to one spacing short of where the pen lifted. Without a taper that gap is inside the dab; with one, the last dabs are tiny, so add one at the pen-up point.
+
+**Redraw only the end.** Redrawing the whole stroke at pen-up costs as much as drawing it did: a third of a second for a 4-second stroke at 300 pixels in the reference. Only the last *taper length* of dabs change size. Clear the tiles those dabs drew into (page 2's tile bookkeeping), and stamp again every dab, from anywhere in the stroke, whose new extent reaches one of those tiles: the body of the stroke can pass through them too. Everywhere else the mask is already right. This only works for a brush that keeps the larger coverage where dabs overlap; the airbrush adds dab on dab, so a dab stamped twice would darken, and it redraws everything.
+
+Check Q5 tests that the start and end are thinner than the middle, that a pressure of 0.01 still gives the minimum width, that a 200-pixel brush with a 150-pixel taper has no gaps at either end (while drawing and after), that the stroke reaches where the pen lifted, and that redrawing only the end gives exactly the pixels of redrawing it all, for a stroke whose end crosses back over its body.
 
 ## Checks
 
@@ -105,7 +115,7 @@ Check Q5 tests that the start and end are thinner than the middle, and that a pr
 | Q2 | Pressure smoothing cuts sample-to-sample wobble in a noisy low-pressure series by more than half; strength 0 changes nothing | Smoothing that ignores its strength |
 | Q3 | Position smoothing steadies a jittery line; strength 0 changes nothing | The same, for position |
 | Q4 | With strong smoothing, the stroke still has ink at the last contact point | No catch-up |
-| Q5 | Taper thins both ends; light pressure never goes below the minimum width | No minimum width; taper that never applies |
+| Q5 | Taper thins both ends, with no gaps even for a 200-pixel brush, and reaches where the pen lifted; light pressure never goes below the minimum width; redrawing only the end matches redrawing it all | No minimum width; taper that never applies; tapered ends spaced for the full width; an end redraw that misses the body crossing it |
 | Q6 | Pressure inside the dead zone puts down no ink | A dead zone that still draws at the minimum width |
 
 ## Things that go wrong

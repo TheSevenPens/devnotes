@@ -20,6 +20,7 @@ This page also answers questions every later layer depends on: is the pen report
 <head>
   <meta charset="utf-8">
   <title>Pen app</title>
+  <link rel="icon" href="data:,">
 </head>
 <body>
   <main><!-- the app, including any inline SVG --></main>
@@ -27,6 +28,8 @@ This page also answers questions every later layer depends on: is the pen report
 </body>
 </html>
 ```
+
+The `<link rel="icon" href="data:,">` line says the page has no icon. Without it, Chrome asks the server for `/favicon.ico`, gets "not found", and logs an error in the console, which makes a check that the page starts with no errors (E4) fail for a file the app never needed. Give the page a real icon instead if you have one.
 
 **Decide how the page will be opened, and test each way from the start.** From disk (`file://`), from the development server you actually use (with its reload injection on), and from where it will be published (for example GitHub Pages). Pages that use JavaScript modules cannot be opened from disk at all ([Reference apps](reference-apps.md#opening-them)); say so and drop that way. [Verifying](7-verifying.md#the-page-starts-the-way-it-is-opened) has the checks.
 

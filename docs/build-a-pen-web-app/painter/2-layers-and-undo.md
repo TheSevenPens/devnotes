@@ -4,6 +4,8 @@ description: A document of an artist's size with several layers, layer opacity, 
 
 # 2. Layers, eraser and undo
 
+> **Read alongside this page:** [Surface](../1-surface.md) and [Layers and compositing](../2-layers.md) from Part 1, which this page builds on, and [Layer management](../../painting-app-ui/layer-management.md) for the layers panel an artist uses: reordering, locks, alpha lock, importing an image and exporting with transparency.
+
 Part 1's layers were internal: paper, paint, the stroke in progress and an overlay, all the size of the window. A painting app has **user layers**: the artist adds them, paints on one at a time, changes their opacity, hides them and erases from them. It also has a document much larger than the window, and undo.
 
 The hard part is not any one feature. It is memory.

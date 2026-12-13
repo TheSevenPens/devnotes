@@ -80,16 +80,18 @@ export class PaintDocument {
     return { x0: tx * TILE, y0: ty * TILE, x1: Math.min(this.width, (tx + 1) * TILE), y1: Math.min(this.height, (ty + 1) * TILE) };
   }
 
-  #clearMaskTiles(tiles) {
+  #clearMaskTiles(tiles, { redisplay = true } = {}) {
     for (const t of tiles) {
       const r = this.#tileRect(t);
       for (let y = r.y0; y < r.y1; y++) this.mask.fill(0, y * this.width + r.x0, y * this.width + r.x1);
-      this.markDirty(r.x0, r.y0, r.x1, r.y1);
+      if (redisplay) this.markDirty(r.x0, r.y0, r.x1, r.y1);
     }
   }
 
   // Throw the stroke's coverage away and start it again (end taper redraws the stroke).
   clearStrokeMask() { if (this.stroke) this.#clearMaskTiles(this.stroke.tiles); }
+  // The same for some tiles only (an end taper redraws just the end).
+  clearStrokeTiles(tiles) { if (this.stroke) this.#clearMaskTiles(tiles); }
 
   cancelStroke() {
     if (!this.stroke) return;
@@ -99,7 +101,9 @@ export class PaintDocument {
 
   // Merge the stroke into the active layer, tile by tile, saving those tiles for undo.
   // Nothing else is touched, and nothing on screen changes: the composite already
-  // showed the stroke, so only the touched tiles are marked for recomposing.
+  // showed the stroke, so nothing is marked for recomposing. (Recomposing the touched
+  // tiles would give the same picture, and for a stroke across a third of a 4000 x 3000
+  // document it costs more than the commit itself.)
   commitStroke() {
     const s = this.stroke;
     if (!s) return;
@@ -108,27 +112,26 @@ export class PaintDocument {
     const layer = this.layers[this.active];
     const before = this.#saveTiles(layer, s.tiles);
     const [cr, cg, cb] = s.color.map(v => v * 255), w = this.width, p = layer.px, m = this.mask;
+    const opacity = s.opacity, erase = s.erase;
     for (const t of s.tiles) {
       const r = this.#tileRect(t);
       for (let y = r.y0; y < r.y1; y++) {
         for (let i = y * w + r.x0, end = y * w + r.x1; i < end; i++) {
-          const a = m[i] * s.opacity;
+          const a = m[i] * opacity;
           if (a <= 0) continue;
-          const j = i * 4;
-          if (s.erase) {
+          const j = i * 4, k = 1 - a;
+          if (erase) {
             // A real eraser removes paint: everything (premultiplied) scales down, so the
             // layers below, or the paper, show through.
-            const k = 1 - a;
             p[j] = p[j] * k; p[j + 1] = p[j + 1] * k; p[j + 2] = p[j + 2] * k; p[j + 3] = p[j + 3] * k;
           } else {
-            const k = 1 - a;
             p[j] = cr * a + p[j] * k; p[j + 1] = cg * a + p[j + 1] * k;
             p[j + 2] = cb * a + p[j + 2] * k; p[j + 3] = 255 * a + p[j + 3] * k;
           }
         }
       }
     }
-    this.#clearMaskTiles(s.tiles);
+    this.#clearMaskTiles(s.tiles, { redisplay: false });
     const after = this.#saveTiles(layer, s.tiles);
     this.#record({ kind: 'pixels', layer, before, after });
   }
@@ -261,21 +264,29 @@ export class PaintDocument {
     const d = out.data, ow = out.width;
     const layers = this.layers.filter(l => l.visible && l.opacity > 0);
     const activeLayer = this.layers[this.active];
+    // Plain arrays and indexed loops: this runs for every pixel of every changed region,
+    // so it is worth keeping the inner loop free of iterators and property lookups.
+    const n = layers.length, px = layers.map(L => L.px), ops = layers.map(L => L.opacity);
+    const live = s ? layers.indexOf(activeLayer) : -1, so = s ? s.opacity : 0, erase = s ? s.erase : false;
+    const [sr, sg, sb] = sc ?? [0, 0, 0];
     for (let y = r.y0; y < r.y1; y++) {
       let o = (y - r.y0) * ow * 4;
       for (let x = r.x0; x < r.x1; x++, o += 4) {
         const i = y * w + x, j = i * 4;
         let R = pr, G = pg, B = pb;
-        for (const L of layers) {
-          const p = L.px;
-          let lr = p[j], lg = p[j + 1], lb = p[j + 2], la = p[j + 3];
-          if (s && L === activeLayer && m[i] > 0) {
-            const a = m[i] * s.opacity, k = 1 - a;
-            if (s.erase) { lr *= k; lg *= k; lb *= k; la *= k; }
-            else { lr = sc[0] * a + lr * k; lg = sc[1] * a + lg * k; lb = sc[2] * a + lb * k; la = 255 * a + la * k; }
+        for (let l = 0; l < n; l++) {
+          const p = px[l];
+          let la = p[j + 3];
+          const a = l === live ? m[i] * so : 0;
+          if (la === 0 && a <= 0) continue;           // nothing here on this layer
+          let lr = p[j], lg = p[j + 1], lb = p[j + 2];
+          if (a > 0) {
+            const k = 1 - a;
+            if (erase) { lr *= k; lg *= k; lb *= k; la *= k; }
+            else { lr = sr * a + lr * k; lg = sg * a + lg * k; lb = sb * a + lb * k; la = 255 * a + la * k; }
           }
           if (la === 0) continue;
-          const op = L.opacity, k = 1 - la * op / 255;
+          const op = ops[l], k = 1 - la * op / 255;
           R = lr * op + R * k; G = lg * op + G * k; B = lb * op + B * k;
         }
         d[o] = R; d[o + 1] = G; d[o + 2] = B; d[o + 3] = 255;

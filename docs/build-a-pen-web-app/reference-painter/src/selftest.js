@@ -389,8 +389,41 @@ export async function runSelfTest(app) {
     const width = x => { let n = 0; for (let y = 0; y < 120; y++) n += d.layers[0].px[(y * 400 + x) * 4 + 3] / 255; return n; };
     const [start, mid, end] = [22, 200, 378].map(width);
     const light = new BrushEngine(new PaintDocument(10, 10), { ...BRUSHES.round, size: 20, minWidth: 2 }).diameter(0.01);
-    check('Q5', 'taper thins the start and the end; light pressure never goes below the minimum width',
-      start < mid / 3 && end < mid / 3 && near(mid, 20, 1) && light === 2, `width at start ${start.toFixed(1)}, middle ${mid.toFixed(1)}, end ${end.toFixed(1)}; at pressure 0.01: ${light}`);
+    // A big brush with a long taper: dabs spaced for its full 200 px width are 20 px
+    // apart, so unless the thin ends get dabs of their own, they break into beads.
+    const big = new PaintDocument(900, 300);
+    const eb = new BrushEngine(big, { ...BRUSHES.round, size: 200, minWidth: 1, taper: 150, endTaper: true });
+    eb.begin({ x: 50, y: 150, pressure: 1 }, { color: [0, 0, 0] });
+    for (let x = 60; x <= 850; x += 10) eb.add({ x, y: 150, pressure: 1 });
+    // While drawing (before the end is known), the thin start must already join up.
+    let liveGaps = 0;
+    for (let x = 50; x < 400; x++) if (!(big.mask[150 * 900 + x] > 0)) liveGaps++;
+    eb.end();
+    let first = -1, last = -1, gaps = 0;
+    for (let x = 0; x < 900; x++) {
+      if (big.layers[0].px[(150 * 900 + x) * 4 + 3] > 0) { if (first < 0) first = x; else if (x > last + 1) gaps += x - last - 1; last = x; }
+    }
+    // Redrawing only the end must give the same pixels as redrawing the whole stroke,
+    // also where the end crosses back over the body, and for the pencil's ellipses.
+    let sameEnd = true;
+    for (const kind of ['round', 'pencil']) {
+      const paint = full => {
+        const dd = new PaintDocument(900, 300);
+        const en = new BrushEngine(dd, { ...BRUSHES[kind], size: 80, minWidth: 1, taper: 200, endTaper: true, grain: 0.5, fullRedraw: full });
+        const pts = [];
+        for (let x = 50; x <= 850; x += 7) pts.push({ x, y: 120 });
+        for (let x = 850; x >= 500; x -= 7) pts.push({ x, y: 160 + (850 - x) * 0.1 });
+        en.begin({ ...pts[0], pressure: 1, azimuth: 0.6, altitude: 0.5 }, { color: [0, 0, 0] });
+        for (const q of pts.slice(1)) en.add({ ...q, pressure: 0.9, azimuth: 0.6, altitude: 0.5 });
+        en.end();
+        return dd.layers[0].px;
+      };
+      const a = paint(false), b = paint(true);
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { sameEnd = false; break; }
+    }
+    check('Q5', 'taper thins the start and the end, with no gaps even for a big brush; light pressure never goes below the minimum width',
+      start < mid / 3 && end < mid / 3 && near(mid, 20, 1) && light === 2 && gaps === 0 && liveGaps === 0 && first <= 52 && last >= 848 && sameEnd,
+      `width at start ${start.toFixed(1)}, middle ${mid.toFixed(1)}, end ${end.toFixed(1)}; at pressure 0.01: ${light}; 200 px brush, 150 px taper: ink from x=${first} to ${last}, ${gaps} empty pixels between; ${liveGaps} empty pixels in the start while drawing; redrawing only the end matches redrawing it all: ${sameEnd}`);
   }
   {
     // Pressure inside the dead zone draws nothing at all (the minimum width does not apply).
@@ -509,9 +542,11 @@ export async function runSelfTest(app) {
     const e = new BrushEngine(d, { ...BRUSHES.round, size: 12 });
     e.begin({ x: 10, y: 10, pressure: 1 }, { color: [0, 0, 0] });
     for (let i = 1; i <= 200; i++) e.add({ x: 10 + i * 10, y: 10 + i * 10, pressure: 1 });
+    d.takeDirty();
     const t1 = performance.now(); e.end(); const commit = performance.now() - t1;
-    check('PF6', 'composing a 256 x 256 region of 3 layers, and committing a long diagonal stroke on 2048 x 2048',
-      compose < 12 && commit < 40, `compose ${compose.toFixed(2)} ms; commit ${commit.toFixed(1)} ms (undo ${(d.undoBytes / 1048576).toFixed(1)} MB)`);
+    const redisplay = d.takeDirty();       // the commit changes nothing on screen
+    check('PF6', 'composing a 256 x 256 region of 3 layers, and committing a long diagonal stroke on 2048 x 2048, which marks nothing for redisplay',
+      compose < 12 && commit < 40 && redisplay === null, `compose ${compose.toFixed(2)} ms; commit ${commit.toFixed(1)} ms (undo ${(d.undoBytes / 1048576).toFixed(1)} MB); marked for redisplay: ${redisplay ? `${redisplay.x1 - redisplay.x0} x ${redisplay.y1 - redisplay.y0}` : 'nothing'}`);
   }
   {
     // Canvas 2D calls return before the drawing is done: the browser records them and
@@ -523,8 +558,18 @@ export async function runSelfTest(app) {
     const t0 = performance.now(); for (let i = 0; i < 5; i++) { app.viewDirty = true; app.present(); flush(); } const full = (performance.now() - t0) / 5;
     doc.markDirty(100, 100, 140, 140); app.present(); flush();
     const t1 = performance.now(); for (let i = 0; i < 20; i++) { doc.markDirty(100, 100, 140, 140); app.present(); flush(); } const part = (performance.now() - t1) / 20;
-    check('PF7', 'redrawing only the dirty region of the view is cheaper than redrawing the whole view', part < full,
-      `whole ${full.toFixed(2)} ms, 40 px region ${part.toFixed(2)} ms, each including one read-back (view ${W} x ${H}, document ${doc.width} x ${doc.height})`);
+    // The check is on what was redrawn, not on the times. Which is faster depends on the
+    // machine: with a graphics card, the read-back used for timing can cost more than the
+    // drawing, and the whole view can come out faster (seen on an RTX 3060). The times are
+    // reported for the speed log.
+    doc.markDirty(100, 100, 140, 140); app.present();
+    const r = app.lastRedraw, area = (r.x1 - r.x0) * (r.y1 - r.y0);
+    const s0 = [[100, 100], [140, 100], [100, 140], [140, 140]].map(([x, y]) => app.view.docToScreen(x, y));
+    const bw = Math.max(...s0.map(p => p.x)) - Math.min(...s0.map(p => p.x)), bh = Math.max(...s0.map(p => p.y)) - Math.min(...s0.map(p => p.y));
+    app.viewDirty = true; app.present(); const r2 = app.lastRedraw, whole = (r2.x1 - r2.x0) * (r2.y1 - r2.y0);
+    check('PF7', 'a paint change redraws only its own region of the view; a view change redraws all of it',
+      area <= (bw + 4) * (bh + 4) && whole === W * H,
+      `paint change: redrew ${r.x1 - r.x0} x ${r.y1 - r.y0} view pixels for a region ${bw.toFixed(1)} x ${bh.toFixed(1)} on screen; view change: ${r2.x1 - r2.x0} x ${r2.y1 - r2.y0} (view ${W} x ${H}). Times: whole ${full.toFixed(2)} ms, region ${part.toFixed(2)} ms, each with one read-back`);
   }
   // Leave the app as it was, with a pattern for the on-screen 100% check.
   layer.px.fill(0);
