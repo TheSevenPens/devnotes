@@ -23,7 +23,9 @@ The composite is rebuilt from these, bottom to top, source-over. It is rebuilt o
 
 Dabs within one stroke overlap heavily: with spacing at 15% of the diameter, each pixel on the stroke's centre line is under six or seven dabs. If each dab is drawn at 50% opacity onto the paint layer, the stroke's centre comes out nearly opaque, and its edges, where fewer dabs overlap, come out lighter.
 
-The reference draws dabs onto the stroke layer with a **max** blend at full opacity: each pixel keeps the highest coverage any dab gave it. When the stroke is composited, its opacity is applied once. A 50% stroke is 50% everywhere. This is what most painting programs call stroke opacity, as opposed to flow.
+The reference draws dabs onto the stroke layer with a **max** blend at full opacity: each pixel keeps the highest coverage any dab gave it.
+
+With premultiplied colour, "max" is decided by **alpha**, and the winner replaces the **whole pixel**, not each channel on its own. For a dab of colour `(r, g, b, a)` covering a pixel by `c`, its alpha there is `sa = a × c`. If `sa` is greater than the pixel's alpha, the pixel becomes `(r × c, g × c, b × c, sa)` (premultiplied: `r`, `g`, `b` already include `a`); otherwise it is left alone. Taking the maximum of each channel separately looks the same in black and white, and gives wrong colours as soon as two dabs differ in colour or opacity. When the stroke is composited, its opacity is applied once. A 50% stroke is 50% everywhere. This is what most painting programs call stroke opacity, as opposed to flow.
 
 If you want dab build-up (flow or airbrush), draw dabs with source-over at a low alpha instead. C3 then no longer applies.
 

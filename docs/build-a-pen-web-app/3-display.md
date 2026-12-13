@@ -33,6 +33,8 @@ try { observer.observe(canvas, { box: 'device-pixel-content-box' }); }
 catch { observer.observe(canvas); }   // browsers without it
 ```
 
+**The observer reports asynchronously.** It is called after the browser lays the page out, not when you call `observe`, so right after the page loads the canvas still has its default size (300 × 150). Anything that checks the size, such as a self-test, must wait for the first report, or a frame or two, before measuring.
+
 Observing `device-pixel-content-box` also catches a change of `devicePixelRatio` (the window moving to a monitor with a different scale, or the user zooming), because the number of device pixels changes even when the CSS size does not. Observing the plain content box, as the fallback below does, does not: the CSS size stays the same, so the observer is not called. Setting `canvas.width` clears the canvas, so repaint after it.
 
 Safari did not support `device-pixel-content-box` when this was written; that was not re-checked. The reference falls back to the multiplied estimate. In Chromium, forcing the fallback still passed every check at every scale tested, including with the canvas at a 0.37 and 0.5 CSS pixel offset. Each of those runs started a fresh page at its scale, so they say nothing about a scale change in a page that is already open, and that is where the fallback falls short (see the Chromium target note in the [README](README.md#target-browser-chromium)). This is recorded, not fixed: the guide targets Chromium. Listening for a `devicePixelRatio` change with `matchMedia('(resolution: …dppx)')` and re-measuring would be the fix if Safari ever matters.
@@ -59,6 +61,14 @@ Pointer event coordinates (`clientX`, `clientY`) are CSS pixels relative to the 
 const r = canvas.getBoundingClientRect();
 const x = (e.clientX - r.left) * (canvas.width / r.width);
 const y = (e.clientY - r.top) * (canvas.height / r.height);
+```
+
+Going the other way, from a document position to a viewport position (to place script-made events at known points, or to put a DOM element over a canvas point), invert it:
+
+```js
+const r = canvas.getBoundingClientRect();
+const clientX = r.left + x * (r.width / canvas.width);
+const clientY = r.top + y * (r.height / canvas.height);
 ```
 
 ### What the fractions are, and are not

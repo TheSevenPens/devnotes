@@ -20,7 +20,11 @@ The surface is where pixels live. Everything else draws into it or reads from it
 
 Canvas 2D can do all of this. The reason not to use it here is testing. Canvas 2D's antialiasing is not specified exactly, and it differs between browsers, operating systems and GPUs. A check like "this pixel should be 50% covered" cannot be written against it.
 
-The reference does its own coverage arithmetic in JavaScript. Coverage at a pixel is computed from the distance between the pixel centre and the shape: a one-pixel ramp, `clamp(halfWidth + 0.5 − distance, 0, 1)`. That gives the same numbers in every browser, so checks can compare exact values.
+The reference does its own coverage arithmetic in JavaScript. Coverage at a pixel is computed from the distance between the pixel centre and the shape: a one-pixel ramp, `clamp(halfWidth + 0.5 − distance, 0, 1)`. That rule is for round shapes: dabs, and lines with round ends. Every pixel is shaded by its own distance, so the drawing code never has to step along a line or switch direction at 45° the way older line-drawing methods do.
+
+Rectangles use a different rule, because a distance ramp would round their corners: **coverage is the area of the pixel square that the rectangle overlaps.** For pixel column `px` that is `min(px + 1, x + w) − max(px, x)`, clamped at 0, and likewise for rows; coverage is the product of the two. A rectangle starting half a pixel into a column covers half of it, which is what S2 checks.
+
+Both rules give the same numbers in every browser, so checks can compare exact values.
 
 If you need canvas 2D or WebGL for speed or for brush textures, keep the checks that do not depend on exact antialiasing (S3 and S4 below are tolerance-based), and replace S1 and S2 with checks on regions far from edges.
 
@@ -30,7 +34,7 @@ If you need canvas 2D or WebGL for speed or for brush textures, keep the checks 
 | --- | --- | --- |
 | S1 | A rectangle on whole pixels covers exactly its pixels, and none outside | Off-by-one in bounds; positions rounded at the wrong place |
 | S2 | A rectangle offset by half a pixel splits coverage 50/50 between two pixels | Fractions discarded |
-| S3 | Lines at 12 angles (0° to 315°, including 44°, 45° and 46°) stay on the ideal path | One-pixel steps; drift; mistakes for steep lines (the code must switch axis near 45°) |
+| S3 | Lines at 12 angles (0° to 315°, including 44°, 45° and 46°) stay on the ideal path | One-pixel steps; drift; mistakes for steep lines. The check measures a line's centre along columns for shallow lines and along rows for steep ones, so it switches axis near 45°; a step-by-step line drawer would have to as well, but the distance rule above does not |
 | S4 | A dab's total coverage is within 1% of πr² | Wrong radius convention (diameter versus radius), wrong ramp |
 
 **How S3 works.** For each column the line crosses (each row, for steep lines), the check computes the coverage-weighted centre across the line and compares it with the true line at that column. A one-pixel step anywhere moves that centre by half a pixel or more. The reference passes with a largest error of 0.066 px, near 45°. That error is a property of the one-pixel coverage ramp, which is an approximation of true area coverage, and it varies smoothly. The threshold is 0.1 px: well above the approximation, well below any step.
