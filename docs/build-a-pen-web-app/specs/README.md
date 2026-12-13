@@ -22,7 +22,7 @@ They are written for the agent-build tests (an AI agent given a brief and the gu
 | ↳ [3B: brushes that move paint](stage-3b-brushes-that-move-paint.md) | Smudge and mixing, dynamics, tips and textures, stabiliser, symmetry | |
 | ↳ [3C: selections and transforms](stage-3c-selections-and-transforms.md) | Selecting, painting inside a selection, transforms, fill | |
 
-A brief (a GitHub issue) gives the background, links one spec, and says how the work will be judged. The spec is the requirement. If the brief and the spec disagree, ask.
+A brief (a GitHub issue) gives the background, links the specs, says how the work will be judged, and asks for a review of the guide at the end. Briefs are made from the [brief template](brief-template.md). The spec is the requirement. If the brief and the spec disagree, ask.
 
 ## How the stages build on each other
 

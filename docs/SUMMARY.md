@@ -58,6 +58,7 @@
       * [Stage 3A: compositing](build-a-pen-web-app/specs/stage-3a-compositing.md)
       * [Stage 3B: brushes that move paint](build-a-pen-web-app/specs/stage-3b-brushes-that-move-paint.md)
       * [Stage 3C: selections and transforms](build-a-pen-web-app/specs/stage-3c-selections-and-transforms.md)
+    * [Brief template](build-a-pen-web-app/specs/brief-template.md)
   * [Performance](build-a-pen-web-app/performance.md)
   * [Testing with real input](build-a-pen-web-app/testing-with-real-input.md)
   * [Evaluation checklist](build-a-pen-web-app/checklist.md)
