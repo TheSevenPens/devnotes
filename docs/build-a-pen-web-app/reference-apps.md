@@ -26,7 +26,7 @@ Each app's self-test (`?selftest`) uses script-made events. It proves the app's 
 Wacom pen, Chrome on Windows, December 2026:
 
 * **Drawing reference:** drawing works, both barrel-button steps pass with both barrel buttons, and the eraser draws red and follows pressure. The other steps of the real-pen test have not been run.
-* **Readout page:** not yet run with a real pen.
+* **Readout page:** run with the pen: buttons are 0 while hovering even with a barrel button pressed, 1 with the tip down, 2 when a barrel button was held before touching, and stay 1 when one is pressed after touching. The pen marker shows while touching. Details in [What a real pen does](what-a-real-pen-does.md).
 
 ## More apps
 

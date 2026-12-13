@@ -21,6 +21,7 @@ Known issues in older Chromium:
 Known issues outside Chromium:
 
 * **Safari: canvas sizing after a display-scale change.** Safari has no `device-pixel-content-box`, so the reference falls back to the CSS size × `devicePixelRatio`. That fallback is computed when the canvas's CSS size changes. A change of display scale alone (moving the window to another monitor, or zooming) does not change the CSS size, so an open page keeps its old backing size and is drawn slightly blurred until the canvas is resized. See [Display](3-display.md#sizing-the-backing-store). Not fixed, and not tested in Safari itself.
+* **Windows draws a ring when a barrel button is pressed**, and hides the cursor while the pen touches. A page cannot prevent either. See [What a real pen does](what-a-real-pen-does.md).
 * **Firefox and Safari: everything else is untested.** Pointer event support, coalesced events, pressure and tilt all differ between engines and versions.
 
 ## The rule: build bottom-up, and check each layer before adding the next
@@ -31,7 +32,7 @@ So the app is built in layers, in this order, and each layer has checks that mus
 
 | Layer | Page | What it adds | Checks |
 | --- | --- | --- | --- |
-| 0 | [Is pen data arriving?](0-is-pen-data-arriving.md) | A page with no canvas that only shows what the pen sends: readouts and a log | Z1–Z5, and the pen itself |
+| 0 | [Is pen data arriving?](0-is-pen-data-arriving.md) | A page with no canvas that only shows what the pen sends: readouts and a log | Z1–Z6, and the pen itself |
 | 1 | [Surface](1-surface.md) | An off-screen pixel buffer you own, and code that draws into it exactly | S1–S4 |
 | 2 | [Layers and compositing](2-layers.md) | Paint, stroke-in-progress and overlay layers, combined into one image | C1–C4 |
 | 3 | [Display and coordinates](3-display.md) | A canvas that shows the image at one device pixel per pixel, and maps pointer positions to it | D1–D5 |
@@ -73,7 +74,7 @@ When adding a check of your own, confirm it can fail: break the thing it checks 
 
 ## The reference implementation
 
-There are two reference apps: the Layer 0 readout page and the drawing reference. [Reference apps](reference-apps.md) says what each proves and does not prove. To open them, serve this folder (Live Server, or `python -m http.server`) and open [index.html](index.html): it lists the apps and links to each.
+There are two reference apps: the Layer 0 readout page and the drawing reference. [Reference apps](reference-apps.md) says what each proves and does not prove. [What a real pen does](what-a-real-pen-does.md) records what a real pen actually sends, so you know what is normal before deciding something is broken. To open them, serve this folder (Live Server, or `python -m http.server`) and open [index.html](index.html): it lists the apps and links to each.
 
 [reference/](reference/README.md) is a working app that follows this guide. It has no build step and no dependencies: plain ES modules and one HTML page.
 

@@ -45,6 +45,7 @@
   * [Verifying](build-a-pen-web-app/7-verifying.md)
   * [Evaluation checklist](build-a-pen-web-app/checklist.md)
   * [Reference apps](build-a-pen-web-app/reference-apps.md)
+  * [What a real pen does](build-a-pen-web-app/what-a-real-pen-does.md)
   * [Other pen-aware web apps](build-a-pen-web-app/related-projects.md)
 * [Processing pen data](processing-pen-data/README.md)
   * [Pressure Quantization](processing-pen-data/pressure-quantization.md)
