@@ -62,6 +62,8 @@ A page cannot tell that from the tip pressed hard on the surface. Requiring pres
 
 What an app can do is tell its users: if a barrel button is set to click or double-click in the tablet driver, pressing it while hovering draws. Setting the button to right-click, or to something the app does not receive, avoids it.
 
+**Hover height cannot help either.** Some native APIs report how high the pen is above the surface: Wintab's `pkZ`, and RealTimeStylus when the device reports it. A native app could use that to tell a click in the air from real contact. Pointer Events have no hover height at all, so a web page cannot. (`WM_POINTER` does not report it either; see [Barrel pressure and Z](../pen-input-on-windows/pipeline/6-values.md#barrel-pressure-and-z).) `width` and `height` on a pointer event are the size of the contact area, not the distance from the surface.
+
 ## Where a stroke ends
 
 When the tip lifts, the last event usually has pressure 0 and a position that is where the pointer was when contact was lost, not a point it drew. Drawing to that position paints a tail beyond the last real contact. The reference **ends the stroke at the last sample that had pressure**: a release sample is drawn only if its pressure is above 0. [WebTabletTester](https://github.com/TheSevenPens/WebTabletTester/blob/2bd8a1b5af5358b0bf849e90de802c0fbe4bd4ca/src/lib/stroke_engine.ts#L77-L98) does the same and has a regression test for it. If you smooth positions, flush the smoother to that last contact point, not to the release position.
