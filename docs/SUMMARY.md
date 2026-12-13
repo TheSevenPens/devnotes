@@ -35,6 +35,7 @@
   * [Diagnosing a bad stroke](build-a-scribble-app/diagnosing-a-bad-stroke.md)
   * [Generating the symptom images](build-a-scribble-app/generating-symptom-images.md)
 * [Build a pen web app](build-a-pen-web-app/README.md)
+  * [Using this guide with an AI agent](build-a-pen-web-app/using-with-an-ai-agent.md)
   * [Layer 0: Is pen data arriving?](build-a-pen-web-app/0-is-pen-data-arriving.md)
   * [Layer 1: Surface](build-a-pen-web-app/1-surface.md)
   * [Layer 2: Layers and compositing](build-a-pen-web-app/2-layers.md)

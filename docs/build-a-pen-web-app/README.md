@@ -8,6 +8,8 @@ This section explains how to build a web page that people draw on with a pen: pr
 
 It is written for two readers: a person, and an AI agent working for that person. **If you are an agent, read this page in full, then work through the layers in order.** Do not skip ahead to live pen input.
 
+**If you are the person** and want an agent to build something with this guide, start with [Using this guide with an AI agent](using-with-an-ai-agent.md): what to give it, what to tell it, and what you still have to do yourself.
+
 ## Target browser: Chromium
 
 **This guide and its reference code target Chromium-based browsers: Chrome and Edge.** Every check is run in Chromium, and every claim about browser behavior is about Chromium unless it says otherwise.
