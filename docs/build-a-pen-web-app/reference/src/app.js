@@ -6,6 +6,9 @@ import { BrushEngine, curves } from './brush.js';
 import { PenInput } from './input.js';
 import { parseStrokeCsv, toStrokeCsv } from './recording.js';
 
+export const ERASER_COLOR = [0.85, 0.1, 0.1, 1];
+export const isEraser = s => s.pointerType === 'pen' && (s.buttons & 32) !== 0;
+
 export class PenApp {
   constructor(canvas, options = {}) {
     this.canvas = canvas;
@@ -23,6 +26,7 @@ export class PenApp {
         if (!this.layers) {
           this.layers = new LayerStack(w, h);
           this.brush = new BrushEngine(this.layers);
+          this.inkColor = this.brush.color;
           resolve();
         } else {
           this.layers.grow(w, h);
@@ -39,7 +43,14 @@ export class PenApp {
     if (!this.layers) return;
     let hover = null;
     for (const s of this.queue) {
-      if (s.phase === 'd') { this.recording = [s]; this.brush.begin(s); }
+      if (s.phase === 'd') {
+        // Tip or eraser is decided when the stroke starts. The eraser end of a pen is still
+        // pointerType "pen"; it is told apart by the eraser bit (32) in buttons. The
+        // reference does not erase (a real eraser removes paint from a layer); it draws
+        // eraser strokes in red, so detection is visible and testable.
+        this.brush.set({ color: isEraser(s) ? ERASER_COLOR : this.inkColor });
+        this.recording = [s]; this.brush.begin(s);
+      }
       else if (s.phase === 'm') { this.recording.push(s); this.brush.add(s); }
       else if (s.phase === 'u') { this.recording.push(s); this.brush.end(s); this.lastStroke = this.recording; }
       else if (s.phase === 'c') { this.recording = []; this.brush.cancel(); }
@@ -60,6 +71,8 @@ export class PenApp {
     for (const s of samples) {
       if (s.x !== undefined) { r.sample = s; r.received++; }
       r.state = { d: 'touching', m: 'touching', u: 'lifted', h: 'hovering', c: 'cancelled', x: 'left the canvas' }[s.phase] ?? r.state;
+      if (s.phase === 'd') r.tool = isEraser(s) ? 'eraser' : 'tip';
+      if (s.phase === 'h' || s.phase === 'x') r.tool = '';
     }
     const now = performance.now();
     if (now - r.since >= 1000) { r.perSecond = r.received * 1000 / (now - r.since); r.received = 0; r.since = now; }

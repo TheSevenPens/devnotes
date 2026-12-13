@@ -510,6 +510,20 @@ export async function runSelfTest(app) {
     app.drain();
     check('I12', 'a mouse hovering over the canvas does not block a pen that arrives after it',
       L.paint.get(100, 100)[3] > 0.9, `pen stroke ink ${L.paint.get(100, 100)[3].toFixed(2)}`);
+
+    // Eraser end: pointerType pen with the eraser bit (buttons 32, button 5). The reference
+    // draws eraser strokes red and tip strokes in the ink colour.
+    reset();
+    strokeTo(111, 'pen', 80);
+    send('pointerdown', 112, 'pen', 50, 120, { buttons: 32, button: 5 });
+    for (let x = 52; x <= 150; x += 2) send('pointermove', 112, 'pen', x, 120, { buttons: 32 });
+    send('pointerup', 112, 'pen', 150, 120, { buttons: 0, button: 5, pressure: 0 });
+    app.drain();
+    const tip = L.paint.get(100, 80), er = L.paint.get(100, 120);
+    const redness = p => p[3] > 0 ? p[0] / p[3] : 0;
+    check('I13', 'an eraser stroke (buttons 32) is drawn red; a tip stroke is not',
+      tip[3] > 0.9 && er[3] > 0.9 && redness(er) > 0.8 && redness(tip) < 0.3,
+      `tip stroke red ${redness(tip).toFixed(2)}, eraser stroke red ${redness(er).toFixed(2)}`);
     reset();
   }
 

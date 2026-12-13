@@ -124,6 +124,26 @@ Event handlers only queue samples. A `requestAnimationFrame` loop drains the que
 
 This is a scheduling choice with a tradeoff, not a rule. Every sample still has to be processed somewhere. Processing each sample in the handler and deferring only compositing and presentation to the next frame is also sound; [WebTabletTester](https://github.com/TheSevenPens/WebTabletTester/blob/2bd8a1b5af5358b0bf849e90de802c0fbe4bd4ca/src/lib/canvas_controller.ts#L37-L47) does that. What costs time is presenting, compositing or updating DOM readouts more than once per frame. For a small test page, drawing directly in the handler can be fine: measure before adding a queue.
 
+## Tip or eraser
+
+The eraser end of a pen is not a separate pointer type: it is still `pointerType` **"pen"**. It is told apart by its button:
+
+| | Tip | Eraser end |
+| --- | --- | --- |
+| `pointerType` | `pen` | `pen` |
+| `buttons` while touching | includes 1 | includes **32** |
+| `button` on `pointerdown` / `pointerup` | 0 | **5** |
+
+```js
+const isEraser = ev => ev.pointerType === 'pen' && (ev.buttons & 32) !== 0;
+```
+
+Decide it when the stroke starts. An app that checks only `pointerType` draws with the eraser as if it were the tip, which is the usual mistake. What the eraser reports while hovering, before it touches, can differ between drivers; check it with the [readout page](0-is-pen-data-arriving.md), which shows "tip" or "eraser" for each event.
+
+**A real eraser needs layers.** Erasing means removing paint so that what is underneath shows through: the paper, or the layers below. On a single flattened canvas, the only option is painting over with the background colour, which is a fake eraser that breaks as soon as the background is not plain. In this guide's layer stack it could be done properly, by compositing the eraser stroke onto the paint layer with destination-out instead of source-over, so the paper below shows.
+
+**The reference does not erase.** It draws eraser strokes in **red** instead of the ink colour. That keeps the app simple and makes detection visible: if the eraser end draws black, detection has failed. Check I13 tests it.
+
 ## Showing the pen's values
 
 The reference shows a readout bar under its controls: pointer type, whether the pen is touching or hovering, pressure, tilt, twist, buttons, position and received samples per second. When a stroke looks wrong, this is the first place to look: it tells you at a glance whether the problem is the input or the drawing. Two details matter:
@@ -166,10 +186,13 @@ Three things differ from a real pen: there are no coalesced events (hence the fa
 | I10 | Clear in the middle of a stroke, then more moves and a release: no ink | The abandoned stroke committed after Clear |
 | I11 | The brush preview appears while hovering and is gone after `pointerleave` | Preview left on screen after the pen leaves |
 | I12 | A mouse hovers over the canvas, then a pen arrives and draws, with no `pointerleave` for the mouse: the pen draws | Ownership locked by a hovering pointer, so the pen is ignored |
+| I13 | A stroke with the eraser bit (buttons 32, button 5) is drawn red; a tip stroke is drawn in the ink colour | Eraser treated as the tip |
 
 ## Real-pen acceptance test (required)
 
 **Layer 6 is not done until a person has run this with a real pen.** The automated checks use script-made events, and they only test what someone thought to simulate. The first time the reference met a real pen, every check passed and the pen drew nothing: a mouse resting over the canvas had kept control of the input, a sequence no check had tried (see I12). Five minutes with a pen would have found it.
+
+**Results so far** (Wacom pen, Chrome on Windows, 12 December 2026): drawing works (after the fix for I12); P4 and P5 pass, with both barrel buttons: hovering with a barrel button held draws nothing, and touching with it held draws. The other steps have not been run yet.
 
 An agent cannot run this test. When layer 6 is built, an agent should stop, ask the person to run it, and record the results. Do not report the app as working until it has passed.
 
@@ -187,7 +210,7 @@ Use the browser and display the app is meant for, and write down: tablet and pen
 | P8 | Press the barrel button over the canvas | No context menu, no Windows press-and-hold ring |
 | P9 | Draw off the edge of the canvas and back | The stroke continues |
 | P10 | Rest a palm or finger on a touch screen while drawing, if you have one | No effect on the stroke |
-| P11 | Use the eraser end, if the pen has one | Reported with buttons 32 |
+| P11 | Use the eraser end, if the pen has one | The stroke is drawn **red**, and the readout bar shows "eraser" (buttons 32) |
 | P12 | Rotate the pen while drawing, if it reports barrel rotation | `twist` covers 0 to 359 (0 to 179 twice per turn on Windows Chromium before 157) |
 | P13 | Move the window to a monitor with a different scale, or zoom the page | Still sharp; the pen still lands under the tip |
 | P14 | Save the last stroke and replay it | The replay looks like the live stroke |

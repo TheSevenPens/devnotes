@@ -152,6 +152,7 @@ function rows(table, pairs) {
 function render(e, coalescedCount = 0) {
   if (e) rows('latest', [
     ['event', e.type], ['pointerType', e.pointerType], ['pointerId', e.pointerId], ['isPrimary', e.isPrimary],
+    ['tool', e.pointerType !== 'pen' ? '—' : (e.buttons & 32) || e.button === 5 ? 'eraser' : (e.buttons & 1) ? 'tip' : 'pen (not touching)'],
     ['buttons', `${e.buttons} (${buttonNames(e.buttons)})`], ['button', e.button],
     ['pressure', fmt(e.pressure, 4)], ['tangentialPressure', fmt(e.tangentialPressure, 4)],
     ['tiltX, tiltY', `${fmt(e.tiltX, 1)}, ${fmt(e.tiltY, 1)}`],

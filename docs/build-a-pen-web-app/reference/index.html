@@ -51,7 +51,7 @@
   app.onReadout = r => {
     const s = r.sample;
     document.getElementById('readouts').textContent = !s ? 'No pen input yet.' :
-      `${(s.pointerType ?? '?').padEnd(5)} ${r.state.padEnd(15)} pressure ${f(s.pressure, 5, 3)}  ` +
+      `${(s.pointerType ?? '?').padEnd(5)} ${r.state.padEnd(15)} ${(r.tool ?? '').padEnd(6)} pressure ${f(s.pressure, 5, 3)}  ` +
       `tilt ${f(s.tiltX, 3)},${f(s.tiltY, 3)}  twist ${f(s.twist, 3)}  buttons ${String(s.buttons).padStart(2)} ${names(s.buttons).padEnd(10)} ` +
       `x ${f(s.x, 7, 1)} y ${f(s.y, 7, 1)}  received ${r.perSecond ? f(r.perSecond, 4) : '   —'}/s`;
   };
