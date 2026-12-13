@@ -47,7 +47,7 @@ All of them pass in headless Chromium at display scales 1, 1.25, 1.5, 2, 2.25 an
 
 ## What is left for later
 
-Each of these is deliberately not in Part 2. They are tracked in the [roadmap](https://github.com/TheSevenPens/devnotes/issues/72):
+Each of these is deliberately not in Part 2. [Part 3](../painter-depth/README.md) takes up blend modes, groups, clipping, masks and adjustment layers, and will take up smudge and selections; the rest are tracked in the [roadmap](https://github.com/TheSevenPens/devnotes/issues/72):
 
 * **Storing layers as tiles**, and measuring whether it pays off. Part 2 uses tiles only for bookkeeping (which parts a stroke touched).
 * A smudge brush, layer blend modes, selections you can move and transform, a fill bucket.

@@ -8,4 +8,4 @@ The working rules behind [Layer management](../layer-management.md): layers with
 | File | Contents |
 | --- | --- |
 | `layerstack.js` | The model |
-| `test.mjs` | Checks L1–L11 |
+| `test.mjs` | Checks LM1–LM11 |

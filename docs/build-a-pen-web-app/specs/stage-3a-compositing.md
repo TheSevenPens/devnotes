@@ -4,7 +4,7 @@ description: Draft. The spec for stage 3A of the agent-build exercise - composit
 
 # Stage 3A: compositing
 
-> **Draft, not ready for a run.** It depends on guide pages 5 to 7 of Part 3, which are not written yet ([Stage 3](stage-3-painter-depth.md#guide-pages-needed)).
+> **Draft.** Its guide pages are written ([Part 3](../painter-depth/README.md), pages 5 to 7). Review them, and this spec, before briefing an agent.
 
 **Folder:** `stage-3a/` · **Starts from:** your own `stage-2b-done` tag · **Ends with:** `stage-3a-done` · **Overview:** [Stage 3](stage-3-painter-depth.md)
 
@@ -13,6 +13,14 @@ description: Draft. The spec for stage 3A of the agent-build exercise - composit
 Layers that combine in the ways artists use every day: shading on a multiply layer clipped to the flat colours, highlights on a screen layer, a mask to hide part of a layer without erasing it, a group to keep a character's parts together and fade them at once, an adjustment to shift the colours of everything below. The app is 2B's, extended; the engine work is in compositing them fast and exactly.
 
 **The workflow it must support:** on the inked drawing from 2B, add a layer of flat colours under the ink; add a multiply layer clipped to the flats and paint shadows that stay inside them; add a screen layer for light; put the colour layers in a group and lower its opacity; add a mask to the group and paint out part of it; add a hue/saturation adjustment above the group; export.
+
+## Read first
+
+1. [Part 3 overview](../painter-depth/README.md).
+2. [5. Blend modes and colour](../painter-depth/5-blend-modes-and-colour.md).
+3. [6. Groups, clipping and masks in the engine](../painter-depth/6-groups-clipping-and-masks.md).
+4. [7. Adjustment layers](../painter-depth/7-adjustment-layers.md).
+5. [Layer management](../../painting-app-ui/layer-management.md), again, for the panel.
 
 ## The screen
 
@@ -69,7 +77,7 @@ As well as stage 3's [known limitations](stage-3-painter-depth.md#known-limitati
 
 ## How it is checked
 
-1. **The guide's checks** for Part 3 pages 5 to 7, at six display scales, with script-made and trusted input; fault proofs for each important check; **2B's, 2A's and stage 1's checks again**.
+1. **The guide's checks** for Part 3 pages 5 to 7 (BM1–BM4, GM1–GM6, AJ1–AJ3), at six display scales, with script-made and trusted input; fault proofs for each important check; **2B's, 2A's and stage 1's checks again**.
 2. **Tests that combine features:**
    * **Every mode, every way:** for each blend mode, a known colour over a known background gives the guide's table value; over transparency it gives the layer's own colour; the same in an isolated group, and in a pass-through group over a coloured layer.
    * **Live against committed:** a stroke on each of: a multiply layer, a clipped layer, a mask, a layer in each kind of group, a layer under an adjustment. The screen before and after the pen lifts differs by at most 2/255.
