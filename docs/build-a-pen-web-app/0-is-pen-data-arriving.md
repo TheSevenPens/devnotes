@@ -24,6 +24,12 @@ It shows:
 
 The dashed area has `touch-action: none` and takes pointer capture on `pointerdown`, so the browser delivers pen input to it rather than scrolling.
 
+### The page draws its own pen marker
+
+On Windows the system cursor disappears the moment the pen touches the surface, and comes back when it lifts. That is Windows, not the page. Without something to look at, you cannot tell where the pen is while pressing.
+
+So the page draws a marker at the pen's position: a blue ring while hovering, a filled dot while touching that grows with pressure, red for the eraser, and nothing once the pen leaves the area. Any pen app should do the same; in a drawing app the brush preview and the stroke itself serve that purpose.
+
 ## Run it with the pen
 
 Work through these with the real pen. Each row says what the readouts should show and what it means if they do not.
@@ -58,5 +64,6 @@ When the pen is reported as a pen, pressure varies, and contact and hover both s
 | Z3 | Tilt, twist and the barrel button are reported |
 | Z4 | Fractional positions are labelled as display scaling |
 | Z5 | Mouse-only input is reported as "no pen events" |
+| Z6 | The page's own pen marker: a ring on hover, a dot on touch, red for the eraser, gone on leave |
 
-All five pass in headless Chromium, with the page opened from `file://`.
+All six pass in headless Chromium, with the page opened from `file://`.
