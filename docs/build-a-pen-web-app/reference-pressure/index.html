@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How many pressure levels arrive?</title>
+<!--
+  A measurement page: how finely does pen pressure reach a web page on this machine?
+  Tablets sense thousands of pressure levels, but the operating system and browser can
+  pass on fewer. On Windows, Chromium gets pressure through WM_POINTER as a whole number
+  from 0 to 1024 and divides by 1024, so a page sees at most 1025 values.
+
+  The page collects every pressure value it receives while the pen touches, and reports:
+  how many distinct values arrived, the smallest step between them, and the finest
+  power-of-two grid that every value lies on (1/1024 for Windows Chromium).
+
+  One file, plain script, so it works when opened straight from disk (file://).
+  Open index.html?selftest to run its checks with script-made events.
+-->
+<style>
+  :root { --line: #d0d0d8; --dim: #666; --ok: #1a7f37; --bad: #b42318; --warn: #9a6700; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px system-ui, sans-serif; color: #111; }
+  header { padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0 12px 0 0; }
+  main { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); gap: 14px; padding: 14px; }
+  section { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); margin: 0 0 8px; }
+  table { border-collapse: collapse; width: 100%; font: 13px ui-monospace, Consolas, monospace; }
+  td { padding: 2px 6px; border-bottom: 1px solid #eee; vertical-align: top; }
+  td:first-child { color: var(--dim); white-space: nowrap; width: 1%; }
+  #pad { grid-column: 1 / -1; height: 220px; border: 2px dashed var(--line); border-radius: 6px; position: relative;
+         display: flex; align-items: center; justify-content: center; color: var(--dim); text-align: center; padding: 0 20px;
+         touch-action: none; user-select: none; }
+  #bar { position: absolute; left: 0; bottom: 0; height: 8px; background: #2563eb; width: 0; }
+  #verdict { font-size: 15px; margin: 0 0 8px; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+  #coverage { width: 100%; height: 60px; display: block; border: 1px solid #eee; }
+  #selftest { white-space: pre; font: 12px ui-monospace, Consolas, monospace; display: none; grid-column: 1 / -1; }
+  ol { margin: 0; padding-left: 20px; } li { margin: 3px 0; }
+  button { font: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>How many pressure levels arrive?</h1>
+  <button id="reset">Reset</button>
+  <button id="copy">Copy report</button>
+  <span id="copied" class="ok"></span>
+</header>
+<main>
+  <div id="pad">Press the pen here and slowly vary the pressure, from the lightest touch you can to as hard as you can. Keep going until the numbers stop changing.<div id="bar"></div></div>
+
+  <section>
+    <h2>Result</h2>
+    <p id="verdict"></p>
+    <table id="result"></table>
+  </section>
+
+  <section>
+    <h2>How to measure</h2>
+    <ol>
+      <li>Use the pen, not a mouse: <code>pointerType</code> must be <b>pen</b>.</li>
+      <li>Press and slowly sweep the pressure up and down, many times. A fast press skips values.</li>
+      <li>Watch <b>finest grid</b>. On Windows Chromium it should say <b>1/1024</b>: every value is a whole number of 1024ths.</li>
+      <li><b>Distinct values</b> only ever grows; it shows how many you have hit, not how many exist.</li>
+      <li>Copy the report and note the tablet, pen, driver, operating system and browser.</li>
+    </ol>
+    <h2 style="margin-top:12px">Values seen, 0 to 1</h2>
+    <canvas id="coverage" width="1024" height="60"></canvas>
+  </section>
+
+  <section id="selftest"></section>
+</main>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const pad = $('pad');
+
+// Every pressure value received while touching, as the exact float the event carried.
+let values, samples, pointerTypes, maxSeen;
+function reset() {
+  values = new Set(); samples = 0; pointerTypes = new Set(); maxSeen = 0;
+  $('bar').style.width = '0';
+  render();
+}
+
+// The finest power-of-two grid every value lies on: the smallest 2^k such that v * 2^k is a
+// whole number for every v. Dividing a whole number by a power of two is exact in floating
+// point, so values that came from n / 1024 multiply back to exact whole numbers. Values from
+// a scale that is not a power of two (n / 1023, or a measured float) fit no grid up to 2^24.
+function finestGrid(vals) {
+  for (let k = 0; k <= 24; k++) {
+    const g = 2 ** k;
+    let fits = true;
+    for (const v of vals) { const x = v * g; if (Math.abs(x - Math.round(x)) > 1e-9 * g) { fits = false; break; } }
+    if (fits) return g;
+  }
+  return null;
+}
+
+function smallestStep(sorted) {
+  let step = Infinity;
+  for (let i = 1; i < sorted.length; i++) step = Math.min(step, sorted[i] - sorted[i - 1]);
+  return step;
+}
+
+function analyse() {
+  const positive = [...values].filter(v => v > 0).sort((a, b) => a - b);
+  const grid = positive.length ? finestGrid(positive) : null;
+  const step = positive.length > 1 ? smallestStep(positive) : null;
+  return { positive, grid, step };
+}
+
+function render() {
+  const { positive, grid, step } = analyse();
+  const fmt = v => v === null || !isFinite(v) ? '—' : v.toPrecision(6);
+  const rows = [
+    ['pointer types seen', [...pointerTypes].join(', ') || '—'],
+    ['samples while touching', samples],
+    ['distinct values above 0', positive.length],
+    ['lowest, highest', positive.length ? `${fmt(positive[0])}, ${fmt(positive[positive.length - 1])}` : '—'],
+    ['smallest step seen', step === null ? '—' : `${fmt(step)}  (1/${Math.round(1 / step)})`],
+    ['finest grid', grid === null ? (positive.length ? 'none up to 1/2^24: not a power-of-two scale' : '—') : `1/${grid}`],
+  ];
+  $('result').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+
+  let cls = 'warn', text;
+  if (!positive.length) text = 'No pressure yet. Press the pen in the dashed area.';
+  else if (!pointerTypes.has('pen')) { cls = 'bad'; text = 'Not a pen: the browser reports ' + [...pointerTypes].join(', ') + '. A mouse reports only 0.5.'; }
+  else if (positive.length < 50) text = `Only ${positive.length} distinct values so far. Keep sweeping the pressure slowly.`;
+  else if (grid !== null && grid <= 1024) { cls = 'ok'; text = `Pressure arrives in steps of 1/${grid}: at most ${grid + 1} levels reach this page, whatever the tablet senses.`; }
+  else if (grid !== null) { cls = 'ok'; text = `Values lie on a 1/${grid} grid: finer than 1024 steps reach this page.`; }
+  else { cls = 'ok'; text = `Values are not on a power-of-two grid. The smallest step seen is about 1/${Math.round(1 / step)}.`; }
+  $('verdict').className = cls; $('verdict').textContent = text;
+
+  const c = $('coverage').getContext('2d');
+  c.clearRect(0, 0, 1024, 60); c.fillStyle = '#2563eb';
+  for (const v of positive) c.fillRect(Math.min(1023, Math.floor(v * 1024)), 0, 1, 60);
+}
+
+function onEvent(e) {
+  if (e.type === 'contextmenu') { e.preventDefault(); return; }
+  if (e.type === 'pointerdown') { try { pad.setPointerCapture(e.pointerId); } catch { /* script-made event */ } }
+  const list = e.type === 'pointermove' && e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  for (const s of list.length ? list : [e]) {
+    pointerTypes.add(s.pointerType);
+    if (s.pressure > 0) { values.add(s.pressure); samples++; maxSeen = Math.max(maxSeen, s.pressure); }
+    $('bar').style.width = (s.pressure * 100) + '%';
+  }
+  render();
+}
+for (const t of ['pointerdown', 'pointermove', 'pointerup', 'contextmenu']) pad.addEventListener(t, onEvent);
+
+$('reset').onclick = reset;
+$('copy').onclick = async () => {
+  const text = ['How many pressure levels arrive? report', `Date: ${new Date().toISOString()}`,
+    `Browser: ${navigator.userAgentData?.brands?.map(b => `${b.brand} ${b.version}`).join(', ') ?? navigator.userAgent}`,
+    `Platform: ${navigator.userAgentData?.platform ?? navigator.platform}`, '', $('verdict').textContent,
+    ...[...$('result').rows].map(r => `${r.cells[0].textContent}: ${r.cells[1].textContent}`),
+    '', 'Tablet, pen, driver: (fill in)'].join('\n');
+  try { await navigator.clipboard.writeText(text); $('copied').textContent = 'Copied.'; }
+  catch { $('copied').textContent = 'Copy failed; select the page text instead.'; }
+  setTimeout(() => $('copied').textContent = '', 2000);
+};
+
+reset();
+
+// ---- Self-test (index.html?selftest) -----------------------------------------------------------
+if (new URLSearchParams(location.search).has('selftest')) {
+  const results = [];
+  const check = (id, name, pass, detail = '') => results.push({ id, name, pass: !!pass, detail: String(detail) });
+  const r = pad.getBoundingClientRect();
+  const press = (p, type = 'pen') => pad.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 3, pointerType: type,
+    clientX: r.left + 20, clientY: r.top + 20, pressure: p, buttons: 1 }));
+  // PointerEvent.pressure is a 32-bit float, so the values are what a browser would carry.
+  const f32 = v => Math.fround(v);
+
+  reset(); for (let n = 1; n <= 1024; n += 3) press(n / 1024);
+  check('L1', 'Windows-style n/1024 values are found to lie on a 1/1024 grid', analyse().grid === 1024 && $('verdict').textContent.includes('1/1024'),
+    `grid 1/${analyse().grid}`);
+  reset(); for (let n = 1; n <= 8192; n += 7) press(n / 8192);
+  check('L2', 'n/8192 values are found to be finer than 1024 steps', analyse().grid === 8192 && $('verdict').textContent.includes('finer'),
+    `grid 1/${analyse().grid}`);
+  reset(); for (let n = 1; n <= 1023; n += 2) press(f32(n / 1023));
+  check('L3', 'values from a scale that is not a power of two fit no grid', analyse().grid === null && $('verdict').textContent.includes('not on a power-of-two'),
+    `grid ${analyse().grid}`);
+  reset(); for (let i = 0; i < 60; i++) press(0.5, 'mouse');
+  check('L4', 'a mouse is reported as not a pen', $('verdict').textContent.includes('Not a pen'), $('verdict').textContent);
+  reset(); for (let n = 1; n <= 40; n++) press(n / 1024);
+  check('L5', 'too few values asks for more sweeping instead of a verdict', $('verdict').textContent.includes('Keep sweeping'), $('verdict').textContent);
+  reset();
+
+  const box = $('selftest');
+  box.style.display = 'block';
+  box.textContent = results.map(x => `${x.pass ? 'PASS' : 'FAIL'}  ${x.id}  ${x.name}  ${x.detail}`).join('\n');
+  window.__selftest = results;
+  console.log('SELFTEST ' + JSON.stringify(results));
+}
+</script>
+</body>
+</html>

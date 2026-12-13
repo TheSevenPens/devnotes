@@ -108,12 +108,24 @@ Chromium also has `pointerrawupdate`, fired for every report without waiting for
 | Property | Notes |
 | --- | --- |
 | `clientX`, `clientY` | CSS pixels, often fractional. Map with layer 3; never round. In Chromium on Windows these are screen positions, not digitizer positions: the fraction comes from display scaling. See [What the fractions are](3-display.md#what-the-fractions-are-and-are-not). |
-| `pressure` | 0 to 1. A mouse reports 0.5 while a button is down and 0 otherwise. A hovering pen reports 0. |
+| `pressure` | 0 to 1. A mouse reports 0.5 while a button is down and 0 otherwise. A hovering pen reports 0. **Not as fine as the tablet:** see [Pressure levels](#pressure-levels). |
 | `tiltX`, `tiltY` | −90 to 90 degrees. Newer browsers also offer `altitudeAngle` and `azimuthAngle`. |
 | `twist` | 0 to 359 degrees of barrel rotation, for pens that report it. **Chromium on Windows before version 157 reports only 0 to 179**; see [the twist bug](#known-chromium-bug-twist-on-windows-before-157). |
 | `buttons` | Bit 1 is the tip or left button, bit 2 the barrel button, bit 32 the eraser |
 | `pointerType` | `pen`, `mouse` or `touch` |
 | `timeStamp` | Milliseconds, high resolution in most browsers. Coalesced events carry their own. |
+
+### Pressure levels
+
+Tablets sense thousands of pressure levels, commonly 8192. A web page gets fewer.
+
+* **Windows:** browsers receive pen input through `WM_POINTER`, whose pressure is a whole number from 0 to 1024. Chromium divides it by 1024 ([pen_event_processor.cc](https://chromium.googlesource.com/chromium/src.git/+/f9c550d54b09ac3acee08b876568eb9b6442ec5b/ui/views/win/pen_event_processor.cc), at an older revision). So a page sees at most **1025 values**, in steps of 1/1024, whatever the tablet senses. The value arrives as a fraction, so the page never sees the whole number. This matches what tablet testers have found. Wintab carries the full resolution, but browsers do not use Wintab.
+* **macOS:** not known yet. The system hands applications pressure as a fraction from the tablet event, and whether it keeps the tablet's full resolution has not been measured.
+* **Other systems and browsers:** not measured.
+
+To measure it on a machine, use [How many pressure levels arrive?](reference-pressure/index.html): sweep the pressure slowly, and it reports how many distinct values arrived and the finest grid they lie on.
+
+Do not build anything that depends on finer pressure than 1/1024 if the app has to work on Windows.
 
 ### Known Chromium bug: twist on Windows before 157
 
