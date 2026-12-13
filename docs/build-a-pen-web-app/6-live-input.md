@@ -138,7 +138,7 @@ The eraser end of a pen is not a separate pointer type: it is still `pointerType
 const isEraser = ev => ev.pointerType === 'pen' && (ev.buttons & 32) !== 0;
 ```
 
-Decide it when the stroke starts. An app that checks only `pointerType` draws with the eraser as if it were the tip, which is the usual mistake. What the eraser reports while hovering, before it touches, can differ between drivers; check it with the [readout page](0-is-pen-data-arriving.md), which shows "tip" or "eraser" for each event.
+Decide it when the stroke starts. An app that checks only `pointerType` draws with the eraser as if it were the tip, which is the usual mistake. With a Wacom pen in Chrome on Windows, the eraser reported pressure like the tip, and pressing a barrel button while erasing did not end or interrupt the stroke. What the eraser reports while hovering, before it touches, can differ between drivers; check it with the [readout page](0-is-pen-data-arriving.md), which shows "tip" or "eraser" for each event.
 
 **A real eraser needs layers.** Erasing means removing paint so that what is underneath shows through: the paper, or the layers below. On a single flattened canvas, the only option is painting over with the background colour, which is a fake eraser that breaks as soon as the background is not plain. In this guide's layer stack it could be done properly, by compositing the eraser stroke onto the paint layer with destination-out instead of source-over, so the paper below shows.
 
@@ -192,7 +192,7 @@ Three things differ from a real pen: there are no coalesced events (hence the fa
 
 **Layer 6 is not done until a person has run this with a real pen.** The automated checks use script-made events, and they only test what someone thought to simulate. The first time the reference met a real pen, every check passed and the pen drew nothing: a mouse resting over the canvas had kept control of the input, a sequence no check had tried (see I12). Five minutes with a pen would have found it.
 
-**Results so far** (Wacom pen, Chrome on Windows, 12 December 2026): drawing works (after the fix for I12); P4 and P5 pass, with both barrel buttons: hovering with a barrel button held draws nothing, and touching with it held draws. The other steps have not been run yet.
+**Results so far** (Wacom pen, Chrome on Windows, 12 December 2026): drawing works (after the fix for I12); P4 and P5 pass, with both barrel buttons: hovering with a barrel button held draws nothing, and touching with it held draws. P11 passes: the eraser end draws red, its width follows pressure (so the eraser is pressure-sensitive on this pen), and pressing the barrel buttons while erasing does not interrupt the stroke. The other steps have not been run yet.
 
 An agent cannot run this test. When layer 6 is built, an agent should stop, ask the person to run it, and record the results. Do not report the app as working until it has passed.
 
