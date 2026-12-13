@@ -54,6 +54,24 @@ function inContact(ev) {
 
 The pressure fallback is for pens only. A mouse reports pressure 0.5 whenever any button is down, so for a mouse pressure says nothing about contact.
 
+### A decision every app has to make: the tip bit without pressure
+
+A driver can turn a barrel button into a click. Wacom's driver does this when a barrel button is set to click or double-click: pressing it with the pen in the air sends `buttons` 1, the tip's bit, while the pen is not touching anything ([What a real pen does](what-a-real-pen-does.md#drawing-in-the-air)). With the rule above, the app draws in the air.
+
+**Recommended for most apps: a pen draws only with actual pressure.** Someone drawing expects ink when the tip presses on the surface, not when a button is clicked in the air. Apps with a reason to do otherwise can, but they should decide it, and write the decision down:
+
+| Rule for a pen | Barrel mapped to click | Cost |
+| --- | --- | --- |
+| **Tip bit is contact** (the rule above; what the reference does today) | Draws in the air | None for ordinary use. It is what the driver was told to do, and Kleki and Magma behave the same way |
+| **Tip bit counts only with pressure above 0** (recommended) | Draws nothing, if the click arrives with pressure 0 | A pen or path that reports the tip with pressure 0 never draws. The specification says a device without pressure reports 0.5 while a button is down, so a conforming browser avoids that, but it has not been checked across drivers |
+| **A setting**, defaulting to either | Whichever the user picks | One more option to explain |
+
+Whatever the rule, the eraser bit (32) and the barrel-held case (`buttons` 2 with pressure above 0) stay as they are.
+
+**Not yet measured:** what `pressure` the browser reports while a click-mapped barrel button is pressed in the air. If it is 0.5 rather than 0, as the specification's rule for devices without pressure would give, the second rule does not help, and the click cannot be told from the tip at all. Check it on the [readout page](0-is-pen-data-arriving.md) before choosing.
+
+The reference still uses the first rule. It will move to the recommended one once the pressure in this case has been measured, since that measurement decides whether the rule works.
+
 ## Where a stroke ends
 
 When the tip lifts, the last event usually has pressure 0 and a position that is where the pointer was when contact was lost, not a point it drew. Drawing to that position paints a tail beyond the last real contact. The reference **ends the stroke at the last sample that had pressure**: a release sample is drawn only if its pressure is above 0. [WebTabletTester](https://github.com/TheSevenPens/WebTabletTester/blob/2bd8a1b5af5358b0bf849e90de802c0fbe4bd4ca/src/lib/stroke_engine.ts#L77-L98) does the same and has a regression test for it. If you smooth positions, flush the smoother to that last contact point, not to the release position.

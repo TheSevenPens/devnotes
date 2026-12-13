@@ -94,11 +94,11 @@ Not measured on this setup: pressing a barrel button during a stroke, and the er
 
 ### Drawing in the air
 
-With a barrel button mapped to click, the driver sends a left click while the pen hovers, and the browser reports `buttons` 1, the same bit as the tip. The page cannot tell it from the tip touching except by pressure, which is 0.
+With a barrel button mapped to click, the driver sends a left click while the pen hovers, and the browser reports `buttons` 1, the same bit as the tip. The page can tell it from the tip touching only by pressure, if at all. **The pressure in this case has not been recorded yet.** If it is 0, an app could ignore it; if the browser reports 0.5, as the specification says for a device without pressure, it looks exactly like a light touch.
 
 It is not just the reference. **Kleki and Magma also draw in the air**, with the button set to click and with it set to double-click. So it is how pen web apps generally behave with this mapping, and it is the driver doing what it was told: the button is a click.
 
-Not decided: whether an app should require pressure above 0 before treating `buttons` 1 as contact for a pen. That would stop drawing in the air, but a pen or driver that reports pressure 0 while touching would then not draw at all.
+What an app should do about it is a decision each app makes: see [the tip bit without pressure](6-live-input.md#a-decision-every-app-has-to-make-the-tip-bit-without-pressure).
 
 ### The ring depends on the mapping
 
