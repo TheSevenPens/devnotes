@@ -202,7 +202,7 @@ Report script-made, trusted (DevTools Protocol), injected, recorded and real-pen
 
 ## Deliverables
 
-- The stages in the app repository, in the spec's layout, runnable as static pages and deployable to GitHub Pages; the launcher filled in for each stage, with the traceability the spec asks for; a tag at the end of each stage.
+- The stages in the app repository, in the spec's layout, runnable as static pages and deployable to GitHub Pages; the launcher filled in for each stage, with the traceability and the known limitations the spec asks for; a tag at the end of each stage.
 - A README in the app repository: what it is, how to run it, how to run the checks.
 - In this issue: one comment per step, and the review.
 - Do not change the guide repository.
