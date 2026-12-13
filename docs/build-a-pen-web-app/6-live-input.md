@@ -54,23 +54,13 @@ function inContact(ev) {
 
 The pressure fallback is for pens only. A mouse reports pressure 0.5 whenever any button is down, so for a mouse pressure says nothing about contact.
 
-### A decision every app has to make: the tip bit without pressure
+### A barrel button mapped to click draws in the air
 
-A driver can turn a barrel button into a click. Wacom's driver does this when a barrel button is set to click or double-click: pressing it with the pen in the air sends `buttons` 1, the tip's bit, while the pen is not touching anything ([What a real pen does](what-a-real-pen-does.md#drawing-in-the-air)). With the rule above, the app draws in the air.
+A driver can turn a barrel button into a click. Wacom's driver does this when a barrel button is set to click or double-click. Pressing it with the pen in the air then sends `buttons` 1, the tip's bit, **and pressure 1**, full pressure, while the pen is not touching anything ([What a real pen does](what-a-real-pen-does.md#drawing-in-the-air)).
 
-**Recommended for most apps: a pen draws only with actual pressure.** Someone drawing expects ink when the tip presses on the surface, not when a button is clicked in the air. Apps with a reason to do otherwise can, but they should decide it, and write the decision down:
+A page cannot tell that from the tip pressed hard on the surface. Requiring pressure does not help, because the pressure is there. So **every pen web app draws in the air in this case**: the reference does, and so do Kleki and Magma. It is the driver doing what it was set to do.
 
-| Rule for a pen | Barrel mapped to click | Cost |
-| --- | --- | --- |
-| **Tip bit is contact** (the rule above; what the reference does today) | Draws in the air | None for ordinary use. It is what the driver was told to do, and Kleki and Magma behave the same way |
-| **Tip bit counts only with pressure above 0** (recommended) | Draws nothing, if the click arrives with pressure 0 | A pen or path that reports the tip with pressure 0 never draws. The specification says a device without pressure reports 0.5 while a button is down, so a conforming browser avoids that, but it has not been checked across drivers |
-| **A setting**, defaulting to either | Whichever the user picks | One more option to explain |
-
-Whatever the rule, the eraser bit (32) and the barrel-held case (`buttons` 2 with pressure above 0) stay as they are.
-
-**Not yet measured:** what `pressure` the browser reports while a click-mapped barrel button is pressed in the air. If it is 0.5 rather than 0, as the specification's rule for devices without pressure would give, the second rule does not help, and the click cannot be told from the tip at all. Check it on the [readout page](0-is-pen-data-arriving.md) before choosing.
-
-The reference still uses the first rule. It will move to the recommended one once the pressure in this case has been measured, since that measurement decides whether the rule works.
+What an app can do is tell its users: if a barrel button is set to click or double-click in the tablet driver, pressing it while hovering draws. Setting the button to right-click, or to something the app does not receive, avoids it.
 
 ## Where a stroke ends
 
