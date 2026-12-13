@@ -85,6 +85,16 @@ Cancellation is not a release: never draw to a cancel or capture-loss position, 
   **Watch the interaction with per-sample contact.** Clear cancels the *brush* stroke, but the pen is still touching. If clear also resets the input's state, the very next move is a touching sample with no stroke open, and per-sample contact starts a new stroke: the clear appears not to work. The reference avoids this because clear does not touch the input layer: the input still holds the pen as drawing, so later moves are plain moves ('m'), which the cancelled brush ignores, and a new stroke ('d') can only start after contact ends. If your design resets input state on clear, remember the pointer that was drawing and ignore it until it lifts, including samples already queued for the next frame.
 * **Leaving the canvas while hovering** removes the brush preview and ends ownership. A stroke in progress is unaffected: with pointer capture, it keeps receiving moves outside the canvas.
 
+## A still pen sends nothing
+
+A native Windows app reading the pen keeps receiving reports while the pen rests on the surface, around 200 a second, even when nothing moves. **A web page does not.** In Chrome on Windows, a pen pressed down and held still produced no events at all, and changing only the pressure, without moving, did not produce any either: events came again only when the pen moved to a new position. (Measured by hand on 12 December 2026, with Windows' built-in pen support and no vendor driver. The Pointer Events specification says a change of pressure alone should fire `pointermove`; this setup did not.)
+
+What follows for an app:
+
+* **Do not expect a sample per time interval.** Anything that should happen while the pen is still must run on its own timer: an airbrush that keeps spraying ([Time is not used, except by the airbrush](5-brush-engine.md#time-is-not-used-except-by-the-airbrush)), a pressure graph that keeps scrolling, a "pen idle" indicator.
+* **Pressing harder in one spot shows nothing until the pen moves.** A pressure readout, graph or brush that responds to pressure alone will look stuck while the pen is still. That is the input, not a bug in the app.
+* **Received samples per second drops to zero** while the pen is still. It measures delivery, not the tablet.
+
 ## Coalesced events
 
 A pen often reports faster than the browser fires `pointermove`. In Chromium, moves are commonly aligned to display frames, about one per frame. Do not rely on that rate; rely on the coalesced events. The reports in between are kept with each `pointermove`:
