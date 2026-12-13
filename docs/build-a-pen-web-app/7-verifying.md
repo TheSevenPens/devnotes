@@ -29,9 +29,9 @@ Last run, Chromium headless:
 
 | Run | Result |
 | --- | --- |
-| Scales 1, 1.25, 1.5, 1.75, 2, 3 | 37/37 at every scale |
-| Scales 1.25 and 1.5, canvas offset 0.37 CSS px | 37/37 |
-| Fallback sizing, scales 1, 1.5 and 2 | 37/37 |
+| Scales 1, 1.25, 1.5, 1.75, 2, 3 | 38/38 at every scale |
+| Scales 1.25 and 1.5, canvas offset 0.37 CSS px | 38/38 |
+| Fallback sizing, scales 1, 1.5 and 2 | 38/38 |
 
 Each run starts a fresh page at its scale. None of them changes the scale of a page that is already open.
 
@@ -41,7 +41,7 @@ Each run starts a fresh page at its scale. None of them changes the scale of a p
 node check-faults.mjs
 ```
 
-For each of 17 known faults, this copies the reference to a temporary folder, puts the fault in, runs the self-test at scale 1, and expects the named check to fail. Last run, every fault was caught:
+For each of 18 known faults, this copies the reference to a temporary folder, puts the fault in, runs the self-test at scale 1, and expects the named check to fail. Last run, every fault was caught:
 
 | Fault put back | Check expected to fail | Checks that failed |
 | --- | --- | --- |
@@ -56,6 +56,7 @@ For each of 17 known faults, this copies the reference to a temporary folder, pu
 | Touch accepted | I4 | I4 |
 | Any accepted pointer can take over during a stroke | I5 | I5 |
 | Hovering locks ownership | I12 | I12 |
+| Eraser bit ignored | I13 | I13 |
 | A cancelled stroke is committed | I6 | I6, I7 |
 | Lost pointer capture not handled | I7 | I7, I8, I9, I11, I12 |
 | No pen pressure fallback for contact | I8 | I8 |

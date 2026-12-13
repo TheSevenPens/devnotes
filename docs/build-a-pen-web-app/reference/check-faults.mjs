@@ -36,6 +36,8 @@ const faults = [
     edits: [['if (!(this.airbrushRateHz > 0) || s.t === undefined) return;', 'return;']] },
   { check: 'I12', file: 'src/input.js', what: 'hovering locks ownership (the bug found with a real pen)',
     edits: [['    if (this.drawing) return e.pointerId === this.owner;\n    if (!this.#accepted(e)) return false;', '    if (this.owner !== null) return e.pointerId === this.owner;\n    if (!this.#accepted(e)) return false;']] },
+  { check: 'I13', file: 'src/app.js', what: 'eraser bit ignored',
+    edits: [["(s.buttons & 32) !== 0", "false"]] },
   { check: 'I8', file: 'src/input.js', what: 'no pressure fallback: a tip touching with only the barrel bit is not contact',
     edits: [[' || ev.pressure > 0;', ';']] },
   { check: 'I9', file: 'src/brush.js', what: 'the release sample is always drawn',
