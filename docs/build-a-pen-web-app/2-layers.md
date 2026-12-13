@@ -19,6 +19,10 @@ Four surfaces of the same size, plus the composite:
 
 The composite is rebuilt from these, bottom to top, source-over. It is rebuilt only inside a **dirty rectangle**: the union of everything that changed since the last frame. Rebuilding the whole image every frame is correct but becomes slow at high display scales.
 
+**Committing a stroke without a stall.** When the pen lifts, the stroke layer is merged into paint. Do not do that by walking the stroke's whole bounding box: a long diagonal stroke has a huge, mostly empty box, and the frame stalls (36 to 107 ms in the Gemini build). Track which small tiles (for example 32 × 32 pixels) the stroke touched, and merge and clear only those. And do **not** mark the merged area dirty: merging the stroke into paint does not change what is on screen, so there is nothing to redisplay. Check it with PF2 ([Checks for each layer](performance.md#checks-for-each-layer)).
+
+**Memory.** Five full-size float layers are large at high display scales (see [Layer 1](1-surface.md#things-that-go-wrong)). Two savings that keep the results identical: a solid paper colour needs no buffer of its own, just a colour used while compositing; and the composite does not need to be kept, because it can be written straight into the 8-bit pixels for the changed region as it is presented.
+
 ## The stroke layer and opacity
 
 Dabs within one stroke overlap heavily: with spacing at 15% of the diameter, each pixel on the stroke's centre line is under six or seven dabs. If each dab is drawn at 50% opacity onto the paint layer, the stroke's centre comes out nearly opaque, and its edges, where fewer dabs overlap, come out lighter.

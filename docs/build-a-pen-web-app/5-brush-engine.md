@@ -43,6 +43,14 @@ The reference only stamps round dabs. A brush that shows tilt or barrel rotation
 
 * **Which angle turns the ellipse.** For a tilt brush, use `azimuthAngle`: in radians, 0 pointing right (+X) and increasing clockwise, so π/2 points down (+Y). That is the same direction as canvas 2D `rotate()`, so it can be used directly. How far the pen leans comes from `altitudeAngle`: π/2 upright, 0 flat. For a rotation brush, use `twist`, which is in **degrees** (0 to 359): convert it, and do not mix in tilt. The units and directions are in [Layer 0](0-is-pen-data-arriving.md#what-the-browser-sends-the-basics).
 * **Spacing.** Spacing a round dab by its diameter works in every direction. An ellipse is wide one way and narrow the other, so spacing it by its long axis leaves gaps whenever the stroke runs across the long axis: the stroke breaks into separate ovals. The safe rule is to space by the **short axis**. The exact rule is the ellipse's width along the direction of travel, which gives fewer dabs when the stroke runs along the long axis.
+* **Smooth edges.** The round-dab rule measures distance from the centre. For an ellipse, the obvious formula, `1 − (u²/rx² + v²/ry²)` in the ellipse's own rotated coordinates `u` and `v`, gives edges that are sharp across the short axis and smeared along the long one. Divide the implicit function by the length of its gradient instead, which approximates distance from the edge and gives a one-pixel soft edge all the way round:
+
+  ```js
+  const f = (u * u) / (rx * rx) + (v * v) / (ry * ry) - 1;          // < 0 inside
+  const g = Math.hypot((2 * u) / (rx * rx), (2 * v) / (ry * ry));   // gradient length
+  const coverage = Math.min(1, Math.max(0, 0.5 - f / g));
+  ```
+  At the centre `g` is 0; treat that pixel as fully covered.
 * **Interpolating the angle between samples.** Angles wrap around. Going from 350° to 10° is a 20° turn, but averaging the numbers sweeps 340° the long way round. Interpolate along the shorter arc. On Windows Chromium before 157, `twist` also jumps from 179 to 0 ([the twist bug](6-live-input.md#known-chromium-bug-twist-on-windows-before-157)).
 
 ## Time is not used, except by the airbrush

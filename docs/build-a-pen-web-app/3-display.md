@@ -53,6 +53,8 @@ Without a policy, the canvas grows while the document does not: pointer position
 
 `putImageData` copies pixels to the canvas without any scaling, smoothing or colour transform. With the backing store sized as above, one document pixel lands on one device pixel.
 
+**Speed.** How you create the canvas's drawing context decides how fast presenting is. Do **not** pass `willReadFrequently: true`, even though this layer's own checks (D2, D5) read pixels back with `getImageData` and Chrome's console then suggests it: on a canvas that is shown, it makes every update send the whole canvas to the graphics card ([Performance](performance.md#traps)). The reference uses `getContext('2d', { alpha: false })`, since the paper is opaque; `desynchronized: true` can also cut a frame of delay. To avoid allocating a new buffer every frame, keep one scratch `ImageData` (for example 512 × 512) and present the changed region with the seven-argument form, `ctx.putImageData(image, x, y, 0, 0, w, h)`; this is tidier but was not measured as a cost. Check the speed of this layer with PF3 ([Checks for each layer](performance.md#checks-for-each-layer)).
+
 ## Mapping pointer positions
 
 Pointer event coordinates (`clientX`, `clientY`) are CSS pixels relative to the viewport, and they are often fractional. Convert them with the canvas's current box, every time:

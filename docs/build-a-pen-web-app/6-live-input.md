@@ -41,7 +41,7 @@ It is natural to start a stroke on `pointerdown` and end it on `pointerup`. For 
 * **Touching with the barrel already held.** The tip touching is then just a `pointermove`: no new `pointerdown`. An app that only starts strokes on `pointerdown` draws nothing.
 * **Tip bit missing.** With a Wacom pen in Chromium, contact with the barrel held was measured as `buttons = 2` (barrel only) with pressure above 0: the tip bit was not set. It was measured again with a Wacom PTH-660 and OpenTabletDriver ([What a real pen does](what-a-real-pen-does.md)), and is documented in [WebTabletTester](https://github.com/TheSevenPens/WebTabletTester/blob/2bd8a1b5af5358b0bf849e90de802c0fbe4bd4ca/src/lib/pointer_input.ts#L6-L16).
 * **Lift and touch again with the barrel held.** No `pointerup` or `pointerdown` in between.
-* **A barrel button mapped to click.** Wacom's driver can map a barrel button to click or double-click. Pressed while hovering, it reports `buttons` 1, the tip's bit, with pressure 0, and the reference draws in the air. So do Kleki and Magma. See [What a real pen does](what-a-real-pen-does.md#drawing-in-the-air).
+* **A barrel button mapped to click.** Wacom's driver can map a barrel button to click or double-click. Pressed while hovering, it reports `buttons` 1, the tip's bit, with pressure 1, and the reference draws in the air. So do Kleki and Magma. See [What a real pen does](what-a-real-pen-does.md#drawing-in-the-air).
 
 So decide contact **on every sample**, including each coalesced sample in order, and start, end and restart strokes when it changes:
 
@@ -94,6 +94,7 @@ What follows for an app:
 * **Do not expect a sample per time interval.** Anything that should happen while the pen is still must run on its own timer: an airbrush that keeps spraying ([Time is not used, except by the airbrush](5-brush-engine.md#time-is-not-used-except-by-the-airbrush)), a pressure graph that keeps scrolling, a "pen idle" indicator.
 * **Pressing harder in one spot shows nothing until the pen moves.** A pressure readout, graph or brush that responds to pressure alone will look stuck while the pen is still. That is the input, not a bug in the app.
 * **Received samples per second drops to zero** while the pen is still. It measures delivery, not the tablet.
+* **A pressure graph should plot recent samples, not the clock.** A graph that scrolls with time flatlines while the pen is still and scrolls the stroke away just as the user stops to look at it. Plotting the last few hundred samples, and holding still when none arrive, keeps the stroke on screen.
 
 ## Coalesced events
 
@@ -163,6 +164,8 @@ Found while testing barrel rotation with a pen that reports it; the source was t
 Event handlers only queue samples. A `requestAnimationFrame` loop drains the queue into the brush engine, updates the overlay, composites the dirty rectangle and presents it.
 
 This is a scheduling choice with a tradeoff, not a rule. Every sample still has to be processed somewhere. Processing each sample in the handler and deferring only compositing and presentation to the next frame is also sound; [WebTabletTester](https://github.com/TheSevenPens/WebTabletTester/blob/2bd8a1b5af5358b0bf849e90de802c0fbe4bd4ca/src/lib/canvas_controller.ts#L37-L47) does that. What costs time is presenting, compositing or updating DOM readouts more than once per frame. For a small test page, drawing directly in the handler can be fine: measure before adding a queue.
+
+**Speed.** Waiting for the next frame adds up to a frame of delay before the ink appears. The Gemini build drew the ink and the outline straight after each input (with `queueMicrotask`) and kept readouts and graphs to once per frame, which cut the delay without extra work per frame. Whichever you choose, check it with PF5 and the per-layer log ([Performance](performance.md)), and measure dropped frames from `requestAnimationFrame`, not from your ink draws.
 
 ## Tip or eraser
 

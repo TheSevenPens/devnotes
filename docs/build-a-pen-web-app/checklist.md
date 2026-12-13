@@ -82,7 +82,7 @@ Once the common mistakes are covered, go through the remaining items that apply.
 * Pointer types accepted are stated; the mouse draws with the left button only.
 * Hover samples drive only the preview; predicted events never reach paint.
 * Pointer capture is set on contact, with the error caught for script-made events.
-* Work per frame is bounded: compositing, presentation and DOM readouts at most once per frame. Queueing samples is one way, not the only one ([Drawing once per frame](6-live-input.md#drawing-once-per-frame)).
+* Work per frame is bounded. DOM readouts, logs and graphs: at most once per frame. Ink and the brush outline: either once per frame, or straight after each input when each draw is small (under about 0.5 ms), which cuts delay. Either way, measured with PF5 ([Drawing once per frame](6-live-input.md#drawing-once-per-frame), [Performance](performance.md)).
 
 ### Brush (Draw, Paint)
 

@@ -34,17 +34,19 @@ A stroke that looks wrong can be wrong for many reasons. A line that steps by on
 
 So the app is built in layers, in this order, and each layer has checks that must pass before the next layer is started. Layer 0 comes before any drawing: it confirms the pen's data is reaching the browser at all.
 
-| Layer | Page | What it adds | Checks |
-| --- | --- | --- | --- |
-| 0 | [Is pen data arriving?](0-is-pen-data-arriving.md) | A page with no canvas that only shows what the pen sends: readouts and a log | Z1–Z6, and the pen itself |
-| 1 | [Surface](1-surface.md) | An off-screen pixel buffer you own, and code that draws into it exactly | S1–S4 |
-| 2 | [Layers and compositing](2-layers.md) | Paint, stroke-in-progress and overlay layers, combined into one image | C1–C4 |
-| 3 | [Display and coordinates](3-display.md) | A canvas that shows the image at one device pixel per pixel, and maps pointer positions to it | D1–D5 |
-| 4 | [Recorded strokes](4-recordings.md) | Pen data from files: real recordings and synthetic test strokes | R1–R2 |
-| 5 | [Brush engine](5-brush-engine.md) | Turning samples into dabs, driven only by recordings | B1–B10 |
-| 6 | [Live pen input](6-live-input.md) | Pointer events from a real pen, last of all | I1–I13 |
+| Layer | Page | What it adds | Checks | Speed check |
+| --- | --- | --- | --- | --- |
+| 0 | [Is pen data arriving?](0-is-pen-data-arriving.md) | A page with no canvas that only shows what the pen sends: readouts and a log | Z1–Z6, and the pen itself | |
+| 1 | [Surface](1-surface.md) | An off-screen pixel buffer you own, and code that draws into it exactly | S1–S4 | PF1 |
+| 2 | [Layers and compositing](2-layers.md) | Paint, stroke-in-progress and overlay layers, combined into one image | C1–C4 | PF2 |
+| 3 | [Display and coordinates](3-display.md) | A canvas that shows the image at one device pixel per pixel, and maps pointer positions to it | D1–D5 | PF3, and start the [performance log](performance.md#keep-a-log-one-row-per-layer) |
+| 4 | [Recorded strokes](4-recordings.md) | Pen data from files: real recordings and synthetic test strokes | R1–R2 | log row |
+| 5 | [Brush engine](5-brush-engine.md) | Turning samples into dabs, driven only by recordings | B1–B10 | log row |
+| 6 | [Live pen input](6-live-input.md) | Pointer events from a real pen, last of all | I1–I13 | PF4, PF5, log row, and the 10-second run |
 
 [Evaluation checklist](checklist.md) is for reviewing an existing pen app, led by the mistakes people make most often.
+
+[Performance](performance.md) sets a speed budget and the PF checks. A correct app can still feel sluggish: check speed at every layer from Layer 3, at high display scales, not only at the end.
 
 [Verifying](7-verifying.md) covers the self-test that runs all of these checks, how to run it headless at several display scales, and how to tell a real failure from a test-environment artifact.
 
