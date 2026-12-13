@@ -76,7 +76,7 @@ So: if a display check fails only under an emulated scale, test at a real one be
 
 ## Other things the test runs found
 
-* **The first real-pen test failed while every check passed.** With a Wacom pen in Chrome on Windows, the reference drew nothing with the pen and drew fine with the mouse. The input locked ownership to whichever pointer hovered first; the mouse had been over the canvas, and Windows sends no `pointerleave` for it when the pen takes over. Fixed, and check I12 added. This is the reason the guide asks for a real pen at the end: simulated events only test what someone thought to simulate.
+* **The first real-pen test failed while every check passed.** With a Wacom tablet and OpenTabletDriver in Chrome on Windows, the reference drew nothing with the pen and drew fine with the mouse. The input locked ownership to whichever pointer hovered first; the mouse had been over the canvas, and Windows sends no `pointerleave` for it when the pen takes over. Fixed, and check I12 added. This is the reason the guide asks for a real pen at the end: simulated events only test what someone thought to simulate.
 
 * **The first version of R1 checked four fields.** Rounding of `timeUs` passed unnoticed. R1 now compares every field, with values chosen to expose rounding. (Found in review, [issue #39](https://github.com/TheSevenPens/devnotes/issues/39).)
 
