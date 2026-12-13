@@ -1,0 +1,15 @@
+LIBRARY wintab32
+EXPORTS
+    WTInfoA          @20
+    WTOpenA          @21
+    WTClose          @22
+    WTPacketsGet     @23
+    WTPacket         @24
+    WTEnable         @40
+    WTOverlap        @41
+    WTGetA           @61
+    WTQueueSizeGet   @84
+    WTQueueSizeSet   @85
+    WTInfoW          @1020
+    WTOpenW          @1021
+    FakeWintab_Inject
