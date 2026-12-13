@@ -4,7 +4,7 @@ description: Draft. Stage 3 of the agent-build exercise - the depth a painting a
 
 # Stage 3: a painter's depth (3A, 3B and 3C)
 
-> **Draft.** The guide pages for 3A and 3B ([Part 3](../painter-depth/README.md), pages 5 to 10) are written, with tested references. Those for 3C are not yet; see [Guide pages needed](#guide-pages-needed).
+> **Draft.** All the guide pages this stage depends on are written ([Part 3](../painter-depth/README.md), pages 5 to 13, and the *Painting app UI* pages), with tested references. Review them, and these specs, before briefing an agent.
 
 **Starts from:** your own `stage-2b-done` tag · **Guide:** Part 3 (to be written), on top of Parts 1 and 2
 
@@ -72,7 +72,7 @@ Stage 2 worked because its guide pages existed first, each grounded in code that
 
 ### For 3A: compositing
 
-*Pages 5 to 10 and the Brush settings page are written: [Part 3](../painter-depth/README.md). The outlines below are kept as the plan they were written from.*
+*All of these pages are written: [Part 3](../painter-depth/README.md), and the Brush settings and Selection and transform tools pages. The outlines below are kept as the plan they were written from.*
 
 **5. Blend modes and colour.**
 1. What a blend mode is: the formula that combines a layer's colour with what is below, before opacity. The W3C formula, `(1 − αb) × Cs + αb × B(Cb, Cs)`, then source-over, from [Layer management](../../painting-app-ui/layer-management.md#opacity-and-blend-modes), now with premultiplied 8-bit layers.
