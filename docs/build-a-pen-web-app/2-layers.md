@@ -33,6 +33,8 @@ If you want dab build-up (flow or airbrush), draw dabs with source-over at a low
 
 The brush outline preview is drawn on the overlay: a circle at the pen position, sized to what the next dab would be. Clearing it means clearing its bounding box on the overlay and marking that box dirty. Paint is never touched, so the preview cannot leave marks.
 
+**A second option: a separate canvas on top.** The software overlay is exact and easy to test, and it is cheap for a small circle. A large preview costs more: an outline bigger than the brush (such as a tilt or rotation guide) means rasterizing it, recompositing a larger dirty area and copying it to the screen every frame. The alternative is a transparent `<canvas>` placed exactly over the drawing canvas (`position: absolute`, `pointer-events: none`), sized from the same `device-pixel-content-box` and drawn with the browser's 2D drawing, mapped through the same document coordinates. The drawing layers are then never recomposited for the preview. The costs: the preview is drawn by the browser, not by your own arithmetic, so the exact checks do not apply to it; the two canvases must stay the same size and position at every scale and offset; and an overlay layer kept only for tests is code that no longer matches the app. Choose one and test the one you ship. In the Gemini build for [devnotes #61](https://github.com/TheSevenPens/devnotes/issues/61), a stacked canvas drew 200 large rotated ellipses in about 1 ms; the software overlay was not measured against it.
+
 ## Checks
 
 | Id | Check | Catches |
