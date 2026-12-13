@@ -22,7 +22,10 @@
   #view, #overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #view { cursor: crosshair; }
   #overlay { pointer-events: none; }
-  canvas.graph { width: 230px; height: 90px; background: #fff; border: 1px solid #ccc; display: block; }
+  /* The curve editor's plot is square: input and output on the same scale. */
+  #curveBox { position: relative; width: 200px; aspect-ratio: 1; margin: 4px auto; touch-action: none; }
+  #curveGraph { position: absolute; inset: 0; width: 100%; height: 100%; background: #fff; border: 1px solid #bbb; box-sizing: border-box; cursor: ew-resize; }
+  #curveReadout { font: 11px ui-monospace, Consolas, monospace; color: #444; text-align: center; }
   #status { font: 11px ui-monospace, Consolas, monospace; white-space: pre; color: #444; margin-top: 6px; }
   #results { position: fixed; right: 8px; bottom: 8px; max-height: 70%; overflow: auto; background: #fff;
              border: 1px solid #ccc; padding: 6px; font: 12px ui-monospace, monospace; white-space: pre; display: none; }
@@ -33,7 +36,8 @@
   <div class="row"><button id="undo">Undo</button><button id="redo">Redo</button><button id="export">Export PNG</button></div>
 
   <h3>Brush</h3>
-  <div class="row" id="brushes"><button data-b="round">Round</button><button data-b="airbrush">Airbrush</button><button data-b="pencil">Pencil</button><button id="erase">Erase</button></div>
+  <div class="row" id="brushes"><button data-b="round">Round</button><button data-b="airbrush">Airbrush</button><button data-b="pencil">Pencil</button><button data-b="eraser">Eraser</button></div>
+  <label>Erase with this brush <input type="checkbox" id="erase"></label>
   <label>Colour <input type="color" id="color" value="#1a1a26"></label>
   <label>Size <input type="range" id="size" min="1" max="300" step="1"></label>
   <label>Opacity <input type="range" id="opacity" min="0" max="1" step="0.01"></label>
@@ -41,17 +45,15 @@
   <label>Taper length <input type="range" id="taper" min="0" max="300" step="1"></label>
   <label>Taper the end <input type="checkbox" id="endTaper"></label>
 
-  <h3>Pressure curve</h3>
-  <canvas class="graph" id="curveGraph"></canvas>
-  <label>Dead zone (low) <input type="range" id="low" min="0" max="0.5" step="0.01"></label>
-  <label>Full at (high) <input type="range" id="high" min="0.5" max="1" step="0.01"></label>
+  <h3>Pressure curve (this brush)</h3>
+  <div id="curveBox"><canvas id="curveGraph"></canvas></div>
+  <div id="curveReadout"></div>
   <label>Bend <input type="range" id="bend" min="-1" max="1" step="0.05"></label>
+  <div class="row"><button id="resetCurve">Reset curve</button></div>
 
   <h3>Smoothing</h3>
   <label>Position <input type="range" id="posSmooth" min="0" max="0.95" step="0.05"></label>
   <label>Pressure <input type="range" id="pSmooth" min="0" max="0.95" step="0.05"></label>
-  <canvas class="graph" id="pressureGraph"></canvas>
-  <div style="font-size:11px;color:#666">grey: raw pressure · blue: smoothed · black: after the curve</div>
 
   <h3>View</h3>
   <div class="row"><button id="zoomOut">−</button><button id="z100">100%</button><button id="zoomIn">+</button><button id="fit">Fit</button><button id="flip">Flip</button></div>
@@ -83,17 +85,49 @@
     for (const k of ['size', 'opacity', 'minWidth', 'taper']) $(k).value = st[k];
     $('endTaper').checked = st.endTaper;
     for (const b of document.querySelectorAll('[data-b]')) b.classList.toggle('on', b.dataset.b === app.brushName);
-    $('erase').classList.toggle('on', app.eraseMode);
+    $('erase').checked = app.eraseMode;
+    $('erase').disabled = app.brushName === 'eraser';
+    $('bend').value = st.curve.bend;
+    lastCurve = '';
   }
   for (const b of document.querySelectorAll('[data-b]')) b.onclick = () => { app.selectBrush(b.dataset.b); syncBrush(); };
-  $('erase').onclick = () => { app.eraseMode = !app.eraseMode; syncBrush(); };
+  $('erase').onchange = () => { app.eraseMode = $('erase').checked; syncBrush(); };
   for (const k of ['size', 'opacity', 'minWidth', 'taper']) $(k).oninput = () => app.setBrush({ [k]: Number($(k).value) });
   $('endTaper').onchange = () => app.setBrush({ endTaper: $('endTaper').checked });
   $('color').oninput = () => { const h = $('color').value; app.color = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); };
 
-  const curve = app.pipeline.curve;
-  Object.assign(curve, { low: 0, high: 1, bend: 0 });
-  for (const k of ['low', 'high', 'bend']) { $(k).value = curve[k]; $(k).oninput = () => { curve[k] = Number($(k).value); }; }
+  // ---- the curve editor ------------------------------------------------------------
+  // Two nodes, dragged left and right along the bottom (dead zone) and the top (full
+  // output). A bend slider for the middle. All of it belongs to the current brush.
+  const MIN_GAP = 0.01;
+  $('bend').oninput = () => { app.settings.curve.bend = Number($('bend').value); };
+  $('resetCurve').onclick = () => { Object.assign(app.settings.curve, { low: 0, high: 1, bend: 0 }); syncBrush(); };
+  {
+    const box = $('curveGraph');
+    let dragging = null;
+    const inputAt = e => { const r = box.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+    box.addEventListener('pointerdown', e => {
+      const r = box.getBoundingClientRect(), c = app.settings.curve;
+      const x = inputAt(e), y = 1 - (e.clientY - r.top) / r.height;
+      // Pick the nearer node; generous hit area: the bottom half for low, the top half for high.
+      dragging = y < 0.5 ? (Math.abs(x - c.low) < 0.25 || y < 0.25 ? 'low' : null) : (Math.abs(x - c.high) < 0.25 || y > 0.75 ? 'high' : null);
+      if (!dragging) dragging = Math.abs(x - c.low) < Math.abs(x - c.high) ? 'low' : 'high';
+      try { box.setPointerCapture(e.pointerId); } catch { /* script-made events cannot be captured */ }
+      move(e);
+    });
+    const move = e => {
+      if (!dragging) return;
+      const c = app.settings.curve, x = inputAt(e);
+      // Keep the nodes in order with a small gap, so the curve stays well defined.
+      if (dragging === 'low') c.low = Math.min(x, c.high - MIN_GAP);
+      else c.high = Math.max(x, c.low + MIN_GAP);
+    };
+    box.addEventListener('pointermove', move);
+    const stop = () => { dragging = null; };
+    box.addEventListener('pointerup', stop);
+    box.addEventListener('pointercancel', stop);
+    box.addEventListener('lostpointercapture', stop);
+  }
   $('posSmooth').value = app.pipeline.position.strength;
   $('pSmooth').value = app.pipeline.pressure.strength;
   $('posSmooth').oninput = () => { app.pipeline.position.strength = Number($('posSmooth').value); };
@@ -159,7 +193,7 @@
         const vis = document.createElement('input'); vis.type = 'checkbox'; vis.checked = L.visible;
         vis.onclick = e => { e.stopPropagation(); d.setLayerProperty(i, 'visible', vis.checked); };
         const name = document.createElement('span'); name.textContent = L.name;
-        row.append(vis, name); row.onclick = () => { if (!app.brush.active) d.active = i; };
+        row.append(vis, name); row.onclick = () => { if (!app.stroke) d.active = i; };
         box.append(row);
       }
       $('layerOpacity').value = d.layers[d.active].opacity;
@@ -171,42 +205,30 @@
     drawGraphs();
   };
 
-  function graphCtx(id) {
-    const c = $(id), r = c.getBoundingClientRect();
-    const w = Math.round(r.width * devicePixelRatio), h = Math.round(r.height * devicePixelRatio);
-    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    const ctx = c.getContext('2d'); ctx.clearRect(0, 0, w, h); return [ctx, w, h];
-  }
-  let lastHistory = -1, lastCurve = '';
+  // The curve, drawn in a square: input to the right, output upward, a faint diagonal
+  // for reference, the two nodes, and the latest pressure marked on the curve.
+  let lastCurve = '';
   function drawGraphs() {
-    const h = app.history, ck = JSON.stringify(curve);
-    if (h.length === lastHistory && ck === lastCurve) return;
-    lastHistory = h.length; lastCurve = ck;
-    // The curve, with the latest raw pressure marked on it.
-    {
-      const [ctx, w, hh] = graphCtx('curveGraph');
-      ctx.strokeStyle = '#ddd'; ctx.strokeRect(0.5, 0.5, w - 1, hh - 1);
-      ctx.beginPath();
-      for (let i = 0; i <= 100; i++) { const x = i / 100; ctx.lineTo(x * w, hh - applyCurve(x, curve) * hh); }
-      ctx.strokeStyle = '#000'; ctx.lineWidth = devicePixelRatio; ctx.stroke();
-      const last = [...h].reverse().find(e => e.raw !== undefined);
-      if (last) { ctx.fillStyle = '#d33'; ctx.beginPath(); ctx.arc(last.smoothed * w, hh - last.out * hh, 3 * devicePixelRatio, 0, 7); ctx.fill(); }
+    const c = app.settings.curve, last = [...app.history].reverse().find(e => e.raw !== undefined);
+    const key = JSON.stringify(c) + (last ? last.smoothed : '');
+    if (key === lastCurve) return;
+    lastCurve = key;
+    const cv = $('curveGraph'), r = cv.getBoundingClientRect();
+    const w = Math.round(r.width * devicePixelRatio), h = Math.round(r.height * devicePixelRatio);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const ctx = cv.getContext('2d'), k = devicePixelRatio;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#e4e4e8'; ctx.lineWidth = k;
+    ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(w, 0); ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) { const x = i / 200; ctx.lineTo(x * w, h - applyCurve(x, c) * h); }
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5 * k; ctx.stroke();
+    for (const [x, y] of [[c.low, 0], [c.high, 1]]) {
+      ctx.beginPath(); ctx.arc(Math.min(w - 6 * k, Math.max(6 * k, x * w)), Math.min(h - 6 * k, Math.max(6 * k, h - y * h)), 6 * k, 0, 7);
+      ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#2d5bd7'; ctx.lineWidth = 2 * k; ctx.stroke();
     }
-    // Recent samples (not the clock: a still pen sends nothing, and the graph should hold
-    // still rather than scroll the stroke away).
-    {
-      const [ctx, w, hh] = graphCtx('pressureGraph');
-      const pts = h.slice(-300);
-      for (const [key, col] of [['raw', '#aaa'], ['smoothed', '#36f'], ['out', '#000']]) {
-        ctx.beginPath(); let pen = false;
-        pts.forEach((e, i) => {
-          if (e.start) { pen = false; return; }
-          const x = i / 299 * w, y = hh - e[key] * hh;
-          pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true;
-        });
-        ctx.strokeStyle = col; ctx.lineWidth = devicePixelRatio; ctx.stroke();
-      }
-    }
+    if (last) { ctx.fillStyle = '#d33'; ctx.beginPath(); ctx.arc(last.smoothed * w, h - last.out * h, 3 * k, 0, 7); ctx.fill(); }
+    $('curveReadout').textContent = `no ink below ${(c.low * 100).toFixed(0)}% · full at ${(c.high * 100).toFixed(0)}% · bend ${c.bend.toFixed(2)}`;
   }
 
   syncBrush();

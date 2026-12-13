@@ -194,7 +194,10 @@ export class PaintDocument {
     }
   }
 
+  // What a step keeps alive. Pixel steps hold their tile copies. A deleted layer is
+  // kept alive by its undo step, so its whole buffer counts until the step is dropped.
   static bytesOf(step) {
+    if (step.kind === 'delete') return step.layer.px.byteLength;
     if (step.kind !== 'pixels') return 0;
     let n = 0;
     for (const c of step.before.values()) n += c.byteLength;
@@ -202,14 +205,21 @@ export class PaintDocument {
     return n;
   }
 
-  get undoBytes() { return this.undoStack.reduce((n, s) => n + PaintDocument.bytesOf(s), 0); }
+  // Undo and redo both hold memory, so both count against the budget.
+  get undoBytes() {
+    return [...this.undoStack, ...this.redoStack].reduce((n, s) => n + PaintDocument.bytesOf(s), 0);
+  }
 
   #record(step) {
     this.undoStack.push(step);
     this.redoStack.length = 0;
-    // Forget the oldest steps when undo grows past its memory budget.
+    // Forget the oldest steps when undo grows past its memory budget. The newest step is
+    // always kept, even if it alone is over the budget.
     let bytes = this.undoBytes;
-    while (bytes > this.undoLimitBytes && this.undoStack.length > 1) bytes -= PaintDocument.bytesOf(this.undoStack.shift());
+    while (bytes > this.undoLimitBytes && this.undoStack.length > 1) {
+      bytes -= PaintDocument.bytesOf(this.undoStack.shift());
+      this.evicted = (this.evicted ?? 0) + 1;
+    }
   }
 
   #apply(step, forward) {

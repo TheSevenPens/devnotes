@@ -28,7 +28,7 @@ export class PainterApp {
     this.brushName = 'round';
     this.brushSettings = structuredClone(BRUSHES);
     this.brush = new BrushEngine(this.doc, this.brushSettings.round);
-    this.pipeline = new SamplePipeline({ curve: { low: 0, high: 1, bend: 0 }, positionSmoothing: 0.5, pressureSmoothing: 0.5 });
+    this.pipeline = new SamplePipeline({ curve: this.brushSettings.round.curve, positionSmoothing: 0.5, pressureSmoothing: 0.5 });
     this.color = [0.1, 0.1, 0.15];
     this.queue = []; this.history = [];          // history: recent samples for the pressure graph
     this.tool = 'paint';                          // 'paint' | 'pan' | 'pick', chosen per stroke
@@ -110,9 +110,19 @@ export class PainterApp {
 
   // ---- brush ---------------------------------------------------------------------
   selectBrush(name) {
-    if (this.brush.active) return;
+    if (this.stroke) return;
     this.brushName = name;
     this.brush = new BrushEngine(this.doc, this.brushSettings[name]);
+  }
+
+  // The engine and settings used for one stroke. The pen's eraser end always uses the
+  // Eraser brush while it touches; the chosen brush is untouched and back for the next
+  // stroke. Otherwise the chosen brush, painting or (in erase mode) erasing.
+  #strokeEngine(s) {
+    if (isEraser(s) && this.brushName !== 'eraser')
+      return { engine: new BrushEngine(this.doc, this.brushSettings.eraser), settings: this.brushSettings.eraser, erase: true };
+    const st = this.settings;
+    return { engine: this.brush, settings: st, erase: !!st.erase || this.eraseMode || isEraser(s) };
   }
   get settings() { return this.brushSettings[this.brushName]; }
   setBrush(values) { Object.assign(this.settings, values); this.brush.set(values); }
@@ -122,7 +132,7 @@ export class PainterApp {
     let hover = null;
     for (const s of this.queue) this.#handle(s), hover = s;
     this.queue.length = 0;
-    this.brush.tick(now);
+    this.stroke?.tick(now);
     this.present();
     if (hover !== null || this.overlayDirty) this.#drawOutline(hover ?? this.lastHover);
     if (hover) this.lastHover = hover;
@@ -149,21 +159,27 @@ export class PainterApp {
       return;
     }
     if (p === 'd') {
+      const { engine, settings, erase } = this.#strokeEngine(s);
+      this.stroke = engine;
+      this.pipeline.curve = settings.curve;          // this brush's own pressure curve
       this.pipeline.begin();
       this.history.push({ start: true });
-      this.brush.begin(this.#process(s), { color: this.color, erase: isEraser(s) || this.eraseMode });
+      engine.begin(this.#process(s), { color: this.color, erase });
+    } else if (!this.stroke) {
+      return;
     } else if (p === 'm') {
-      this.brush.add(this.#process(s));
+      this.stroke.add(this.#process(s));
     } else if (p === 'u') {
       if (this.tool === 'paint') {
         // The release sample is a contact point only if it still has pressure (Layer 6).
-        if (s.pressure > 0) this.brush.add(this.#process(s));
-        for (const c of this.pipeline.catchUp()) this.brush.add(c);
-        this.brush.end();
+        if (s.pressure > 0) this.stroke.add(this.#process(s));
+        for (const c of this.pipeline.catchUp()) this.stroke.add(c);
+        this.stroke.end();
       }
+      this.stroke = null;
       this.tool = 'paint';
     } else if (p === 'c') {
-      this.brush.cancel(); this.tool = 'paint';
+      this.stroke.cancel(); this.stroke = null; this.tool = 'paint';
     }
   }
 

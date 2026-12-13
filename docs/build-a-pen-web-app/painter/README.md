@@ -8,7 +8,16 @@ description: Part 2 of the guide. Turns the drawing base from Part 1 into the co
 
 A painting app needs more than that, and each addition breaks an assumption Part 1 could make. This part adds them in order, each with its own checks, the same way.
 
-**Read Part 1 first and build it first.** Part 2 uses its ideas throughout and does not repeat them: how a pen sample is mapped to pixels (Layer 3), why the stroke is kept apart from the paint (Layer 2), how dabs are spaced (Layer 5), and when a pen is in contact (Layer 6).
+**Read Part 1 first and build it first.** Part 2 uses its ideas throughout and does not repeat them. Before each page, read the Part 1 pages it builds on, and check the things in the last column before moving on:
+
+| Before building | Read together | Check before moving on |
+| --- | --- | --- |
+| The view: pan, zoom, rotate, tilt | [Display and coordinates](../3-display.md), then [1. The view](1-view.md) | At a 225% display scale, 100% is exact on screen and the pen lands under the tip; turned 90°, a tilted pencil mark points the right way |
+| Layers, erasing and undo | [Surface](../1-surface.md), [Layers and compositing](../2-layers.md), then [2. Layers, eraser and undo](2-layers-and-undo.md) | Erasing shows the coloured layer below; undo gives back the exact pixels |
+| Pressure, smoothing and taper | [Live pen input](../6-live-input.md), [Brush engine](../5-brush-engine.md), then [3. Pressure and smoothing](3-pressure-and-smoothing.md) | Pressing lightly into the dead zone and out again leaves a gap, not a joining line; smoothed strokes end where the pen lifted |
+| Brush spacing, opacity and flow | [Brush engine](../5-brush-engine.md), then [4. Brushes and tools](4-brushes-and-tools.md) | A faint round stroke keeps its opacity where it crosses itself; the airbrush builds up while the pen holds still |
+| Replay and timing | [Recorded strokes](../4-recordings.md), [Time is not used, except by the airbrush](../5-brush-engine.md#time-is-not-used-except-by-the-airbrush) | Replaying the same samples at a different speed gives the same paint; a live airbrush held still keeps building up |
+| All the way through | [Verifying](../7-verifying.md), [Performance](../performance.md), [Testing with real input](../testing-with-real-input.md), [Evaluation checklist](../checklist.md) | Know which checks apply before you start; report script-made, recorded and real-pen results separately |
 
 ## What changes, and why it is hard
 
@@ -21,17 +30,17 @@ A painting app needs more than that, and each addition breaks an assumption Part
 
 ## The reference app and its checks
 
-The [painter reference](../reference-painter/README.md) implements every page. Its self-test has 26 checks that run in the page, one that checks the real screen (V9, from a screenshot), and a separate run with trusted pen input:
+The [painter reference](../reference-painter/README.md) implements every page. Its self-test has 29 checks that run in the page, one that checks the real screen (V9, from a screenshot), and a separate run with trusted pen input:
 
 | Checks | Page |
 | --- | --- |
 | V1–V9 | [The view](1-view.md#checks) |
-| L1–L6 | [Layers, eraser and undo](2-layers-and-undo.md#checks) |
+| L1–L7 | [Layers, eraser and undo](2-layers-and-undo.md#checks) |
 | Q1–Q6 | [Pressure and smoothing](3-pressure-and-smoothing.md#checks) |
-| T1–T4 | [Brushes and tools](4-brushes-and-tools.md#checks) |
+| T1–T6 | [Brushes and tools](4-brushes-and-tools.md#checks) |
 | PF6, PF7 | Speed, reported on the pages they belong to |
 
-All of them pass in headless Chromium at display scales 1, 1.25, 1.5, 2, 2.25 and 3. `check-faults.mjs` puts 25 known mistakes back one at a time, and each makes its check fail. **None of this has been tried with a real pen yet.** Part 1's first real-pen test failed while every check passed, so Part 2 is not finished until a person has painted with it; see [the real-pen test](4-brushes-and-tools.md#real-pen-test-required).
+All of them pass in headless Chromium at display scales 1, 1.25, 1.5, 2, 2.25 and 3. `check-faults.mjs` puts 29 known mistakes back one at a time, and each makes its check fail. **None of this has been tried with a real pen yet.** Part 1's first real-pen test failed while every check passed, so Part 2 is not finished until a person has painted with it; see [the real-pen test](4-brushes-and-tools.md#real-pen-test-required).
 
 **Do not copy the reference.** As in Part 1, the reference exists so the claims on these pages are checked against running code. Build your own, and use the reference's checks as a list of what to test.
 

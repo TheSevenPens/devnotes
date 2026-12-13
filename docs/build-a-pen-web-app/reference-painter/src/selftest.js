@@ -254,6 +254,32 @@ export async function runSelfTest(app) {
       `layers ${n} -> ${afterUndoAdd}; opacity undone to ${op}`);
   }
 
+  {
+    // A long session under a small budget: the oldest steps are dropped, memory stays
+    // under the budget, and every step that is kept still undoes exactly.
+    const d = new PaintDocument(512, 512);
+    d.undoLimitBytes = 300 * 1024;
+    const hash = () => { let h = 0; const p = d.layers[0].px; for (let k = 0; k < p.length; k += 7) h = (h * 31 + p[k]) | 0; return h; };
+    const states = [hash()];
+    let peak = 0;
+    for (let k = 0; k < 40; k++) {
+      const e = new BrushEngine(d, { ...BRUSHES.round, size: 14 });
+      const x = 20 + (k * 97) % 470, y = 20 + (k * 53) % 470;
+      e.begin({ x, y, pressure: 1 }, { color: [k / 40, 0.3, 0.6] }); e.add({ x: x + 25, y: y + 12, pressure: 1 }); e.end();
+      states.push(hash()); peak = Math.max(peak, d.undoBytes);
+    }
+    const kept = d.undoStack.length;
+    while (d.undo()) {}
+    const back = hash() === states[40 - kept];
+    while (d.redo()) {}
+    const fwd = hash() === states[40];
+    const d2 = new PaintDocument(256, 256); d2.addLayer('x', { record: false }); d2.deleteLayer();
+    const charged = d2.undoBytes >= 256 * 256 * 4;
+    check('L7', 'a long session under a small undo budget: oldest steps dropped, memory bounded, kept steps exact; a deleted layer counts',
+      d.evicted > 0 && peak <= d.undoLimitBytes + 64 * 1024 && back && fwd && charged,
+      `${kept} of 40 strokes kept, ${d.evicted} dropped, peak ${(peak / 1024).toFixed(0)} KB of ${(d.undoLimitBytes / 1024).toFixed(0)} KB; undo to the oldest kept state ${back ? 'exact' : 'WRONG'}, redo ${fwd ? 'exact' : 'WRONG'}; deleted layer charged: ${charged}`);
+  }
+
   // ---- Pressure and smoothing -------------------------------------------------------
   {
     const c = { low: 0.2, high: 0.8, bend: 0 };
@@ -346,6 +372,60 @@ export async function runSelfTest(app) {
     const ux = spread(d.mask, 120, 'x'), uy = spread(d.mask, 120, 'y');
     check('T2', 'the pencil dab stretches along the tilt, and is round when the pen is upright',
       along > 1.6 * across && near(ux, uy, 0.05 * ux), `leaning: ${along.toFixed(2)} vs ${across.toFixed(2)}; upright: ${ux.toFixed(2)} vs ${uy.toFixed(2)}`);
+  }
+
+  {
+    // Each brush has its own curve: set Round to 10%..80%, leave Pencil linear, and the
+    // same raw pressure gives each brush its own output. The physical eraser end uses
+    // the Eraser brush and leaves the chosen brush as it was.
+    app.selectBrush('round');
+    Object.assign(app.settings.curve, { low: 0.1, high: 0.8, bend: 0 });
+    app.selectBrush('pencil');
+    const pencilCurve = { ...app.settings.curve };
+    app.selectBrush('round');
+    layer.px.fill(0); doc.markAllDirty(); show({ zoom: 1, angle: 0, flipped: false });
+    app.pipeline.position.strength = 0; app.pipeline.pressure.strength = 0;
+    app.setBrush({ size: 32, taper: 0, minWidth: 1 });
+    const widthAt = (y, x0, x1) => { let n = 0; for (let x = x0; x < x1; x++) n += layer.px[(y * doc.width + x) * 4 + 3] / 255; return n; };
+    const vline = (x, p) => strokeDoc([[x, 100], [x, 160]], { pressure: p });
+    vline(200, 0.05); vline(300, 0.45); vline(400, 0.8);
+    const widths = [200, 300, 400].map(x => widthAt(130, x - 40, x + 40));
+    // Eraser end, with Round chosen: removes paint, and Round is still Round afterwards.
+    strokeDoc([[400, 120], [400, 140]], { pressure: 1, buttons: 32, button: 5 });
+    const erased = layer.px[(130 * doc.width + 400) * 4 + 3];
+    const stillRound = app.brushName === 'round' && app.settings.curve.low === 0.1;
+    // Pencil, with its own straight curve, must put ink down at 5% even though Round's
+    // dead zone would not.
+    app.selectBrush('pencil');
+    const pencilSame = JSON.stringify(app.settings.curve) === JSON.stringify(pencilCurve);
+    strokeDoc([[600, 100], [600, 160]], { pressure: 0.05 });
+    const pencilInk = widthAt(130, 590, 610) > 0;
+    app.selectBrush('round');
+    Object.assign(app.settings.curve, { low: 0, high: 1, bend: 0 });
+    check('T5', 'each brush keeps its own pressure curve; the eraser end erases and leaves the chosen brush as it was',
+      widths[0] === 0 && near(widths[1], 16, 1.5) && near(widths[2], 32, 1.5) && pencilSame && pencilInk && erased === 0 && stillRound,
+      `Round (10%..80%) at 5%, 45%, 80%: widths ${widths.map(v => v.toFixed(1)).join(', ')} px (want 0, 16, 32); Pencil curve unchanged: ${pencilSame}, Pencil paints at 5%: ${pencilInk}; erased alpha ${erased}`);
+  }
+  {
+    // The curve editor: a square plot, and dragging a node changes only the curve.
+    const box = document.getElementById('curveGraph');
+    if (box) {
+      const r = box.getBoundingClientRect();
+      const square = Math.abs(r.width - r.height) * devicePixelRatio <= 1;
+      const before = layer.px.reduce((n, v) => n + v, 0), undo = doc.undoStack.length;
+      const ev = (type, fx, fy) => box.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 21, pointerType: 'pen', isPrimary: true,
+        clientX: r.left + fx * r.width, clientY: r.top + fy * r.height, pressure: 0.5, buttons: type === 'pointerup' ? 0 : 1 }));
+      app.selectBrush('round');
+      ev('pointerdown', 0.98, 0.02); ev('pointermove', 0.7, 0.02); ev('pointerup', 0.7, 0.02);
+      const high = app.settings.curve.high;
+      ev('pointerdown', 0.02, 0.98); ev('pointermove', 0.2, 0.98); ev('pointermove', 0.97, 0.98); ev('pointerup', 0.97, 0.98);
+      const c = { ...app.settings.curve }, pushed = c.low;         // dragged past the other node
+      const after = layer.px.reduce((n, v) => n + v, 0);
+      Object.assign(app.settings.curve, { low: 0, high: 1, bend: 0 });
+      check('T6', 'the curve editor is square, its nodes drag along the bottom and top, stay in order, and never paint',
+        square && near(high, 0.7, 0.02) && near(pushed, high - 0.01, 1e-9) && c.high === high && after === before && doc.undoStack.length === undo,
+        `plot ${r.width.toFixed(1)} x ${r.height.toFixed(1)} CSS px; high dragged to ${high.toFixed(2)}; low dragged far past it stopped at ${pushed.toFixed(2)}; ink unchanged: ${after === before}`);
+    }
   }
 
   // ---- Export -------------------------------------------------------------------------
