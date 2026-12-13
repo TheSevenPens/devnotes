@@ -1,5 +1,5 @@
 ---
-description: Layer 6. Pointer events from a real pen, connected last: coalesced events, pointer capture, gestures to switch off, and recording live strokes.
+description: Layer 6. Pointer events from a real pen, connected last. Coalesced events, pointer capture, gestures to switch off, and recording live strokes.
 ---
 
 # Layer 6: Live pen input
