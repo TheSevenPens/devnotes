@@ -1,4 +1,4 @@
-# Native / C++
+# Build a Scribble app: Native / C++
 
 > **Status: complete first draft.** Tracked in [#8](https://github.com/TheSevenPens/devnotes/issues/8).
 
@@ -8,23 +8,23 @@ By the end you have a Win32 application that opens a window, takes pen input thr
 
 You will build, in this order:
 
-* A build environment, verified before any code
-* Per-Monitor V2 awareness, before the first window exists
-* Diagnostics that print what the application thinks its surface measures
-* A window and a drawing surface
-* A pen session
-* The conversion from desktop coordinates to canvas coordinates
-* The stroke itself
+- A build environment, verified before any code
+- Per-Monitor V2 awareness, before the first window exists
+- Diagnostics that print what the application thinks its surface measures
+- A window and a drawing surface
+- A pen session
+- The conversion from desktop coordinates to canvas coordinates
+- The stroke itself
 
 Here are some notes:
 
-* This path puts nothing between your code and the pen API, so you write every coordinate transformation yourself
-* That matters most for one thing: Win32 hands you a `POINT` holding two integers, and the central mistake in pen input comes from letting a type like that stand in for a pen position. Win32 shows you that struct directly, where other frameworks hide it behind a method
-* The [WinForms path](canonical-winforms.md) reaches a working application in less time, and hides that struct behind a method. Take it if you would rather not set up a C++ toolchain
-* The reference implementation lives in `Scribble.Win32` in WinPenKit
-* Section 6 holds the main lesson of this guide. The sections before it build the application that section needs
+- This path puts nothing between your code and the pen API, so you write every coordinate transformation yourself
+- That matters most for one thing: Win32 hands you a `POINT` holding two integers, and the central mistake in pen input comes from letting a type like that stand in for a pen position. Win32 shows you that struct directly, where other frameworks hide it behind a method
+- The [WinForms path](canonical-winforms.md) reaches a working application in less time, and hides that struct behind a method. Take it if you would rather not set up a C++ toolchain
+- The reference implementation lives in `Scribble.Win32` in WinPenKit
+- Section 6 holds the main lesson of this guide. The sections before it build the application that section needs
 
-***
+---
 
 ## 1. Before any code: the build environment
 
@@ -32,9 +32,9 @@ A toolchain fault here produces errors from inside the Windows SDK headers, nami
 
 ### What to install
 
-* **Visual Studio**, with the _Desktop development with C++_ workload
-* **A Windows 10 SDK**, which that workload installs. The project asks for `10.0`, meaning the latest installed
-* **An MSVC toolset.** The samples build with **v145**; GitHub's runners carry **v143**, so CI passes `-p:PlatformToolset=v143` to override. Either works. Match whichever you have rather than chasing the version in the project file
+- **Visual Studio**, with the *Desktop development with C++* workload
+- **A Windows 10 SDK**, which that workload installs. The project asks for `10.0`, meaning the latest installed
+- **An MSVC toolset.** The samples build with **v145**; GitHub's runners carry **v143**, so CI passes `-p:PlatformToolset=v143` to override. Either works. Match whichever you have rather than chasing the version in the project file
 
 C++20, set through `<LanguageStandard>stdcpp20</LanguageStandard>`.
 
@@ -100,11 +100,11 @@ Mouse input hides the problem. Windows scales mouse coordinates by the same fact
 
 Windows does not scale Wintab coordinates. Wintab reads the tablet and reports true physical desktop pixels from the driver, so pen positions and your window rectangle describe different coordinate spaces. Neither number carries a unit, so both look equally real, and the stroke lands somewhere the pen never went.
 
-| awareness      | what Win32 reports                                | result with a pen                                   |
-| -------------- | ------------------------------------------------- | --------------------------------------------------- |
-| Unaware        | coordinates as if every display ran at 96 DPI     | positions disagree with Wintab everywhere           |
-| System         | the primary display's DPI, applied to all of them | correct on the primary display, wrong on the others |
-| Per-Monitor V2 | true physical pixels                              | agrees with Wintab on every display                 |
+| awareness | what Win32 reports | result with a pen |
+| --- | --- | --- |
+| Unaware | coordinates as if every display ran at 96 DPI | positions disagree with Wintab everywhere |
+| System | the primary display's DPI, applied to all of them | correct on the primary display, wrong on the others |
+| Per-Monitor V2 | true physical pixels | agrees with Wintab on every display |
 
 ### A worked example
 
@@ -145,7 +145,7 @@ Nothing draws yet, and the check that reports this value arrives in section 3. B
 
 Build the reporting apparatus before the thing it reports on.
 
-A stroke that looks wrong tells you something failed. A printed surface size tells you _which stage_ failed. Writing the checks first takes about an hour, and it replaces a much longer stretch of guessing later.
+A stroke that looks wrong tells you something failed. A printed surface size tells you *which stage* failed. Writing the checks first takes about an hour, and it replaces a much longer stretch of guessing later.
 
 A second reason decides the ordering. A build server, or an AI agent following a guide like this one, reads text and cannot look at a screen. Anything those two can check has to arrive as text.
 
@@ -153,11 +153,11 @@ A second reason decides the ordering. A build server, or an AI agent following a
 
 The checks divide into levels, and each level needs more of the application to exist than the one before it:
 
-| level      | covers                                          | available                         |
-| ---------- | ----------------------------------------------- | --------------------------------- |
-| **L0**     | DPI awareness, window placement, display scale  | now                               |
-| **L1**     | surface size, pixel alignment, 1:1 presentation | after section 4 builds a surface  |
-| **L2, L3** | the pen stream and the coordinate conversion    | after section 6 converts anything |
+| level | covers | available |
+| --- | --- | --- |
+| **L0** | DPI awareness, window placement, display scale | now |
+| **L1** | surface size, pixel alignment, 1:1 presentation | after section 4 builds a surface |
+| **L2, L3** | the pen stream and the coordinate conversion | after section 6 converts anything |
 
 So this section builds the machinery and runs L0 against it. The rest fills in as the application grows, which is why sections 4 and 6 each end by running the checks again.
 
@@ -197,8 +197,8 @@ return all_passed() ? 0 : 1;
 
 A caller can then branch on the result without reading the text. Two warnings about that, both of which cost time in this project:
 
-* **Return the value from `wWinMain`.** A `main` that ends in `return 0` regardless throws the result away, and every run reports success.
-* **A GUI binary does not block the caller.** PowerShell's call operator returns immediately and leaves `$LASTEXITCODE` empty, so a script that checks it passes no matter what the report said. Use `Start-Process -Wait -PassThru` and read `ExitCode`.
+- **Return the value from `wWinMain`.** A `main` that ends in `return 0` regardless throws the result away, and every run reports success.
+- **A GUI binary does not block the caller.** PowerShell's call operator returns immediately and leaves `$LASTEXITCODE` empty, so a script that checks it passes no matter what the report said. Use `Start-Process -Wait -PassThru` and read `ExitCode`.
 
 Both produce a check that cannot fail, which is worth less than no check: it reports success and someone believes it.
 
@@ -259,11 +259,11 @@ Those numbers arrive in physical pixels, because a Per-Monitor V2 Win32 applicat
 
 Section 3 listed three L1 checks: surface size, pixel alignment, and 1:1 presentation. All three pass here, and all three pass for structural reasons rather than because you did something right.
 
-| check            | why it passes in Win32                                                                             |
-| ---------------- | -------------------------------------------------------------------------------------------------- |
-| surface size     | `WM_SIZE` reports physical pixels, so there is no second unit to confuse it with                   |
-| pixel alignment  | a window offset is an integer; Win32 has no layout system that can place the canvas between pixels |
-| 1:1 presentation | `BitBlt` copies pixels without scaling                                                             |
+| check | why it passes in Win32 |
+| --- | --- |
+| surface size | `WM_SIZE` reports physical pixels, so there is no second unit to confuse it with |
+| pixel alignment | a window offset is an integer; Win32 has no layout system that can place the canvas between pixels |
+| 1:1 presentation | `BitBlt` copies pixels without scaling |
 
 Every one of those fails in a framework that lays out in logical units. `Scribble.Wpf`, `Scribble.Avalonia`, `Scribble.WinUI` and `Scribble.Rust` each shipped with at least one of them broken, and two of those went unnoticed after a person had inspected the strokes and approved them.
 
@@ -315,11 +315,11 @@ int n = pen_session_drain_points(g_session, points, 128);
 
 `pen_session_get_available_apis` reports what the machine offers. Three matter for a native application:
 
-| API                        | reports positions in                                       | use it                                                      |
-| -------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------- |
-| `PEN_API_WINTAB_DIGITIZER` | tablet-native units, converted to sub-pixel desktop pixels | by default, when a tablet is present                        |
-| `PEN_API_WINTAB_SYSTEM`    | whole screen pixels                                        | to compare against, and to see what quantization looks like |
-| `PEN_API_WM_POINTER`       | HIMETRIC, converted to sub-pixel desktop pixels            | when Windows Ink suits you better than Wintab               |
+| API | reports positions in | use it |
+| --- | --- | --- |
+| `PEN_API_WINTAB_DIGITIZER` | tablet-native units, converted to sub-pixel desktop pixels | by default, when a tablet is present |
+| `PEN_API_WINTAB_SYSTEM` | whole screen pixels | to compare against, and to see what quantization looks like |
+| `PEN_API_WM_POINTER` | HIMETRIC, converted to sub-pixel desktop pixels | when Windows Ink suits you better than Wintab |
 
 **Wintab system mode is quantized before your code runs.** The driver rounds to whole screen pixels and hands you the result, so no application-side fix exists. Offer it in your API selector anyway. Drawing the same stroke under both contexts takes ten seconds, and a stroke that comes out faceted under system mode and smooth under the digitizer context places the fault in the driver rather than in your code.
 
@@ -358,11 +358,11 @@ Pts 4213   Off 0   Seg 4212
 
 Three numbers, and each combination means something different:
 
-| reading                               | meaning                                                                     |
-| ------------------------------------- | --------------------------------------------------------------------------- |
-| `Pts 0`                               | nothing arrives. Look at the session, the API, and section 4's window style |
-| `Pts > 0`, `Off > 0`, `Seg 0`         | points arrive and convert to positions outside the canvas. Section 6        |
-| `Pts > 0`, `Seg > 0`, nothing visible | points arrive, convert, and draw. Look at the surface or the brush          |
+| reading | meaning |
+| --- | --- |
+| `Pts 0` | nothing arrives. Look at the session, the API, and section 4's window style |
+| `Pts > 0`, `Off > 0`, `Seg 0` | points arrive and convert to positions outside the canvas. Section 6 |
+| `Pts > 0`, `Seg > 0`, nothing visible | points arrive, convert, and draw. Look at the surface or the brush |
 
 Without those counters all three look the same from the outside: a blank canvas. Reading code to work out which of the three you have takes far longer than printing three integers.
 
@@ -439,10 +439,10 @@ Follow this in any framework:
 
 Measured on a 1440p display at 1.75x, drawing through a Wintab digitizer context. Mean angle between consecutive segments, on the path the application actually drew:
 
-|                                             | mean turn angle | points landing on a whole pixel |
-| ------------------------------------------- | --------------- | ------------------------------- |
-| as the session delivered it                 | 4.11 deg        | 0 of 3014                       |
-| after a conversion through an integer point | **17.51 deg**   | **3014 of 3014**                |
+| | mean turn angle | points landing on a whole pixel |
+| --- | --- | --- |
+| as the session delivered it | 4.11 deg | 0 of 3014 |
+| after a conversion through an integer point | **17.51 deg** | **3014 of 3014** |
 
 Every point snapped. On screen that reads as a stroke made of short straight segments meeting at visible angles, worst on slow curves. It looks like a brush engine problem, and no change to the brush engine removes it.
 
@@ -450,12 +450,12 @@ Every point snapped. On screen that reads as a stroke made of short straight seg
 
 Win32 puts the integers in front of you. You write the `POINT` yourself, so the limitation shows up in your own code before it can cost you anything. Every other framework wraps the same conversion in a method call, and each one makes the integers harder or easier to see:
 
-| framework | the API                         | how visible                                                                                      |
-| --------- | ------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Win32     | `ScreenToClient(POINT*)`        | the struct is in the signature                                                                   |
-| WinForms  | `Control.PointToClient(Point)`  | `System.Drawing.Point` has `int` members, and no `PointF` overload exists                        |
-| Avalonia  | `TopLevel.PointToScreen`        | returns `PixelPoint`, whose members are `int`                                                    |
-| WPF       | `Visual.PointFromScreen(Point)` | **invisible**: takes and returns two `double`s, and truncates internally through a Win32 `POINT` |
+| framework | the API | how visible |
+| --- | --- | --- |
+| Win32 | `ScreenToClient(POINT*)` | the struct is in the signature |
+| WinForms | `Control.PointToClient(Point)` | `System.Drawing.Point` has `int` members, and no `PointF` overload exists |
+| Avalonia | `TopLevel.PointToScreen` | returns `PixelPoint`, whose members are `int` |
+| WPF | `Visual.PointFromScreen(Point)` | **invisible**: takes and returns two `double`s, and truncates internally through a Win32 `POINT` |
 
 **That is why this guide set starts with C++.** WPF gives no sign of the problem at all: a `Point` goes in, a `Point` comes out, and both hold `double`s. Someone who first wrote that `POINT` struct by hand knows to check the parameter type even when the signature shows only `double`. [Framework Coordinate Conversion](../pen-input-on-windows/pipeline/5-desktop-to-canvas.md) covers all four in detail.
 
@@ -527,12 +527,12 @@ static void draw_stroke(CanvasPt from, CanvasPt to, float width) {
 
 Four settings matter:
 
-| setting                  | what it does                                                                |
-| ------------------------ | --------------------------------------------------------------------------- |
-| `PointF`                 | takes the endpoints as floats, so the position survives the call            |
-| `SmoothingModeAntiAlias` | shades partial pixels along each edge instead of snapping them              |
-| `PixelOffsetModeHalf`    | samples at pixel centres, which keeps a line centred where you asked for it |
-| round caps and joins     | hides the seam where consecutive segments meet                              |
+| setting | what it does |
+| --- | --- |
+| `PointF` | takes the endpoints as floats, so the position survives the call |
+| `SmoothingModeAntiAlias` | shades partial pixels along each edge instead of snapping them |
+| `PixelOffsetModeHalf` | samples at pixel centres, which keeps a line centred where you asked for it |
+| round caps and joins | hides the seam where consecutive segments meet |
 
 Round caps and joins matter more than they look. A stroke arrives as hundreds of separate short segments rather than one path, and butt caps leave a visible notch at every join where the width changes.
 
@@ -572,30 +572,30 @@ All ten should still pass. That run covers the environment, the surface and the 
 
 A passing `--replay` establishes this much:
 
-* The process reports Per-Monitor V2, and the window sits inside the work area
-* The surface holds one pixel per screen pixel, starts on a whole pixel, and reaches the screen unscaled
-* A recorded stroke pushed through your conversion comes out with the same shape it went in with
-* The canvas origin follows the window when the window moves, rather than going stale the moment someone drags it
+- The process reports Per-Monitor V2, and the window sits inside the work area
+- The surface holds one pixel per screen pixel, starts on a whole pixel, and reaches the screen unscaled
+- A recorded stroke pushed through your conversion comes out with the same shape it went in with
+- The canvas origin follows the window when the window moves, rather than going stale the moment someone drags it
 
 That is everything the machine can settle. Four things remain.
 
 ### What no check covers
 
-* **Wintab.** Synthetic pen injection never reaches the driver, so nothing in `--selftest` or `--replay` has exercised a single Wintab code path. The session, the packet queue, the activation handling from section 5: all untested until someone holds a pen.
-* **The drawing.** Section 7 said this: the checks measure where the stroke goes, not what it looks like. Antialiasing, caps, joins and the pressure curve pass unexamined.
-* **Whether the stroke feels right.** Latency, weight, and how a taper answers a change in pressure. No number on this page addresses any of it.
-* **A fault nobody has thought of.** The checks cover faults already found.
+- **Wintab.** Synthetic pen injection never reaches the driver, so nothing in `--selftest` or `--replay` has exercised a single Wintab code path. The session, the packet queue, the activation handling from section 5: all untested until someone holds a pen.
+- **The drawing.** Section 7 said this: the checks measure where the stroke goes, not what it looks like. Antialiasing, caps, joins and the pressure curve pass unexamined.
+- **Whether the stroke feels right.** Latency, weight, and how a taper answers a change in pressure. No number on this page addresses any of it.
+- **A fault nobody has thought of.** The checks cover faults already found.
 
 ### Ask for these four things
 
 Each one exercises something the checks could not reach:
 
-| ask                                                            | what it tests                                                                            |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Draw with each API in turn, on a slow gentle curve             | the Wintab paths, and whether the digitizer context looks smoother than the system one   |
-| Click to another application, come back, draw immediately      | the `WM_ACTIVATE` handling from section 5. The first stroke is the one that goes missing |
-| Drag the window to a display with a different scale, then draw | the DPI change from section 2, which only fires when the window moves                    |
-| Press hard, then lift slowly to nothing                        | the pressure curve and the taper from section 7                                          |
+| ask | what it tests |
+| --- | --- |
+| Draw with each API in turn, on a slow gentle curve | the Wintab paths, and whether the digitizer context looks smoother than the system one |
+| Click to another application, come back, draw immediately | the `WM_ACTIVATE` handling from section 5. The first stroke is the one that goes missing |
+| Drag the window to a display with a different scale, then draw | the DPI change from section 2, which only fires when the window moves |
+| Press hard, then lift slowly to nothing | the pressure curve and the taper from section 7 |
 
 A slow, gently curving stroke matters for the first one. Faceting worsens as the pen slows, because the samples land closer together and each one-pixel error turns a larger angle. A fast scribble hides it.
 
@@ -609,13 +609,13 @@ A slow, gently curving stroke matters for the first one. Faceting worsens as the
 
 ### Where to go next
 
-* [Build a Scribble app: WinForms](canonical-winforms.md) builds the same application with a managed library surface and the same coordinate model, which is one new variable rather than three.
-* [Build a Scribble app: WPF](hard-mode-wpf.md) changes the coordinate model to logical units, and with it the three surface faults this path could not produce.
+- [Build a Scribble app: WinForms](canonical-winforms.md) builds the same application with a managed library surface and the same coordinate model, which is one new variable rather than three.
+- [Build a Scribble app: WPF](hard-mode-wpf.md) changes the coordinate model to logical units, and with it the three surface faults this path could not produce.
 
-***
+---
 
 ## To write
 
-* [ ] Verify the component list from a clean machine. Written from what builds here and what CI installs, neither of which is a fresh install
-* [ ] Decide how much `pen_session.h` to reproduce inline vs link
-* [ ] Confirm every "Verify" step is reachable in order (no check that needs a later section)
+- [ ] Verify the component list from a clean machine. Written from what builds here and what CI installs, neither of which is a fresh install
+- [ ] Decide how much `pen_session.h` to reproduce inline vs link
+- [ ] Confirm every "Verify" step is reachable in order (no check that needs a later section)

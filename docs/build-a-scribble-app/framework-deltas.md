@@ -1,4 +1,4 @@
-# Framework deltas
+# Build a Scribble app: framework deltas
 
 > **Status: complete first draft.** Tracked in [#8](https://github.com/TheSevenPens/devnotes/issues/8).
 
@@ -8,22 +8,22 @@ This page also does one thing no other page in the set does. It puts all six Scr
 
 Each framework also answers Windows' gesture query in a different place. That is on [its own page](pen-feedback-and-the-pointer.md), which lists where each Scribble app answers it.
 
-***
+---
 
 ## The six side by side
 
 Each column names a working implementation in WinPenKit. Every row holds something a reader has to decide differently per framework.
 
-|                                        | Win32                                     | WinForms                                    | WPF                                          | Avalonia                                      | WinUI 3                              | Rust / egui                      |
-| -------------------------------------- | ----------------------------------------- | ------------------------------------------- | -------------------------------------------- | --------------------------------------------- | ------------------------------------ | -------------------------------- |
-| layout unit                            | device pixel                              | device pixel                                | DIP                                          | DIP                                           | effective pixel                      | point                            |
-| where the scale comes from             | `GetDpiForWindow`                         | not needed                                  | `VisualTreeHelper.GetDpi`                    | `TopLevel.RenderScaling`                      | `XamlRoot.RasterizationScale`        | `ctx.pixels_per_point()`         |
-| how the process claims Per-Monitor V2  | `SetProcessDpiAwarenessContext`           | SDK property                                | `app.manifest`                               | the framework                                 | `app.manifest`, unpackaged only      | the framework                    |
-| the framework's own desktop conversion | `ScreenToClient(POINT*)`                  | `Control.PointToClient(Point)`              | `Visual.PointFromScreen(Point)`              | `TopLevel.PointToScreen(Point)`               | none                                 | none                             |
-| what that method costs you             | a `POINT` of two `LONG`, in the signature | `Point` with `int` members, behind a method | two `double`s, truncating with no sign of it | returns `PixelPoint`, whose members are `int` | —                                    | —                                |
-| surface sized from                     | `WM_SIZE`                                 | `Panel.Width`                               | `ActualWidth` × scale                        | `Bounds` × `RenderScaling`                    | `ActualWidth` × `RasterizationScale` | `available_size()` × ppp         |
-| what keeps presentation 1:1            | `BitBlt`                                  | `DrawImageUnscaled`                         | bitmap DPI `96 * scale`                      | bitmap DPI `96 * scale`                       | `Image.Width = w / scale`            | present at the pixmap's own size |
-| explicit layout rounding               | not applicable                            | not applicable                              | `UseLayoutRounding`                          | none needed, the framework rounds             | none needed, the framework rounds    | by hand                          |
+| | Win32 | WinForms | WPF | Avalonia | WinUI 3 | Rust / egui |
+| --- | --- | --- | --- | --- | --- | --- |
+| layout unit | device pixel | device pixel | DIP | DIP | effective pixel | point |
+| where the scale comes from | `GetDpiForWindow` | not needed | `VisualTreeHelper.GetDpi` | `TopLevel.RenderScaling` | `XamlRoot.RasterizationScale` | `ctx.pixels_per_point()` |
+| how the process claims Per-Monitor V2 | `SetProcessDpiAwarenessContext` | SDK property | `app.manifest` | the framework | `app.manifest`, unpackaged only | the framework |
+| the framework's own desktop conversion | `ScreenToClient(POINT*)` | `Control.PointToClient(Point)` | `Visual.PointFromScreen(Point)` | `TopLevel.PointToScreen(Point)` | none | none |
+| what that method costs you | a `POINT` of two `LONG`, in the signature | `Point` with `int` members, behind a method | two `double`s, truncating with no sign of it | returns `PixelPoint`, whose members are `int` | — | — |
+| surface sized from | `WM_SIZE` | `Panel.Width` | `ActualWidth` × scale | `Bounds` × `RenderScaling` | `ActualWidth` × `RasterizationScale` | `available_size()` × ppp |
+| what keeps presentation 1:1 | `BitBlt` | `DrawImageUnscaled` | bitmap DPI `96 * scale` | bitmap DPI `96 * scale` | `Image.Width = w / scale` | present at the pixmap's own size |
+| explicit layout rounding | not applicable | not applicable | `UseLayoutRounding` | none needed, the framework rounds | none needed, the framework rounds | by hand |
 
 Two readings of that table matter more than the individual cells.
 
@@ -31,11 +31,11 @@ Two readings of that table matter more than the individual cells.
 
 **The last two columns offer no such method, and that helps rather than hurts.** WinUI and egui give you nothing to misuse. You compute the origin and subtract it because no alternative exists, which is the correct approach anyway.
 
-***
+---
 
 ## Avalonia
 
-_Reference: `Scribble.Avalonia`, pinned to Avalonia 11.3.22._ [_PenDynamicsLab_](https://github.com/TheSevenPens/PenDynamicsLab) _is a larger application on the same path._
+*Reference: `Scribble.Avalonia`, pinned to Avalonia 11.3.22. [PenDynamicsLab](https://github.com/TheSevenPens/PenDynamicsLab) is a larger application on the same path.*
 
 ### The trap sits in the return type
 
@@ -94,11 +94,11 @@ A window whose bottom edge sits under the taskbar discards every pen point aimed
 
 [WinPenKit#23](https://github.com/TheSevenPens/WinPenKit/issues/23) proposes swapping `Avalonia.Desktop` for `Avalonia.Win32` in this sample, which would drop the X11 and macOS backends the application never uses.
 
-***
+---
 
 ## WinUI 3
 
-_Reference: `Scribble.WinUI`._
+*Reference: `Scribble.WinUI`.*
 
 ### Per-Monitor V2 depends on how the application ships
 
@@ -147,11 +147,11 @@ The Windows App SDK's PRI generation task ships with Visual Studio rather than w
 
 `vswhere.exe`, under `%ProgramFiles(x86)%\Microsoft Visual Studio\Installer`, locates MSBuild on a machine whose Visual Studio version differs.
 
-***
+---
 
 ## Rust / egui
 
-_Reference: `Scribble.Rust`, an eframe application over the `pen_session_*` C API in `WinPenKit.Native.dll`._
+*Reference: `Scribble.Rust`, an eframe application over the `pen_session_*` C API in `WinPenKit.Native.dll`.*
 
 ### Points, not pixels
 
@@ -228,20 +228,20 @@ At 2.25x, 600 points is 1350 device pixels before chrome. A larger figure that l
 
 `cargo` may not sit on `PATH` in a non-interactive shell even when an interactive one finds it. `%USERPROFILE%\.cargo\bin` is the usual location.
 
-***
+---
 
 ## One acceptance run, all six
 
 Measured today on a 225% display, work area 3840x2052, each sample rebuilt first and run as `--replay` against the 480-point reference recording:
 
-| sample              | display scale | logical to physical ratio | bitmap    | result |
-| ------------------- | ------------- | ------------------------- | --------- | ------ |
-| `Scribble.Win32`    | 2.25x         | 1.00                      | 1372x496  | 10/10  |
-| `Scribble.WinForms` | 2.25x         | 1.00                      | 1172x431  | 10/10  |
-| `Scribble.Wpf`      | 2.25x         | 2.25                      | 2672x1230 | 10/10  |
-| `Scribble.Avalonia` | 2.25x         | 2.25                      | 2700x1348 | 10/10  |
-| `Scribble.WinUI`    | 2.25x         | 2.25                      | 2852x1196 | 10/10  |
-| `Scribble.Rust`     | 2.25x         | 2.25                      | 2439x1022 | 10/10  |
+| sample | display scale | logical to physical ratio | bitmap | result |
+| --- | --- | --- | --- | --- |
+| `Scribble.Win32` | 2.25x | 1.00 | 1372x496 | 10/10 |
+| `Scribble.WinForms` | 2.25x | 1.00 | 1172x431 | 10/10 |
+| `Scribble.Wpf` | 2.25x | 2.25 | 2672x1230 | 10/10 |
+| `Scribble.Avalonia` | 2.25x | 2.25 | 2700x1348 | 10/10 |
+| `Scribble.WinUI` | 2.25x | 2.25 | 2852x1196 | 10/10 |
+| `Scribble.Rust` | 2.25x | 2.25 | 2439x1022 | 10/10 |
 
 The third column separates the two groups exactly. Win32 and WinForms lay out in device pixels, so their surface check compares the bitmap against the canvas at a ratio of 1.00 even though the display runs at 2.25x. The other four lay out in logical units, so the same check multiplies by 2.25. A sample reporting 1.00 from one of those four would be the DIP-sized surface fault, stated as a number.
 
@@ -251,14 +251,14 @@ Every sample prints the same ten check identifiers in the same order, which is t
 
 The same limits apply to all six:
 
-* **Wintab needs a tablet.** Synthetic pen injection does not reach the driver, so no Wintab code path ran in any of these.
-* **The session is not covered.** A recording holds what a session produced, so replaying it tests everything downstream of the session and nothing inside it.
-* **Nothing here judges the drawing.** The checks measure where the stroke goes, not what it looks like.
+- **Wintab needs a tablet.** Synthetic pen injection does not reach the driver, so no Wintab code path ran in any of these.
+- **The session is not covered.** A recording holds what a session produced, so replaying it tests everything downstream of the session and nothing inside it.
+- **Nothing here judges the drawing.** The checks measure where the stroke goes, not what it looks like.
 
-***
+---
 
 ## To write
 
-* [ ] Cite the Avalonia change that fixed its internal quantization in 11.3, rather than asserting the version from memory
-* [x] Confirm whether Avalonia and WinUI round layout to device pixels by default, or whether the samples pass by luck of their ribbon heights — **both round by default; not luck.** Shifting each sample's ribbon by one logical unit at 2.25x left the canvas origin on a whole device pixel and therefore on a fractional logical one: Avalonia 678px = 301.33 DIP, WinUI 730px = 324.44 effective px. Measured 12 Sep 2026
-* [ ] Re-run the six-sample table at 100% scaling, where the logical-to-physical column should read 1.00 for all six, and check that every sample still passes
+- [ ] Cite the Avalonia change that fixed its internal quantization in 11.3, rather than asserting the version from memory
+- [x] Confirm whether Avalonia and WinUI round layout to device pixels by default, or whether the samples pass by luck of their ribbon heights — **both round by default; not luck.** Shifting each sample's ribbon by one logical unit at 2.25x left the canvas origin on a whole device pixel and therefore on a fractional logical one: Avalonia 678px = 301.33 DIP, WinUI 730px = 324.44 effective px. Measured 12 Sep 2026
+- [ ] Re-run the six-sample table at 100% scaling, where the logical-to-physical column should read 1.00 for all six, and check that every sample still passes

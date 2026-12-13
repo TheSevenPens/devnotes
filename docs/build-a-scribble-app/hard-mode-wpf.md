@@ -1,4 +1,4 @@
-# WPF
+# Build a Scribble app: WPF
 
 > **Status: complete first draft.** Tracked in [#8](https://github.com/TheSevenPens/devnotes/issues/8).
 
@@ -8,22 +8,22 @@ This guide builds the same Scribble application a third time, in WPF. Read one o
 
 One difference from those two paths produces everything hard about this one: **WPF lays out in device-independent pixels rather than device pixels.** Three separate faults follow from that single difference, and all three appeared while `Scribble.Wpf` was being written.
 
-| trap                                                                 | what breaks                        | which check catches it                         |
-| -------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------- |
-| A conversion method that truncates behind a floating-point signature | the pen position                   | `L3.conversion-snap`, `L3.conversion-lossless` |
-| A surface sized in logical units                                     | the resolution the canvas draws at | `L1.surface-physical`, `L1.presentation-1to1`  |
-| A surface placed between device pixels                               | every edge in the canvas at once   | `L1.surface-alignment`                         |
+| trap | what breaks | which check catches it |
+| --- | --- | --- |
+| A conversion method that truncates behind a floating-point signature | the pen position | `L3.conversion-snap`, `L3.conversion-lossless` |
+| A surface sized in logical units | the resolution the canvas draws at | `L1.surface-physical`, `L1.presentation-1to1` |
+| A surface placed between device pixels | every edge in the canvas at once | `L1.surface-alignment` |
 
 Each one got found and fixed. The sample ships correct today, and passes 9 of 9.
 
 Here are some notes:
 
-* Sections 3, 4 and 5 each name the trap, show the fix, then show the report a real run produces with the fault put back. Every number on this page comes from a run, and each one says which machine produced it
-* The library underneath is the same one the canonical path already proved, so a failure here comes from the coordinate model rather than from WinPenKit
-* The reference implementation lives in `Scribble.Wpf` and `WinPenKit.Wpf` in WinPenKit
-* Section 3 matters more than the rest of this guide set combined. WPF is the one framework whose method signature gives no sign of the truncation
+- Sections 3, 4 and 5 each name the trap, show the fix, then show the report a real run produces with the fault put back. Every number on this page comes from a run, and each one says which machine produced it
+- The library underneath is the same one the canonical path already proved, so a failure here comes from the coordinate model rather than from WinPenKit
+- The reference implementation lives in `Scribble.Wpf` and `WinPenKit.Wpf` in WinPenKit
+- Section 3 matters more than the rest of this guide set combined. WPF is the one framework whose method signature gives no sign of the truncation
 
-***
+---
 
 ## 1. What changes from the canonical path
 
@@ -33,9 +33,9 @@ WPF lays out in device-independent pixels, which the framework defines as 1/96 i
 
 Three consequences, one per section:
 
-* Converting a desktop position to a canvas position now involves a scale as well as a translation, and WPF's own method for doing so destroys the pen's precision (section 3)
-* A bitmap sized from `ActualWidth` measures DIPs, and WPF magnifies it to fill the pixels (section 4)
-* Layout in DIPs can place the canvas at a fractional device pixel, and WPF resamples the whole canvas to draw it there (section 5)
+- Converting a desktop position to a canvas position now involves a scale as well as a translation, and WPF's own method for doing so destroys the pen's precision (section 3)
+- A bitmap sized from `ActualWidth` measures DIPs, and WPF magnifies it to fill the pixels (section 4)
+- Layout in DIPs can place the canvas at a fractional device pixel, and WPF resamples the whole canvas to draw it there (section 5)
 
 Keep one number in your head for the rest of the guide. The measurements below come from a 225% display, so `1 / 2.25 = 0.444`: a canvas that gets this wrong draws at 44% of the resolution the screen can show.
 
@@ -147,11 +147,11 @@ return (clientOrigin.X + dipOffset.X * dpi.DpiScaleX,
 
 Three pieces, and in each one the type can represent the quantity exactly:
 
-| piece                     | what it produces                                | why the type loses no precision                           |
-| ------------------------- | ----------------------------------------------- | --------------------------------------------------------- |
-| `ClientToScreen`          | the window's client origin on the desktop       | Windows places windows at whole-pixel coordinates         |
-| `TransformToAncestor`     | the element's offset inside the window, in DIPs | a `GeneralTransform` keeps its fractional part            |
-| `VisualTreeHelper.GetDpi` | the scale relating the two                      | a `DpiScale` holds `double`s and no Win32 call touches it |
+| piece | what it produces | why the type loses no precision |
+| --- | --- | --- |
+| `ClientToScreen` | the window's client origin on the desktop | Windows places windows at whole-pixel coordinates |
+| `TransformToAncestor` | the element's offset inside the window, in DIPs | a `GeneralTransform` keeps its fractional part |
+| `VisualTreeHelper.GetDpi` | the scale relating the two | a `DpiScale` holds `double`s and no Win32 call touches it |
 
 The pen position never enters any of them. The application subtracts the origin and divides by the scale itself:
 
@@ -319,7 +319,7 @@ Both numbers whole. Resize the window, drag it to a display with a different sca
 
 ## 6. WPF's own stylus stack
 
-`WpfStylusSession` takes input through WPF's stylus events rather than through Wintab or WM\_POINTER. Two things about it matter.
+`WpfStylusSession` takes input through WPF's stylus events rather than through Wintab or WM_POINTER. Two things about it matter.
 
 ### The truncation appears again, running the other way
 
@@ -345,10 +345,10 @@ Section 3 met the truncation converting inward, from desktop pixels to canvas DI
 
 One slow shallow curve, drawn by hand on a Wacom tablet at 225% display scaling, recorded through each API minutes apart with both conversions correct:
 
-|                          | points | mean turn angle | on whole pixels |
-| ------------------------ | ------ | --------------- | --------------- |
-| WPF stylus stack         | 1170   | **4.75 deg**    | 0.0%            |
-| Wintab digitizer context | 1043   | **2.91 deg**    | 0.0%            |
+| | points | mean turn angle | on whole pixels |
+| --- | --- | --- | --- |
+| WPF stylus stack | 1170 | **4.75 deg** | 0.0% |
+| Wintab digitizer context | 1043 | **2.91 deg** | 0.0% |
 
 Neither stream is quantized, so the gap is resolution rather than truncation. Both recordings live in `testdata/` in WinPenKit, and `--replay` on either one prints the figure above as its `in` value.
 
@@ -387,23 +387,23 @@ Each of the three traps on this page makes at least one check in that report fai
 
 ### What no check covers
 
-* **Wintab.** Synthetic pen injection never reaches the driver, so no Wintab code path has run.
-* **The WPF stylus stack.** `WpfStylusSession` needs a real pen over a real digitizer as much as Wintab does.
-* **The drawing.** The checks measure where the stroke goes, not what it looks like.
-* **Whether the stroke feels right.** Latency, weight, and how a taper answers a change in pressure.
-* **A fault nobody has thought of.** The checks cover faults already found.
+- **Wintab.** Synthetic pen injection never reaches the driver, so no Wintab code path has run.
+- **The WPF stylus stack.** `WpfStylusSession` needs a real pen over a real digitizer as much as Wintab does.
+- **The drawing.** The checks measure where the stroke goes, not what it looks like.
+- **Whether the stroke feels right.** Latency, weight, and how a taper answers a change in pressure.
+- **A fault nobody has thought of.** The checks cover faults already found.
 
 ### Ask for these five things
 
 WPF earns one ask more than the other two paths, because two of its three traps only appear when the display scale changes:
 
-| ask                                                            | what it tests                                                                    |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Draw with each API in turn, on a slow gentle curve             | the Wintab paths and the WPF stylus stack, and how they compare                  |
-| Click to another application, come back, draw immediately      | the Wintab overlap-order handling. The first stroke is the one that goes missing |
-| Drag the window to a display with a different scale, then draw | the whole of sections 3, 4 and 5 at a second scale factor                        |
-| Resize the window slowly while watching the canvas edge        | layout rounding, which can hold at one size and miss at another                  |
-| Press hard, then lift slowly to nothing                        | the pressure curve and the taper                                                 |
+| ask | what it tests |
+| --- | --- |
+| Draw with each API in turn, on a slow gentle curve | the Wintab paths and the WPF stylus stack, and how they compare |
+| Click to another application, come back, draw immediately | the Wintab overlap-order handling. The first stroke is the one that goes missing |
+| Drag the window to a display with a different scale, then draw | the whole of sections 3, 4 and 5 at a second scale factor |
+| Resize the window slowly while watching the canvas edge | layout rounding, which can hold at one size and miss at another |
+| Press hard, then lift slowly to nothing | the pressure curve and the taper |
 
 The third one matters most here. Every scale-dependent fault on this page passes at 100% scaling, so a machine at 100% tests almost nothing this guide is about.
 
@@ -421,9 +421,9 @@ The third one matters most here. Every scale-dependent fault on this page passes
 
 [Framework Coordinate Conversion](../pen-input-on-windows/pipeline/5-desktop-to-canvas.md) covers the same conversion in Win32, WinForms, Avalonia and WPF side by side, with the signature of each.
 
-***
+---
 
 ## To write
 
-* [ ] Confirm whether `UseLayoutRounding` on the canvas element alone suffices, rather than on the window
-* [ ] Decide whether section 4's `ResetMatrix` detail belongs here or in a SkiaSharp note
+- [ ] Confirm whether `UseLayoutRounding` on the canvas element alone suffices, rather than on the window
+- [ ] Decide whether section 4's `ResetMatrix` detail belongs here or in a SkiaSharp note
