@@ -21,6 +21,7 @@ Agents also know a lot already. That is useful, and it is also a trap: an agent 
 3. **Open that folder in the agent's tool**, so that the agent works inside it.
 4. **Make sure the agent can read the guide.** A link to the guide's web pages is usually enough: [docs.sevenpens.com/devnotes/build-a-pen-web-app](https://docs.sevenpens.com/devnotes/build-a-pen-web-app). If it cannot open web pages, clone the [devnotes repository](https://github.com/TheSevenPens/devnotes) and point it at `docs/build-a-pen-web-app/`.
 5. **Have Chrome installed.** The guide targets Chrome. The agent will also want Node.js to run its checks; it can usually install what else it needs.
+6. **Give the agent access to GitHub**, if it is to push code or post its reports to an issue. Agent tools often cannot do either out of the box. The simplest way is GitHub's command-line tool, `gh`: install it (on Windows, `winget install --id GitHub.cli`), open a new terminal so the system finds it, and run `gh auth login` once. The login is for your user account, so any folder will do. Without this, Gemini in Antigravity wrote its first report to a file on disk and asked how to post it.
 
 ## Write a short brief
 
@@ -45,6 +46,18 @@ Whatever you put in the brief, say these things explicitly. Agents skip what is 
 * **Report after each stage**: what was built, what was checked and how, and anything the guide got wrong or left out.
 * **Stop before calling it done**, and ask you to test it with a real pen.
 
+## Do a dry run first
+
+Before the agent starts the real work, have it do one small thing of every kind it will need later. Every permission prompt and missing login then turns up in the first few minutes, while you are watching, instead of halfway through a stage. Ask it to:
+
+* **post a short test comment** on the issue that holds the brief (if it reports there);
+* **push a test commit** to the app's repository;
+* **install its tools** (for example `npm install`) and **start a local web server**;
+* **open Chrome** the way its tests will, and load a page;
+* **send one pen stroke** in the way it plans to test (see below).
+
+Approve each prompt as it comes, and fix whatever fails. Then tell it to start.
+
 ## What the agent will ask you for
 
 Agent tools ask before doing things that could affect your computer. Expect requests like these, and say yes to the ones that only touch the project:
@@ -52,6 +65,7 @@ Agent tools ask before doing things that could affect your computer. Expect requ
 * **Reading files outside the project folder.** For example, Antigravity asked to read the repository's `.git/config` file, which holds its settings such as where it was cloned from. Harmless.
 * **Running commands:** installing packages (`npm install`), starting a local web server, running tests, launching Chrome.
 * **Opening web pages**, to read the guide.
+* **Posting to GitHub**, such as a comment on the issue with the brief. With Antigravity this came up the first time it posted.
 
 Most tools let you approve one request at a time or allow a kind of request from then on. Approving each one is safest the first time. Once you trust what it is doing, allowing them saves a lot of waiting.
 
