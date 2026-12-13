@@ -73,6 +73,8 @@ When adding a check of your own, confirm it can fail: break the thing it checks 
 
 ## The reference implementation
 
+There are two reference apps: the Layer 0 readout page and the drawing reference. [Reference apps](reference-apps.md) says what each proves and does not prove. To open them, serve this folder (Live Server, or `python -m http.server`) and open [index.html](index.html): it lists the apps and links to each.
+
 [reference/](reference/README.md) is a working app that follows this guide. It has no build step and no dependencies: plain ES modules and one HTML page.
 
 | File | Layer |

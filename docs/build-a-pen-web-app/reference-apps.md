@@ -1,0 +1,33 @@
+---
+description: The reference apps for this guide, what each one proves when it works, what it does not prove, and how to open them.
+---
+
+# Reference apps
+
+The guide has more than one reference app on purpose. Each app proves one thing, so when something fails you know which part failed. Start with the first, and move on only when it works with your pen.
+
+## Opening them
+
+Open [index.html](index.html) in this folder once, and click an app. With VS Code and Live Server: open the devnotes folder, find `docs/build-a-pen-web-app/index.html`, right-click it, and choose **Open with Live Server**. Without VS Code: run `python -m http.server` in `docs/build-a-pen-web-app` and visit `http://localhost:8000/`.
+
+The readout page also works opened straight from disk. The drawing reference does not, because browsers block JavaScript modules on `file://` pages: it loads, but nothing runs, so the pen draws nothing.
+
+## The apps
+
+| App | Layer | Proves, when it works | Does not prove | Checks |
+| --- | --- | --- | --- | --- |
+| [Is pen data arriving?](reference-readout/index.html) | 0 | The browser receives pen input from this pen on this machine. The pen is reported as `pen`, pressure varies, hover and contact are reported, and which extras arrive: tilt, twist, barrel buttons, eraser. How many samples arrive per second and per move | Anything about drawing; it has no canvas | Z1–Z5, and the [table on its page](0-is-pen-data-arriving.md#run-it-with-the-pen) with the real pen |
+| [Drawing reference](reference/index.html) | 1–6 | Pen input becomes correct strokes: a canvas at one device pixel per pixel at any scale, exact coordinate mapping, strokes that follow pressure, are evenly spaced, end where the tip lifted and do not darken where they overlap. Contact is decided per sample: barrel-button hover does not draw, barrel-held contact does, touch is ignored, the eraser is detected (drawn red). Recordings replay, and live strokes can be saved and replayed | A full painting program: there is no real eraser, undo, zoom or file handling. Browsers other than Chromium | 38 automated checks ([Verifying](7-verifying.md)), and the [real-pen acceptance test](6-live-input.md#real-pen-acceptance-test-required) |
+
+Each app's self-test (`?selftest`) uses script-made events. It proves the app's code does what it should with the input it was given. It cannot prove the app works with a real pen: that is what the real-pen steps are for. The first real-pen test of the drawing reference failed while every automated check passed.
+
+## Status with a real pen
+
+Wacom pen, Chrome on Windows, December 2026:
+
+* **Drawing reference:** drawing works, both barrel-button steps pass with both barrel buttons, and the eraser draws red and follows pressure. The other steps of the real-pen test have not been run.
+* **Readout page:** not yet run with a real pen.
+
+## More apps
+
+Some topics would make the drawing reference too big for its job: a real layered eraser, undo, zoom and pan, brush textures. Those belong in further apps, each proving one more thing, rather than in the drawing reference. When one is added, it goes in this table and in [index.html](index.html), with what it proves, what it does not, and its checks.
