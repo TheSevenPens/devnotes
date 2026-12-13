@@ -53,6 +53,14 @@ The brush settings panel and its preview from 2B show all of these, laid out as 
 
 Watercolour and wet-edge simulation, paint thickness (impasto), dual brushes, colour dynamics (hue jitter), brush presets saved between visits, importing tip images, perspective rulers.
 
+## Known limitations
+
+As well as stage 3's [known limitations](stage-3-painter-depth.md#known-limitations):
+
+* Smudge can sample every layer, but puts paint only on the current one: brushes that move paint on several layers at once are for a later stage.
+* Brush settings are not saved between visits, and you cannot import your own tip images.
+* No selections yet (3C): a smudge brush can drag paint anywhere on the layer.
+
 ## How it is checked
 
 1. **The guide's checks** for Part 3 pages 8 to 10, at six display scales, script-made and trusted input; fault proofs; **every earlier part's checks again**.

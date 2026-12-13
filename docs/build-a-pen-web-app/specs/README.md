@@ -64,6 +64,7 @@ README.md              what this is, how to run it, how to run the checks
 
 * its number and name, and a link to the app;
 * its status: automated checks passed or not; real-pen test passed, failed or pending;
+* its known limitations, from its spec ([below](#known-limitations));
 * links to its self-test and its checks report;
 * the tag it ended at;
 * **where it came from:** the brief it was built from (a link to the issue), its spec, every guide page used (linked), and the **devnotes commit** the agent worked from, with the guide links pointing at that commit. The guide keeps changing; this way the exact text that produced each build can always be found.
@@ -92,6 +93,12 @@ Two rules make this work:
 * **A stage folder holds only that stage's UI and the wiring** between shared modules.
 
 A change made for a later stage that breaks an earlier one then shows up when the earlier stage's checks run again, which they must at the end of every stage.
+
+### Known limitations
+
+Every stage builds only part of a painting app, and an artist trying it brings expectations from the apps they use. So **every spec has a section called *Known limitations***: what someone used to Krita, Clip Studio Paint, Photoshop or Procreate will find missing or different at the end of that stage, and which later stage (if any) is planned to deal with it.
+
+The app shows them too: the launcher's entry for each stage lists them, and each stage's page has a short note or *About* panel saying the same. A tester should never have to discover a limitation by losing work.
 
 ### Every page
 

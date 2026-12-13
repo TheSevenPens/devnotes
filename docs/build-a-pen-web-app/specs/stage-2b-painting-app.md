@@ -165,6 +165,10 @@ The guide gives the rules for these, but no worked design: you design them, with
 
 Locks, alpha lock, reordering with stable layer identity, thumbnails, transparent export, recent colours and hiding the UI are covered by the *Painting app UI* pages, but only by small tested models, not a full painting app. Build them anyway. In the 2B comment, say what you had to work out yourself and what you chose. That is how the guide's gaps are found.
 
+## Known limitations
+
+Stage 2's [known limitations](stage-2-painter.md#known-limitations) all apply: no saving; no blend modes, groups or masks (3A); brushes that only add or remove paint (3B); no selections, transforms or fill (3C); no touch. Show them in the app's notes and on the launcher.
+
 ## How it is checked
 
 1. **The guide's checks** for what 2B adds: T1 to T6, K1 to K9, and the layer-management behaviour (locks, alpha lock, reorder, duplicate, transparent export) as tests of your own, at display scales 1, 1.25, 1.5, 2, 2.25 and 3, with script-made events and trusted DevTools Protocol input. For each important check, show it fails when the thing it guards is broken. **Rerun 2A's checks and stage 1's** too.

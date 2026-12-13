@@ -59,6 +59,14 @@ Everything else from 2B keeps working, on every kind of layer: locks, alpha lock
 
 Layer effects, more adjustment kinds, blending in linear light, 16-bit layers, vector masks, "blend if" ranges, knockout groups.
 
+## Known limitations
+
+As well as stage 3's [known limitations](stage-3-painter-depth.md#known-limitations):
+
+* Blending is in sRGB at 8 bits per channel, with no linear-light option: dark gradients through several blend modes can show steps.
+* Three adjustment kinds only.
+* Brushes still only add or remove paint (3B), and there are no selections (3C).
+
 ## How it is checked
 
 1. **The guide's checks** for Part 3 pages 5 to 7, at six display scales, with script-made and trusted input; fault proofs for each important check; **2B's, 2A's and stage 1's checks again**.

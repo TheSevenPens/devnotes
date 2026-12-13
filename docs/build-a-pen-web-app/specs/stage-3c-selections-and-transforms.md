@@ -23,7 +23,7 @@ Artists constantly fix proportions after the fact: select a head that came out t
 | Rectangle, ellipse | Drag to select. A modifier keeps it square or round, another draws from the centre |
 | Lasso | Draw the outline with the pen; lifting closes it. A self-crossing outline is filled as the guide page says |
 | Polygon | Tap corners; tap the first point (or double-tap) to close |
-| Magic wand | Tap to select the connected area of similar colour, with a tolerance, from the current layer or all layers |
+| Magic wand | Tap to select pixels of similar colour. Settings: tolerance; **contiguous** (only the area connected to where you tapped) or not (every matching pixel on the layer); sample the current layer or all layers |
 | Mode | New, add, subtract, intersect: as buttons on the tool bar, **and** as keyboard modifiers. A pen has no Shift key: the buttons must work alone |
 | Options | Anti-aliased edges on or off; feather (a soft edge of N pixels) |
 | Select menu | All, none, invert, grow and shrink by N pixels |
@@ -45,7 +45,7 @@ The selection is shown as "marching ants" on the overlay. Drawing them never tou
 | Resampling | Nearest, bilinear, bicubic. Nearest by default for exact whole-pixel moves and 90° turns, bilinear otherwise; the choice is shown |
 | Apply, cancel | Enter or a tap on Apply; Escape or Cancel. While transforming, the preview is drawn from the original pixels each time: quality is lost once, when applied. One undo step |
 
-Moved pixels are clipped at the document's edges when applied. Say so.
+**While transforming, the selection floats.** It can be dragged off the document's edge and back, scaled and rotated, as often as you like, and nothing is lost until you apply. **Applying clips it at the document's edges**: anything outside is gone. If any pixels would be cut off, say so in the transform's bar before Apply (for example "12% of the selection is outside the canvas and will be cut off"). This is a known limitation, below.
 
 ### Fill bucket
 
@@ -67,12 +67,20 @@ Moved pixels are clipped at the document's edges when applied. Say so.
 
 Selection by colour range, quick-mask mode, saving selections, perspective and mesh transforms, liquify, transforming several layers at once, content-aware anything.
 
+## Known limitations
+
+As well as stage 3's [known limitations](stage-3-painter-depth.md#known-limitations):
+
+* **Pixels moved off the canvas are lost when a transform is applied.** Krita, Photoshop and Clip Studio Paint keep them; artists expect that, and losing them is the complaint most often made about Procreate. Here the selection floats until applied, so nothing is lost while you are still adjusting it, and the app warns before cutting anything off. Keeping them for good needs layers without fixed edges, planned as its own later stage.
+* One layer is transformed at a time.
+
 ## How it is checked
 
 1. **The guide's checks** for Part 3 pages 11 to 13, at six display scales, script-made and trusted input; fault proofs; **every earlier part's checks again**, since every brush now respects selections.
 2. **Tests that combine features:**
    * **Shapes:** a rectangle, an ellipse and a self-crossing lasso each select exactly the pixels the geometry says, with anti-aliased edges partly selected; add, subtract and intersect give the expected unions.
    * **Inside only:** with a selection, a stroke of every brush (including Smudge), the eraser, clear and fill change no pixel outside it.
+   * **Floating, then clipping:** drag a selection half off the canvas and back before applying: every pixel is kept. Drag it half off and apply: the outside half is gone, the warning showed first, and undo restores it.
    * **Exact transforms:** moving by whole pixels and turning by 90° four times give back the original exactly; scaling to 50% and back with bilinear stays within a set tolerance; undo restores exactly.
    * **The fill workflow:** a closed shape fills exactly; a shape with a 3-pixel gap leaks without gap closing and does not with it set to 4; with expand 1, no light halo under anti-aliased lines.
    * **Through the view:** a lasso drawn with trusted pen input in a rotated, flipped view selects the area drawn round.

@@ -42,20 +42,29 @@ As always, no person takes part during the run: each part is tagged when its aut
 
 ## Left out of all three parts
 
-Text and vector layers, animation, filters other than the adjustment layers in 3A, perspective and mesh warps, liquify, layer effects (drop shadow, stroke), brush presets saved between visits, saving and opening layered files, touch. Saving files and touch are candidates for later stages.
+Text and vector layers, animation, filters other than the adjustment layers in 3A, perspective and mesh warps, liquify, layer effects (drop shadow, stroke), brush presets saved between visits, saving and opening layered files, layers without fixed edges, brushes that work on several layers at once, touch. All of these are candidates for later stages.
 
-## Decisions to make before a run
+## Known limitations
 
-These shape the specs and the guide pages. Each has a suggested answer.
+After stage 3 the app still falls short of a desktop painting app in these ways. Each part's spec lists its own; the launcher and each app's notes show them, so an artist trying it knows what is missing and that it is planned.
 
-| Question | Suggested answer |
+* **Pixels moved off the canvas are lost when the transform is applied** (above). Layers have fixed edges.
+* **Work cannot be saved and reopened.** Export makes a flat PNG; layers, masks and history are lost when the tab closes.
+* **Touch does nothing.** No two-finger pan, zoom or rotate.
+* **Brushes act on one layer at a time.**
+
+## Decisions
+
+Settled with Seven on 13 December 2026:
+
+| Question | Decision |
 | --- | --- |
-| Which blend modes? | The twelve separable modes of the W3C *Compositing and Blending* spec, plus Add, plus the four non-separable ones (Hue, Saturation, Colour, Luminosity). Large on purpose |
+| Which blend modes? | All of them: the twelve separable modes of the W3C *Compositing and Blending* spec, plus Add, plus the four non-separable ones (Hue, Saturation, Colour, Luminosity) |
 | Blend in sRGB or in linear light? | sRGB, as stored, which is what most painting apps do by default and what the W3C formulas assume. The guide page explains linear light and shows the difference; the app does not need a switch |
 | Stay at 8 bits per channel? | Yes. The guide page explains where 8 bits shows (dark gradients through several blend modes) |
-| What does smudge sample? | The current layer by default, with a "sample all layers" option, as in Krita and Clip Studio Paint |
-| Can moved pixels go outside the document? | No: layers stay document-sized, and a move clips at the edges when it is applied. Say so in the app |
-| Magic wand? | Yes, in 3C: it is the same flood fill as the bucket, so it costs little |
+| What does smudge sample? | The current layer by default, with a "sample all layers" option, as in Krita and Clip Studio Paint. Artists often ask for brushes that move paint on several layers at once; that is for a later stage |
+| Magic wand? | Yes, in 3C, with a tolerance, and a choice between the connected area only (contiguous) and every matching pixel on the layer |
+| Can moved pixels go outside the document? | **Not yet: a known limitation.** Artists expect pixels moved off the canvas to be kept, as Krita, Photoshop and Clip Studio Paint do; Procreate cuts them off when a transform is committed, and its users lose work without realising. Doing it properly needs layers with no fixed edges, stored as tiles anywhere in space: an engine change under everything 2A and 3A built, planned as its own later stage. In 3C, a selection being transformed **floats**: it can go off the edge and come back as often as you like with nothing lost. Applying the transform clips at the document's edges, and the app says so before it does |
 
 ## Guide pages needed
 

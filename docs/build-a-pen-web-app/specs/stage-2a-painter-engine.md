@@ -98,6 +98,14 @@ Zoom, angle, whether the view is flipped, the current layer, the document size, 
 
 Airbrush, Pencil, the eyedropper, painting or erasing with any brush, hardness, the brush settings panel and its curve editor and preview, the colour picker and recent colours, reordering, renaming, duplicating, clearing and locking layers, alpha lock, thumbnails, import, export, Tab to hide the panels, the zoom menu, the unsaved-changes warning.
 
+## Known limitations
+
+As well as stage 2's:
+
+* Plain browser controls, and only the Round brush and the Eraser: the real interface and the other brushes come in 2B.
+* No locks, reordering, renaming, import or export: 2B.
+* Layers are 8 bits per channel: very faint colour built up over many strokes can come out slightly off ([Layers, eraser and undo](../painter/2-layers-and-undo.md#how-big-is-a-document)).
+
 ## How it is checked
 
 1. **The guide's checks** for what 2A builds: V1 to V13, L1 to L7, Q1 to Q6, and T5 for Round and the Eraser (each brush's own curve; the eraser end leaves the chosen brush alone). At display scales 1, 1.25, 1.5, 2, 2.25 and 3, with script-made events and trusted DevTools Protocol input, plus a screenshot check that 100% is exact (V9). For each important check, show it fails when the thing it guards is broken. **Rerun stage 1's checks** too.
