@@ -74,7 +74,7 @@ When adding a check of your own, confirm it can fail: break the thing it checks 
 
 ## The reference implementation
 
-There are two reference apps: the Layer 0 readout page and the drawing reference. [Reference apps](reference-apps.md) says what each proves and does not prove. [What a real pen does](what-a-real-pen-does.md) records what a real pen actually sends, so you know what is normal before deciding something is broken. To open them, serve this folder (Live Server, or `python -m http.server`) and open [index.html](index.html): it lists the apps and links to each.
+There are two reference apps: the Layer 0 readout page and the drawing reference. [Reference apps](reference-apps.md) says what each proves and does not prove. [Testing with real input](testing-with-real-input.md) covers trusted pen input from the DevTools Protocol and OS-level injection on Windows and macOS. [What a real pen does](what-a-real-pen-does.md) records what a real pen actually sends, so you know what is normal before deciding something is broken. To open them, serve this folder (Live Server, or `python -m http.server`) and open [index.html](index.html): it lists the apps and links to each.
 
 [reference/](reference/README.md) is a working app that follows this guide. It has no build step and no dependencies: plain ES modules and one HTML page.
 

@@ -35,6 +35,14 @@ Last run, Chromium headless:
 
 Each run starts a fresh page at its scale. None of them changes the scale of a page that is already open.
 
+## Trusted pen input
+
+```
+node run-pen-cdp.mjs
+```
+
+Drives the reference with trusted pen events from the Chrome DevTools Protocol: pointer capture, barrel-held contact, a resting mouse, pressure. Six checks, T1–T6; see [Testing with real input](testing-with-real-input.md).
+
 ## Confirming the checks can fail
 
 ```

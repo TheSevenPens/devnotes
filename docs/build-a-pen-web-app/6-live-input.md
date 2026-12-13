@@ -170,6 +170,8 @@ canvas.dispatchEvent(new PointerEvent('pointermove', {
 
 Three things differ from a real pen: there are no coalesced events (hence the fallback above), pointer capture throws, and `timeStamp` is when the script made the event, not the recording's time. In Chromium the fractional `clientX` and `clientY` survived exactly (I1 measured zero error).
 
+Trusted pen input, with working pointer capture, can be sent through the Chrome DevTools Protocol; `reference/run-pen-cdp.mjs` does this (T1–T6). Operating-system injection goes one level deeper, on Windows and on macOS. See [Testing with real input](testing-with-real-input.md).
+
 ## Checks
 
 | Id | Check | Catches |

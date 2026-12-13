@@ -43,6 +43,7 @@
   * [Layer 5: Brush engine](build-a-pen-web-app/5-brush-engine.md)
   * [Layer 6: Live pen input](build-a-pen-web-app/6-live-input.md)
   * [Verifying](build-a-pen-web-app/7-verifying.md)
+  * [Testing with real input](build-a-pen-web-app/testing-with-real-input.md)
   * [Evaluation checklist](build-a-pen-web-app/checklist.md)
   * [Reference apps](build-a-pen-web-app/reference-apps.md)
   * [What a real pen does](build-a-pen-web-app/what-a-real-pen-does.md)

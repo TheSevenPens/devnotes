@@ -1,0 +1,106 @@
+---
+description: Four ways to feed pen input to a web app under test, from script-made events to a real pen, and what each one can and cannot show.
+---
+
+# Testing with real input
+
+Most of the reference's checks dispatch script-made `PointerEvent`s. Those are untrusted, and an untrusted event differs from a real pen in ways that matter:
+
+* **Pointer capture throws.** `setPointerCapture` needs a real active pointer, so a stroke that leaves the canvas cannot be tested.
+* **No coalesced events.** `getCoalescedEvents()` returns an empty list.
+* **Nothing below the page is involved.** The browser's input pipeline, the operating system and the driver are all skipped.
+
+There are three ways to get closer to a real pen without a person. Each one goes one level deeper.
+
+| Method | Trusted events, pointer capture | Through the browser's input pipeline | Through the operating system | Through a tablet driver | Eraser | Runs headless |
+| --- | --- | --- | --- | --- | --- | --- |
+| Script-made `PointerEvent` | No | No | No | No | Yes (any `buttons`) | Yes |
+| **Chrome DevTools Protocol** | Yes | Yes | No | No | No | Yes, any OS |
+| **OS-level injection** (Windows, macOS) | Yes | Yes | Yes | No | Yes | No: needs a desktop session |
+| Real pen | Yes | Yes | Yes | Yes | Yes | No: needs a person |
+
+Use all of them for what each is good at. The real-pen test ([Layer 6](6-live-input.md#real-pen-acceptance-test-required)) is still required: only it shows what a particular pen and driver send ([What a real pen does](what-a-real-pen-does.md)).
+
+## Chrome DevTools Protocol
+
+[`Input.dispatchMouseEvent`](https://chromedevtools.github.io/devtools-protocol/tot/Input/#method-dispatchMouseEvent) with `pointerType: "pen"` sends input into the browser as if it came from a pen. The page receives trusted pen events, and pointer capture works.
+
+```js
+// Playwright: a CDP session for the page.
+const cdp = await page.context().newCDPSession(page);
+const pen = (type, x, y, o = {}) =>
+  cdp.send('Input.dispatchMouseEvent', { type, x, y, pointerType: 'pen', ...o });
+
+await pen('mouseMoved', 100, 100);                                   // hover
+await pen('mousePressed', 100, 100, { button: 'left', buttons: 1, clickCount: 1, force: 0.5, tiltX: 20, tiltY: -10, twist: 90 });
+await pen('mouseMoved', 200, 100, { button: 'left', buttons: 1, force: 0.8 });
+await pen('mouseReleased', 200, 100, { button: 'left', buttons: 0, clickCount: 1 });
+```
+
+Measured in headless Chromium 158:
+
+| Sent | The page sees |
+| --- | --- |
+| `pointerType: "pen"` | `pointerType` **pen**, `isTrusted` **true** |
+| `force` | `pressure` |
+| `tiltX`, `tiltY`, `twist` | the same values |
+| `button: "left"`, `buttons: 1` | the tip: `buttons` 1 |
+| `button: "right"`, `buttons: 2` | the barrel: `buttons` 2, `button` 2. With `force` above 0 this imitates the Wacom case of contact with no tip bit |
+| `setPointerCapture` in `pointerdown` | works; `gotpointercapture` and `lostpointercapture` fire, and moves outside the element arrive |
+
+Limits:
+
+* **No eraser.** `button` only names left, middle, right, back and forward, so `buttons` 32 cannot be sent. (`"back"` gives `buttons` 8.)
+* **Only what you send.** No operating system or driver is involved, so none of their behaviour appears: no hidden cursor, no Windows barrel ring, no missing tip bit unless you send it that way.
+* **`getCoalescedEvents` exists only in secure contexts.** Serve the page from `http://localhost` or `127.0.0.1`, not `about:blank` or a data URL, or the method is missing.
+
+### The reference's test
+
+[reference/run-pen-cdp.mjs](reference/run-pen-cdp.mjs) drives the drawing reference this way and checks the ink. It is the automated version of several real-pen steps.
+
+```
+cd reference
+node run-pen-cdp.mjs          # scales 1 and 2
+node run-pen-cdp.mjs 1,1.5,2
+```
+
+| Id | Check | Real-pen step |
+| --- | --- | --- |
+| T1 | Trusted pen events draw a stroke from its first sample | P2 |
+| T2 | Higher pressure draws a wider stroke | P7 |
+| T3 | Barrel held: no ink while hovering, ink once pressure arrives | P4, P5 |
+| T4 | Pointer capture: a stroke that leaves over the toolbar reaches the canvas edge and continues when it comes back | P9 |
+| T5 | With a mouse resting over the canvas, the pen draws | P1 |
+| T6 | Barrel held: lifting draws nothing, touching again starts a new stroke | P5 |
+
+Last run, headless Chromium 158: 6/6 at scales 1, 1.5 and 2. Each was also run with a fault put back, and failed:
+
+| Fault | Checks that failed |
+| --- | --- |
+| No pointer capture | T4 |
+| Pen contact from the tip bit only, without the pressure fallback | T3, T6 |
+| Ownership locked by a hovering pointer | T5, T6 |
+
+T4 has to look at the canvas edge. Without capture, the moves over the toolbar never arrive, and the app joins the exit point to the re-entry point with a straight line, so there is ink after the return either way. The first version of T4 checked only that, and passed with capture removed.
+
+## OS-level injection
+
+Injection hands pen input to the operating system, which passes it to the browser exactly as it would a tablet's. This tests the browser's handling of real operating-system pen input, which the DevTools Protocol skips. It needs a desktop session with the browser window on screen, so it does not run in an ordinary headless CI job.
+
+### Windows
+
+`CreateSyntheticPointerDevice` and `InjectSyntheticPointerInput` inject `WM_POINTER` pen input, with pressure, tilt, rotation, the barrel button and the eraser. Chrome on Windows reads pen input from `WM_POINTER`, so it should see injected input as a pen. See [Injecting WM\_POINTER input](../pen-input-on-windows/pointer-injection/wm-pointer.md), with samples in C and Zig.
+
+Not yet tried against Chrome. Known so far: Windows' barrel-button circle did not appear for an injected pen (in an Avalonia window), so injected and real input are not identical.
+
+### macOS
+
+There is an equivalent. A program posts Core Graphics mouse events marked as tablet events:
+
+* a **tablet proximity** event (`kCGEventTabletProximity`) when the pen comes into range, whose pointer type says **pen** or **eraser**;
+* mouse events whose subtype is **tablet point** (`kCGMouseEventSubtype` set to `kCGEventMouseSubtypeTabletPoint`), carrying pressure, tilt, rotation and buttons in the tablet fields (`kCGTabletEventPointPressure` and the others);
+* all posted with `CGEventPost` to `kCGHIDEventTap`.
+
+This is how [OpenTabletDriver](https://github.com/OpenTabletDriver/OpenTabletDriver) produces pen input on macOS ([MacOSVirtualMouse.cs](https://github.com/OpenTabletDriver/OpenTabletDriver/blob/0.6.x/OpenTabletDriver.Desktop/Interop/Input/MacOSVirtualMouse.cs)), and apps that support pressure-sensitive tablets accept it. Chrome on macOS builds pen events from tablet-point events, taking pressure, tilt, rotation and barrel pressure from them ([web_input_event_builders_mac.mm](https://chromium.googlesource.com/chromium/src.git/+/HEAD/components/input/web_input_event_builders_mac.mm)).
+
+The posting program needs the Accessibility permission. Not yet tried against Chrome, and whether Chrome on macOS reports the eraser (`buttons` 32) from the proximity event has not been checked.
