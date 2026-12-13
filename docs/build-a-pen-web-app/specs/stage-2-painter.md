@@ -148,7 +148,7 @@ Touch (ignored entirely; [devnotes #71](https://github.com/TheSevenPens/devnotes
 
 ## Where the guide does not help yet
 
-These are in the spec but not yet explained in the guide: importing an image as a layer, transparent export, layer locks and alpha lock, reordering with stable layer identity, thumbnails, brush hardness, the brush preview, recent colours, hiding the UI, the unsaved-changes warning. Build them anyway. In each stage comment, say what you had to work out yourself and what you chose. That is how the guide's gaps are found. Pages on layer management and pressure curves are being written ([devnotes #80](https://github.com/TheSevenPens/devnotes/issues/80), [#82](https://github.com/TheSevenPens/devnotes/issues/82)); if they exist when you start, use them.
+These are in the spec but not yet explained in the guide: importing an image as a layer, transparent export, layer locks and alpha lock, reordering with stable layer identity, thumbnails, brush hardness, the brush preview, recent colours, hiding the UI, the unsaved-changes warning. Build them anyway. In each stage comment, say what you had to work out yourself and what you chose. That is how the guide's gaps are found. For the curve editor, read [Pressure curves](../../processing-pen-data/pressure-curves/README.md), especially [Editing a curve](../../processing-pen-data/pressure-curves/editing-a-curve.md). A page on layer management is being written ([devnotes #82](https://github.com/TheSevenPens/devnotes/issues/82)); if it exists when you start, use it.
 
 ## How it is checked
 

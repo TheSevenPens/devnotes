@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pressure curves reference</title>
+<style>
+  body { margin: 0; font: 13px system-ui, sans-serif; color: #222; display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
+  #panel { padding: 10px; border-right: 1px solid #ccc; background: #f7f7f9; overflow-y: auto; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #666; margin: 12px 0 4px; }
+  label { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 4px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 3px; }
+  /* The plot is square: input and output on the same scale. */
+  #editorBox { width: 260px; aspect-ratio: 1; margin: 4px auto; }
+  #editor { width: 100%; height: 100%; display: block; background: #fff; border-radius: 4px; outline-offset: 2px; }
+  #readout, #table { font: 11px ui-monospace, Consolas, monospace; white-space: pre; color: #333; }
+  #main { display: grid; grid-template-rows: auto auto 1fr; gap: 8px; padding: 10px; min-width: 0; overflow: auto; }
+  .preview { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .preview figure { margin: 0; }
+  .preview canvas { width: 100%; aspect-ratio: 16 / 10; display: block; background: #fff; border: 1px solid #ccc; }
+  figcaption { font-size: 12px; color: #555; margin-top: 2px; }
+  #padBox { position: relative; min-height: 180px; }
+  #pad { position: absolute; inset: 0; width: 100%; height: 100%; background: #fff; border: 1px dashed #aaa; box-sizing: border-box; cursor: crosshair; }
+  #credit { font-size: 11px; color: #666; }
+  #results { position: fixed; right: 8px; bottom: 8px; max-height: 70%; overflow: auto; background: #fff; border: 1px solid #ccc; padding: 6px; font: 12px ui-monospace, monospace; white-space: pre; display: none; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h3>Curve type</h3>
+  <select id="type">
+    <option value="endpoints">Endpoints and bend</option>
+    <option value="range">Range (ends move both ways)</option>
+    <option value="sigmoid">S-curve (sigmoid)</option>
+    <option value="points">Points</option>
+    <option value="bezier">Bezier</option>
+  </select>
+
+  <h3>Curve</h3>
+  <div id="editorBox"><canvas id="editor" aria-label="Pressure curve editor"></canvas></div>
+  <div id="readout"></div>
+  <div id="typeControls"></div>
+  <div class="row" id="presets"></div>
+  <div class="row"><button id="reset">Reset</button></div>
+
+  <h3>Input → output</h3>
+  <div id="table"></div>
+  <p style="font-size:11px;color:#666">Drag the nodes. Points and Bezier: click the plot to add a point, drag it off the plot or double-click it to remove it. Arrow keys move the selected node (Shift: further). <a href="?selftest">Self-test</a></p>
+</div>
+<div id="main">
+  <div class="preview">
+    <figure><canvas id="before"></canvas><figcaption>Before: a straight curve (output = input)</figcaption></figure>
+    <figure><canvas id="after"></canvas><figcaption>After: this curve</figcaption></figure>
+  </div>
+  <div id="credit"></div>
+  <div id="padBox"><canvas id="pad"></canvas></div>
+</div>
+<div id="results"></div>
+<script type="module">
+  import { curveAt, PRESETS } from './src/curves.js';
+  import { CurveEditor } from './src/editor.js';
+  import { loadStroke, fitSamples, strokeDabs, drawDabs } from './src/stroke.js';
+  import { Display } from '../../../build-a-pen-web-app/reference/src/display.js';
+  import { PenInput } from '../../../build-a-pen-web-app/reference/src/input.js';
+
+  const $ = id => document.getElementById(id);
+  // A default for each type. "endpoints" is the curve the Part 2 painter uses.
+  const DEFAULTS = {
+    endpoints: { type: 'endpoints', low: 0, high: 1, bend: 0 },
+    range: { type: 'range', inLow: 0, inHigh: 1, outLow: 0, outHigh: 1, bend: 0, below: 'clamp', soften: 0 },
+    sigmoid: { type: 'sigmoid', inLow: 0, inHigh: 1, outLow: 0, outHigh: 1, steepness: 6 },
+    points: { type: 'points', points: [{ x: 0, y: 0 }, { x: 1, y: 1 }], smooth: false },
+    bezier: structuredClone(PRESETS.Linear),
+  };
+  const app = window.app = { curve: structuredClone(DEFAULTS.endpoints) };
+
+  const editor = app.editor = new CurveEditor($('editor'), app.curve, { onChange: c => { app.curve = c; refresh(); } });
+
+  // ---- per-type controls --------------------------------------------------------------
+  function control(label, html) { const l = document.createElement('label'); l.innerHTML = `${label} ${html}`; $('typeControls').append(l); return l.lastElementChild; }
+  function buildControls() {
+    $('typeControls').textContent = ''; $('presets').textContent = '';
+    const c = app.curve;
+    const set = (k, v) => { c[k] = v; editor.setCurve(c); app.curve = editor.curve; refresh(); };
+    if ('bend' in c) { const s = control('Bend', '<input type="range" min="-1" max="1" step="0.05">'); s.value = c.bend; s.oninput = () => set('bend', Number(s.value)); }
+    if (c.type === 'range') {
+      const b = control('Below the range', '<select><option value="clamp">bottom value</option><option value="cut">no ink</option></select>'); b.value = c.below; b.onchange = () => set('below', b.value);
+      const s = control('Soften corners', '<input type="range" min="0" max="0.5" step="0.05">'); s.value = c.soften; s.oninput = () => set('soften', Number(s.value));
+    }
+    if (c.type === 'sigmoid') { const s = control('Steepness', '<input type="range" min="0" max="14" step="0.5">'); s.value = c.steepness; s.oninput = () => set('steepness', Number(s.value)); }
+    if (c.type === 'points') { const s = control('Smooth (no overshoot)', '<input type="checkbox">'); s.checked = c.smooth; s.onchange = () => set('smooth', s.checked); }
+    if (c.type === 'points' || c.type === 'bezier') {
+      const m = control('Never decrease', '<input type="checkbox">'); m.checked = editor.monotonic;
+      m.onchange = () => { editor.monotonic = m.checked; editor.setCurve(app.curve); app.curve = editor.curve; refresh(); };
+    }
+    if (c.type === 'bezier') {
+      const m = control('Mirror handles', '<input type="checkbox">'); m.checked = editor.mirror; m.onchange = () => { editor.mirror = m.checked; };
+      for (const name of Object.keys(PRESETS)) {
+        const b = document.createElement('button'); b.textContent = name;
+        b.onclick = () => { editor.setCurve(PRESETS[name]); app.curve = editor.curve; refresh(); };
+        $('presets').append(b);
+      }
+    }
+  }
+  $('type').onchange = () => { editor.setCurve(DEFAULTS[$('type').value]); app.curve = editor.curve; buildControls(); refresh(); };
+  $('reset').onclick = () => { editor.setCurve(DEFAULTS[app.curve.type]); app.curve = editor.curve; buildControls(); refresh(); };
+
+  // ---- the recorded stroke, before and after ----------------------------------------------
+  const MAX_WIDTH = 18;
+  function sizeCanvas(cv) {
+    const r = cv.getBoundingClientRect(), k = devicePixelRatio;
+    cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k);
+    const ctx = cv.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0); return { ctx, w: r.width, h: r.height };
+  }
+  function drawPreview(id, curve) {
+    const { ctx, w, h } = sizeCanvas($(id));
+    ctx.clearRect(0, 0, w, h);
+    if (!app.stroke) return [];
+    const samples = fitSamples(app.stroke.samples, w, h, MAX_WIDTH);
+    const dabs = strokeDabs(samples, curve, { maxWidth: MAX_WIDTH });
+    drawDabs(ctx, dabs);
+    return dabs;
+  }
+
+  function refresh() {
+    const c = app.curve, e = editor.nodes().find(n => n.id === editor.selected);
+    $('readout').textContent = e ? `selected node: input ${(e.x * 100).toFixed(0)}%  output ${(e.y * 100).toFixed(0)}%` : 'no node selected';
+    $('table').textContent = [0, 0.05, 0.1, 0.25, 0.45, 0.5, 0.75, 0.8, 1].map(p => `${(p * 100).toFixed(0).padStart(4)}% → ${(curveAt(c, p) * 100).toFixed(1).padStart(5)}%`).join('\n');
+    app.beforeDabs = drawPreview('before', { type: 'linear' });
+    app.afterDabs = drawPreview('after', c);
+  }
+
+  // ---- a test pad for a real pen: the marker shows where the pen is on the curve ----------
+  const padDisplay = new Display($('pad'));
+  const padCtx = $('pad').getContext('2d');
+  let last = null;
+  app.padInk = 0;
+  new PenInput($('pad'), padDisplay, s => {
+    if (s.phase === 'x' || s.phase === 'c') { last = null; return; }
+    // A mouse has no pressure (it reports 0.5 while pressed): treat a press as full.
+    const input = s.pointerType === 'mouse' ? (s.phase === 'h' ? 0 : 1) : s.pressure, output = curveAt(app.curve, input);
+    editor.marker = { x: input, y: output }; editor.redraw();
+    const contact = s.phase === 'd' || s.phase === 'm' || (s.phase === 'u' && s.pressure > 0);
+    if (!contact) { last = null; return; }
+    const d = MAX_WIDTH * devicePixelRatio * output;
+    if (d > 0) {
+      padCtx.fillStyle = '#1d2433';
+      const from = last ?? s, n = Math.max(1, Math.ceil(Math.hypot(s.x - from.x, s.y - from.y) / Math.max(1, d * 0.15)));
+      for (let i = 1; i <= n; i++) { padCtx.beginPath(); padCtx.arc(from.x + (s.x - from.x) * i / n, from.y + (s.y - from.y) * i / n, d / 2, 0, 7); padCtx.fill(); }
+      app.padInk++;
+    }
+    last = s.phase === 'u' ? null : s;
+  });
+
+  buildControls();
+  app.stroke = await loadStroke('strokes/smooth-pressure-change.json');
+  $('credit').textContent = `Stroke: ${app.stroke.source}. ${app.stroke.device}. ${app.stroke.license}. ${app.stroke.transformations}`;
+  new ResizeObserver(refresh).observe($('before'));
+  refresh();
+  app.refresh = refresh;
+
+  if (new URLSearchParams(location.search).has('selftest')) {
+    const { runSelfTest } = await import('./src/selftest.js');
+    const results = await runSelfTest(app);
+    const failed = results.filter(r => !r.pass);
+    const box = $('results'); box.style.display = 'block';
+    box.textContent = `${results.length - failed.length}/${results.length} passed\n` + results.map(r => `${r.pass ? 'PASS' : 'FAIL'}  ${r.id.padEnd(4)} ${r.name}  ${r.detail}`).join('\n');
+    window.__selftest = results;
+    console.log('SELFTEST ' + JSON.stringify(results));
+  }
+</script>
+</body>
+</html>
