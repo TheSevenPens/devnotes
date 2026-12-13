@@ -1,0 +1,46 @@
+---
+description: Layer 2. Paint, stroke and overlay layers, composited into one image, and only where something changed.
+---
+
+# Layer 2: Layers and compositing
+
+**Code:** [reference/src/layers.js](reference/src/layers.js)
+
+## What to build
+
+Four surfaces of the same size, plus the composite:
+
+| Layer | Holds | Why it is separate |
+| --- | --- | --- |
+| Background | The paper colour | So paint layers can stay transparent |
+| Paint | Finished strokes | The artwork |
+| Stroke | The stroke being drawn | Lets a stroke have one opacity, however much its dabs overlap. Merged into paint when the pen lifts. |
+| Overlay | The brush outline preview, debug marks | Never part of the artwork. Can be cleared at any time without repainting anything. |
+
+The composite is rebuilt from these, bottom to top, source-over. It is rebuilt only inside a **dirty rectangle**: the union of everything that changed since the last frame. Rebuilding the whole image every frame is correct but becomes slow at high display scales.
+
+## The stroke layer and opacity
+
+Dabs within one stroke overlap heavily: with spacing at 15% of the diameter, each pixel on the stroke's centre line is under six or seven dabs. If each dab is drawn at 50% opacity onto the paint layer, the stroke's centre comes out nearly opaque, and its edges, where fewer dabs overlap, come out lighter.
+
+The reference draws dabs onto the stroke layer with a **max** blend at full opacity: each pixel keeps the highest coverage any dab gave it. When the stroke is composited, its opacity is applied once. A 50% stroke is 50% everywhere. This is what most painting programs call stroke opacity, as opposed to flow.
+
+If you want dab build-up (flow or airbrush), draw dabs with source-over at a low alpha instead. C3 then no longer applies.
+
+## The overlay
+
+The brush outline preview is drawn on the overlay: a circle at the pen position, sized to what the next dab would be. Clearing it means clearing its bounding box on the overlay and marking that box dirty. Paint is never touched, so the preview cannot leave marks.
+
+## Checks
+
+| Id | Check | Catches |
+| --- | --- | --- |
+| C1 | 50% black paint over white paper composites to exactly 50% grey, fully opaque | Wrong compositing formula; premultiplied and straight alpha mixed up |
+| C2 | The overlay changes the composite, and clearing it restores the composite exactly and leaves paint untouched | Previews leaking into the artwork |
+| C3 | A stroke at 50% opacity, with dabs overlapping many times, is 50% everywhere | Opacity building up inside a stroke |
+| C4 | Recomposing only the dirty rectangle gives the same pixels as recomposing everything | Dirty rectangles too small; stale pixels at their edges |
+
+## Things that go wrong
+
+* **Dirty rectangle too small.** A dab's coverage ramp extends half a pixel beyond its radius. Rectangles computed from the radius alone leave a faint ring of stale pixels. The reference pads every bound by one pixel and rounds outward.
+* **Clearing the overlay before marking the old rectangle dirty.** The old outline stays on screen. Mark both the old and the new rectangle.

@@ -1,0 +1,88 @@
+---
+description: Layer 6. Pointer events from a real pen, connected last: coalesced events, pointer capture, gestures to switch off, and recording live strokes.
+---
+
+# Layer 6: Live pen input
+
+**Code:** [reference/src/input.js](reference/src/input.js)
+
+By now the surface, layers, display, mapping and brush engine are all proven. This layer only has to turn pointer events into the same samples the recordings contain. If a live stroke looks wrong but the same stroke replayed from a file looks right, the problem is here.
+
+## Events to handle
+
+```js
+canvas.style.touchAction = 'none';
+canvas.addEventListener('pointerdown', onDown);
+canvas.addEventListener('pointermove', onMove);
+canvas.addEventListener('pointerup', onUp);
+canvas.addEventListener('pointercancel', onUp);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+```
+
+* **`touch-action: none`** stops the browser from treating pen and touch as panning, zooming or scrolling. Without it, the browser may hold back or cancel moves while it decides.
+* **Pointer capture** (`setPointerCapture` on `pointerdown`) keeps moves coming when the pen leaves the canvas mid-stroke. It throws for script-made events, which have no active pointer; catch the error, or a replay through the DOM loses its first sample. This happened in the reference's own test.
+* **`contextmenu`**: a pen barrel button, or press-and-hold on some systems, opens a context menu. On Windows, see also [Windows pen behaviors](../pen-input-on-windows/windows-pen-behaviors/README.md) for the shell's own feedback and gestures.
+* **`isPrimary`**: ignore non-primary pointers, so a palm or a second finger does not start a second stroke.
+
+## Coalesced events
+
+The browser fires at most about one `pointermove` per display frame, and a pen reports faster than that. The other reports are kept as coalesced events:
+
+```js
+function onMove(e) {
+  let list = e.getCoalescedEvents?.() ?? [];
+  if (list.length === 0) list = [e];        // no support, or a script-made event
+  for (const ev of list) queue.push(sampleFrom(ev));
+}
+```
+
+Reading only the `pointermove` event itself drops most of the pen's samples. Fast strokes then turn into long straight segments.
+
+`getPredictedEvents()` returns where the browser expects the pen to go. Use those only for the overlay (for example, drawing the outline ahead), never for paint.
+
+Chromium also has `pointerrawupdate`, fired for every report without waiting for a frame. It needs a secure context. The reference does not use it.
+
+## Values
+
+| Property | Notes |
+| --- | --- |
+| `clientX`, `clientY` | Fractional CSS pixels. Map with layer 3; never round. |
+| `pressure` | 0 to 1. A mouse reports 0.5 while a button is down and 0 otherwise. A hovering pen reports 0. |
+| `tiltX`, `tiltY` | −90 to 90 degrees. Newer browsers also offer `altitudeAngle` and `azimuthAngle`. |
+| `twist` | 0 to 359 degrees, for pens that report rotation |
+| `buttons` | Bit 1 is the tip or left button, bit 2 the barrel button, bit 32 the eraser |
+| `pointerType` | `pen`, `mouse` or `touch` |
+| `timeStamp` | Milliseconds, high resolution in most browsers. Coalesced events carry their own. |
+
+## Drawing once per frame
+
+Event handlers only queue samples. A `requestAnimationFrame` loop drains the queue into the brush engine, updates the overlay, composites the dirty rectangle and presents it. Drawing inside handlers does the same work several times per frame and delays the next events.
+
+## Recording live strokes
+
+Every live stroke is kept in the layer 4 format, so a stroke that shows a problem can be saved and turned into a test. The reference's "Save last stroke" button downloads it, with the user agent and `devicePixelRatio` in the comments.
+
+## Testing this layer without a pen
+
+Script-made `PointerEvent`s, dispatched at the client positions of known document points, test the event handling and the mapping together:
+
+```js
+const c = display.docToClient(x, y);
+canvas.dispatchEvent(new PointerEvent('pointermove', {
+  bubbles: true, pointerId: 7, pointerType: 'pen', isPrimary: true,
+  clientX: c.x, clientY: c.y, pressure: 0.5, buttons: 1 }));
+```
+
+Three things differ from a real pen: there are no coalesced events (hence the fallback above), pointer capture throws, and `timeStamp` is when the script made the event, not the recording's time. In Chromium the fractional `clientX` and `clientY` survived exactly (I1 measured zero error).
+
+## Checks
+
+| Id | Check | Catches |
+| --- | --- | --- |
+| I1 | 110 script-made pointer events arrive as 110 samples at the document positions they were aimed at | Lost first sample; mapping errors; rounding |
+| I2 | Those samples drawn live, and the same samples replayed straight into the engine, give identical pixels | Anything in the live path that changes the stroke |
+| I3 | The canvas has `touch-action: none` | Browser gestures taking the pen |
+
+## What only a real pen can test
+
+Coalesced events, real timing, pressure and tilt ranges, the eraser, hover, palm rejection, and how a particular browser, operating system and driver behave together. Draw, save the stroke, and if it shows something new, add it to the recordings.
