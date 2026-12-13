@@ -68,6 +68,14 @@ The background "paper" is better as a **colour, not a bitmap**: no memory, nothi
 * **Export on paper:** what is on screen.
 * **Export with transparency:** the paper is left out. Empty areas are transparent, partly painted areas partly transparent, and **paint the artist made white stays opaque white**, which a "make white transparent" shortcut would wrongly remove (check L10).
 
+## Importing an image
+
+An imported image becomes a **new layer**, above the current one, in one undo step. Three details:
+
+* **Convert to premultiplied alpha on the way in.** A canvas's `getImageData` (and a decoded PNG) gives **straight** alpha: the colour is stored as if fully opaque, with alpha beside it. A layer store like the guide's is **premultiplied**: the colour is already multiplied by alpha ([Layers, eraser and undo](../build-a-pen-web-app/painter/2-layers-and-undo.md)). Copy straight values into a premultiplied layer and every semi-transparent pixel is too bright, which shows as a light fringe round soft edges; convert the other way wrongly and the fringe is dark. Multiply each colour by `alpha / 255` when importing, and divide by it when exporting with transparency (leaving fully transparent pixels at 0). Check with a PNG whose edges are soft: after import and export with transparency, alpha comes back exactly, and the colour of every pixel at least half opaque comes back within 2 of 255 of the original (8-bit premultiplied colour cannot keep more at low alpha, see [Layers, eraser and undo](../build-a-pen-web-app/painter/2-layers-and-undo.md#how-big-is-a-document)); and placed over a coloured layer, its soft edge shows no light or dark fringe.
+* **Decode off screen.** `createImageBitmap(file)`, drawn into an off-screen canvas of the layer's size, then read once. Do not read back a canvas that is shown ([Performance](../build-a-pen-web-app/performance.md#traps)).
+* **Place it predictably.** Centred at its own size; scaled down to fit, keeping its proportions, if it is larger than the document. Say what happened if it was scaled.
+
 ## Adjustment layers
 
 An **adjustment layer** holds no pixels. It changes everything **below** it: invert, brightness, hue, levels. Moving it up or down the stack changes what it affects; hiding it or setting its strength to 0 restores the picture exactly, because the layers below were never changed. The model has one, *invert*: placed between two layers, it turns the red layer below cyan and leaves the blue layer above it blue (L9). Note that "below" includes the paper, unless the adjustment is inside a group.
@@ -103,7 +111,7 @@ A **group** holds layers (and other groups), making the stack a tree.
 * **Each row:** a grip to drag (≡), visibility, lock, alpha lock, a thumbnail, the name, the blend mode and opacity. Indent group contents, with a triangle to collapse.
 * **Dragging:** show where the layer will land (a line between rows, or a highlight on a group to drop inside it); Escape or dropping outside cancels; one finished drag is one undo step.
 * **After an operation, select:** the new layer after add or duplicate; the layer that took its place after delete (or none); whatever was selected before, after undo and redo.
-* **Thumbnails** update for the layers that changed, after the stroke ends, not during it, so they never slow drawing.
+* **Thumbnails** update for the layers that changed, after the stroke ends, not during it, so they never slow drawing. Make them from the layer's own pixel array, by sampling it (a 40 × 30 thumbnail needs 1,200 samples), not by drawing the layer through a canvas and reading it back. In the Gemini build for [devnotes #88](https://github.com/TheSevenPens/devnotes/issues/88), thumbnails made that way added under 0.3 ms at pen-up.
 * **Names** are edited in place (double-click): Enter accepts, Escape cancels, and typing never triggers a shortcut.
 * **Controls are named** for screen readers and keyboard users ("Hide layer Ink", "Lock layer Sketch").
 

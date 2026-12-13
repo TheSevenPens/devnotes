@@ -4,6 +4,8 @@ description: Three brushes that each test something different (a hard round brus
 
 # 4. Brushes and tools
 
+> **Read alongside this page:** [Brush engine](../5-brush-engine.md) from Part 1, which this page builds on; [Performance](../performance.md), especially [Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size); and [Colour picker](../../painting-app-ui/colour-picker.md) for the colour controls.
+
 Part 1's brush engine had one brush with options. The painter has three, chosen because each one tests a different part of the app. Getting all three right means the engine, the view and the input are right; a fourth brush adds little.
 
 ## Three brushes
@@ -34,11 +36,31 @@ The pencil stamps ellipses. How far the pen leans (altitude) sets how long the e
 
 Check T2 tests the ellipse (stretched along the tilt, round when upright); V8 on [page 1](1-view.md#checks) tests the tilt through a rotated view.
 
+**The pencil is the slowest brush at its largest size.** Leaning hard, a 300-pixel pencil dab is 900 pixels long, and a fast stroke places about ten a frame. Dab code that is fine at the default size of a few pixels can then take 50 ms a frame; in the Gemini build it made the Pencil lag after two or three seconds with a real pen. Write the dab and grain code for that size from the start ([Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size)): only the pixels inside the ellipse, no square root except on its soft edge, and the grain from a table, not computed per pixel.
+
 **Whether a brush uses tilt at all is a decision** ([Elliptical dabs](../5-brush-engine.md#elliptical-dabs-tilt-and-rotation-brushes)): many artists turn tilt off for control. The reference gives the pencil tilt and the other two brushes none.
 
 ## Each brush keeps its own settings
 
 Size, opacity, minimum width, taper and the **pressure curve** ([Editing the curve](3-pressure-and-smoothing.md#editing-the-curve)) belong to each brush. Switching brushes brings that brush's settings back, both on screen and in what it paints. Flow and spray rate belong only to the airbrush, and grain only to the pencil; show only the controls that apply to the chosen brush. Colour and the view are shared by all brushes. In the reference, smoothing is shared too; giving each brush its own is an equally good choice, as long as it is written down. These settings are preferences: Undo does not touch them.
+
+## Hardness
+
+Round brushes in painting apps have a **hardness** setting, from a crisp edge to a soft one. Choose how the edge falls off, but keep two things fixed, so a brush does not change size or strength as the artist softens it:
+
+* **The centre keeps full coverage.** A soft brush at full pressure and full opacity still paints fully opaque in its middle.
+* **The nominal size stays the size.** The soft edge falls off inside the brush's diameter, not outside it: the outline shows where paint ends.
+
+One way: coverage 1 out to `hardness × radius`, then a smooth fall (for example a smooth step) to 0 at the radius, with hardness 1 giving the hard one-pixel edge of the round brush. A check: at hardness 0.2, the centre pixel is at least 245 of 255, and nothing is painted beyond the radius plus one pixel.
+
+## The brush preview
+
+A small strip in the brush settings that shows what the brush does across light to heavy pressure. It answers the artist's question "what will this setting do?" without painting on the picture. Two rules:
+
+* **Draw it with the real engine.** Feed a recorded stroke ([Stroke Corpus](../4-recordings.md), for example one with a smooth pressure change) through the same pressure pipeline and brush code as live strokes, into a small canvas of its own. A preview drawn by separate code drifts from what the brush really does.
+* **Never touch the document.** No layer, no undo step, no redisplay of the picture. Redraw it when a setting changes, not on every frame.
+
+Keep it readable: a preview for a 300-pixel brush can scale the size down (and say so), and an eraser's preview needs something under it to erase, such as a tinted strip.
 
 ## Three ways to erase
 
@@ -67,9 +89,10 @@ Part 2 adds two speed checks to [Performance](../performance.md):
 | Check | Measures | Reference, headless Chromium without a graphics card |
 | --- | --- | --- |
 | PF6 | Compositing a 256 × 256 region of three layers; committing a long diagonal stroke on 2048 × 2048 | 2.9 to 3.4 ms; 6 to 13 ms |
-| PF7 | Redrawing a small dirty region of the view against the whole view, each with one read-back to force the drawing to finish | 0.71 ms against 2.30 ms at a 2.25 display scale. These include a read-back each, which an app never does while drawing, so report them apart from the frame timings in the performance log, not as part of them |
+| PF7 | That a small change of paint redraws only its own part of the view, and a change of view redraws all of it; with the times of each, with one read-back to force the drawing to finish | The rectangle redrawn is checked, not the times: with a graphics card, the read-back can cost more than the drawing, and the whole view came out faster on an RTX 3060 ([Check the structure](../performance.md#check-the-structure-and-report-the-time)). Report the times apart from the frame timings in the performance log |
+| PF8 | Every brush at its largest size on 4000 × 3000, fast, for 4 seconds; the pencil leaning 65°; a long end taper; the airbrush held still | `reference-painter/run-stress.mjs`; see [Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size) |
 
-These are reported with loose limits, because the test machine has no graphics card. Measure your own app as [Performance](../performance.md) describes, on real hardware, at a high display scale and on a large document.
+PF6 also checks that committing marks nothing for redisplay. The times are reported with loose limits, because the test machine has no graphics card. Measure your own app as [Performance](../performance.md) describes, on real hardware, at a high display scale and on a large document, and at the **largest** brush size as well as the default.
 
 ## Checks
 
@@ -96,5 +119,5 @@ Like Part 1, Part 2 is not done until a person has used it with a real pen. The 
 | RP6 | Hold the airbrush still on the canvas for two seconds | Paint keeps building up while the pen does not move |
 | RP7 | Paint on two layers, then erase on the top one with the eraser end | The lower layer shows through, not white |
 | RP8 | Draw ten strokes, undo all of them, redo all of them | Each undo removes exactly one stroke; redo puts them back |
-| RP9 | On a 4000 × 3000 document at a high display scale, draw long fast strokes, zoomed out and zoomed in | No visible lag or stutter, and no pause when the pen lifts |
+| RP9 | On a 4000 × 3000 document at a high display scale, draw long fast strokes, zoomed out and zoomed in, with each brush at its default size and at its largest, the pencil leaning hard | No visible lag or stutter, even after several seconds of drawing, and no pause when the pen lifts |
 | RP10 | Export a PNG and open it | It is the full document, at full size |

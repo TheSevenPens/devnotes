@@ -8,7 +8,7 @@ description: Part 2 of the guide. Turns the drawing base from Part 1 into the co
 
 A painting app needs more than that, and each addition breaks an assumption Part 1 could make. This part adds them in order, each with its own checks, the same way.
 
-**Read Part 1 first and build it first.** Part 2 uses its ideas throughout and does not repeat them. Before each page, read the Part 1 pages it builds on, and check the things in the last column before moving on:
+**Read Part 1 first and build it first.** Part 2 uses its ideas throughout and does not repeat them. Each page starts with what to read alongside it, including the [Painting app UI](../../painting-app-ui/README.md) and [Pressure curves](../../processing-pen-data/pressure-curves/README.md) pages, which hold rules Part 2 relies on. Before each page, read the Part 1 pages it builds on, and check the things in the last column before moving on:
 
 | Before building | Read together | Check before moving on |
 | --- | --- | --- |
@@ -38,9 +38,10 @@ The [painter reference](../reference-painter/README.md) implements every page. I
 | L1–L7 | [Layers, eraser and undo](2-layers-and-undo.md#checks) |
 | Q1–Q6 | [Pressure and smoothing](3-pressure-and-smoothing.md#checks) |
 | T1–T6 | [Brushes and tools](4-brushes-and-tools.md#checks) |
-| PF6, PF7 | Speed, reported on the pages they belong to |
+| PF6, PF7 | Speed, reported on the pages they belong to; what is checked is what was redrawn and marked for redisplay, and the times are reported |
+| PF8 | Every brush at its largest size, run separately with `run-stress.mjs` ([Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size)) |
 
-All of them pass in headless Chromium at display scales 1, 1.25, 1.5, 2, 2.25 and 3. `check-faults.mjs` puts 33 known mistakes back one at a time, and each makes its check fail. **None of this has been tried with a real pen yet.** Part 1's first real-pen test failed while every check passed, so Part 2 is not finished until a person has painted with it; see [the real-pen test](4-brushes-and-tools.md#real-pen-test-required).
+All of them pass in headless Chromium at display scales 1, 1.25, 1.5, 2, 2.25 and 3. `check-faults.mjs` puts 39 known mistakes back one at a time, and each makes its check fail. **None of this has been tried with a real pen yet.** Part 1's first real-pen test failed while every check passed, so Part 2 is not finished until a person has painted with it; see [the real-pen test](4-brushes-and-tools.md#real-pen-test-required).
 
 **Do not copy the reference.** As in Part 1, the reference exists so the claims on these pages are checked against running code. Build your own, and use the reference's checks as a list of what to test.
 

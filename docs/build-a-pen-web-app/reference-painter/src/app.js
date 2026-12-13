@@ -251,6 +251,9 @@ export class PainterApp {
       const x0 = Math.floor(Math.min(...pts.map(p => p.x))) - 1, y0 = Math.floor(Math.min(...pts.map(p => p.y))) - 1;
       const x1 = Math.ceil(Math.max(...pts.map(p => p.x))) + 1, y1 = Math.ceil(Math.max(...pts.map(p => p.y))) + 1;
       ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
+      this.lastRedraw = { x0, y0, x1, y1 };
+    } else {
+      this.lastRedraw = { x0: 0, y0: 0, x1: W, y1: H };
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#8a8a90';
@@ -281,8 +284,10 @@ export class PainterApp {
 
   // ---- export --------------------------------------------------------------------
   // The document canvas already holds the composite at full size, so export is a copy
-  // of it. (Bring it up to date first.)
+  // of it. Recompose all of it first: a committed stroke is not recomposed (it looks the
+  // same), so the canvas can hold the live stroke's values, up to 2/255 away.
   exportPng() {
+    this.doc.markAllDirty();
     this.present();
     return new Promise(resolve => this.docCanvas.toBlob(resolve, 'image/png'));
   }

@@ -67,6 +67,9 @@ These are the mistakes found again and again in real pen apps, including this gu
 | M34 | Paint | Undo that copies whole layers | Memory runs out after some strokes on a large document | Read the undo code; watch memory over 50 strokes | Only touched regions saved ([Undo and redo](painter/2-layers-and-undo.md#undo-and-redo), L5) |
 | M35 | Draw | Smoothing with no catch-up when the pen lifts | Smoothed strokes end short of where the pen lifted | Strong smoothing, quick strokes | Stroke reaches the last contact point ([The catch-up](painter/3-pressure-and-smoothing.md#the-catch-up-at-the-end-of-a-stroke), Q4) |
 | M36 | Paint | An airbrush that only adds paint when pen events arrive | Holding the pen still stops the build-up | Hold the airbrush still | Builds up on a clock ([The airbrush needs a clock](painter/4-brushes-and-tools.md#the-airbrush-needs-a-clock), T1) |
+| M37 | Paint | Speed measured only at default brush sizes; per-pixel `Math.hypot`, `Math.sin` or `Math.cos` in dab code | A big or tilted brush lags after a few seconds of drawing, while every logged run passed | Every brush at its largest size, the pencil leaning hard, 4 seconds fast, on the full document; read the dab loops | Each second's average frame work within one frame ([Big brushes](performance.md#big-brushes-the-worst-case-is-the-largest-size), PF8) |
+| M38 | Paint | Drawing after every pen event on a large document | Drawing falls further behind the pen the longer the stroke | Count draws per frame during a fast stroke | At most one per frame, plus the pen-up ([Part 2: draw once per frame](performance.md#part-2-draw-once-per-frame)) |
+| M39 | Paint | Tapered ends drawn with dabs spaced for the full width | Beaded, broken stroke tips with big brushes | Draw a 200-pixel stroke with a long taper | Unbroken to where the pen lifted ([Taper and minimum width](painter/3-pressure-and-smoothing.md#taper-and-minimum-width), Q5) |
 
 ## Step 3: by layer
 

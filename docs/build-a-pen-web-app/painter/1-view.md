@@ -4,6 +4,8 @@ description: Pan, zoom, rotate and flip a painting, keep pen positions and tilt 
 
 # 1. The view
 
+> **Read alongside this page:** [Display and coordinates](../3-display.md) from Part 1, which this page builds on, and [View management](../../painting-app-ui/view-management.md), which has the controls and checks V10 to V13. An app built from this page alone will be missing them.
+
 In Part 1 the picture filled the window, and one picture pixel was one screen pixel. A painting app lets the artist move the picture around: zoom in to fix detail, zoom out to see the whole, turn the canvas to draw a comfortable curve, and flip it to check proportions. This page adds that, which is called the **view**. It covers the mechanics; [View management](../../painting-app-ui/view-management.md) covers the controls artists expect (zoom steps, fit and 1:1, rotation steps, mirroring both ways).
 
 ## Two kinds of pixels
@@ -86,6 +88,16 @@ The pen reports its tilt direction (azimuth) and barrel rotation (twist) **on sc
 * **Direction:** subtract the view's angle, then, if the view is flipped, mirror the direction (`π − a`). The zoom does not change a direction.
 * **Amount of tilt** (altitude) is unchanged by the view.
 * **Twist:** the same as direction, in degrees: subtract the view angle, and negate it if flipped.
+
+Mirroring left to right (`π − a`) and top to bottom (`−a`, [View management](../../painting-app-ui/view-management.md)) are two cases of one formula. With `sx` = −1 if the view is mirrored left to right, otherwise 1, and `sy` the same for top to bottom:
+
+```
+a = azimuth − angle
+documentAzimuth = atan2(sy × sin(a), sx × cos(a))
+documentTwist   = (twist − angle) × (sx × sy)        (negated when exactly one mirror is on)
+```
+
+Both mirrors together are a half turn, and the formula gives `a + π`, as it should.
 
 For example, with the view turned 90° clockwise, a pen leaning to the right on screen leans towards the **top** of the document. Without this step, a tilt brush draws its marks at the wrong angle as soon as the canvas is rotated, and mirror-image when it is flipped. Checks V6 (the conversion) and V8 (a tilted pen stroke through a rotated view) test it.
 

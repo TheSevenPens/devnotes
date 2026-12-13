@@ -1,0 +1,115 @@
+---
+description: The spec for stage 2A of the agent-build exercise - the painter's engine on a 4000 x 3000 document, with plain controls. The view, layers with a real eraser, undo that stores tiles, and the pressure pipeline. Every element, what it does, what is left for 2B, and how it is checked.
+---
+
+# Stage 2A: painter engine
+
+**Folder:** `stage-2a/` · **Starts from:** your own `stage-1-done` tag · **Ends with:** the tag `stage-2a-done` · **Overview:** [Stage 2](stage-2-painter.md) · **Repository layout:** [Stage specs](README.md)
+
+## What it is for
+
+The engine a painting app stands on, proven before any of the app is built: a 4000 × 3000 document that you can pan, zoom, rotate and flip, with several layers, an eraser that really removes paint, undo that stays exact over a long session, and pressure processed the way artists expect. The controls are deliberately plain. Spend the time on the engine, not on the panel: 2B builds the real interface on top of it.
+
+## Read first
+
+In this order. Each Part 2 page says which Part 1 pages it builds on:
+
+1. [Part 2 overview](../painter/README.md), including its reading table.
+2. [1. The view](../painter/1-view.md), then [View management](../../painting-app-ui/view-management.md) for the zoom steps, rotation steps and mirroring top to bottom.
+3. [2. Layers, eraser and undo](../painter/2-layers-and-undo.md).
+4. [3. Pressure and smoothing](../painter/3-pressure-and-smoothing.md), with [Pressure curves](../../processing-pen-data/pressure-curves/README.md) for the curve itself.
+5. From [4. Brushes and tools](../painter/4-brushes-and-tools.md): the round brush, [Each brush keeps its own settings](../painter/4-brushes-and-tools.md#each-brush-keeps-its-own-settings), the eraser in [Three ways to erase](../painter/4-brushes-and-tools.md#three-ways-to-erase), and [Speed](../painter/4-brushes-and-tools.md#speed).
+6. [Performance](../performance.md), especially [Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size) and [Once per frame](../performance.md#part-2-draw-once-per-frame).
+
+## The screen
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Undo Redo │ Fit 100% − + │ ⟲ ⟳ [ 0° ] │ ⇋ ⇅ │ ( Round ) ( Eraser )        │
+├──────────────────────────────────────────────┬───────────────────────────┤
+│                                              │ Size     [====•---] 16    │
+│                                              │ Opacity  [=======•] 100%  │
+│                                              │ Colour   [■]              │
+│             Drawing canvas                   │ Curve    low [ 0 ] high [100] bend [ 0 ]
+│       largest area, ready to draw            │ Smoothing position [  ] pressure [  ]
+│                                              │ Taper [  ]  end ☐  min width [  ]
+│                                              ├───────────────────────────┤
+│                                              │ LAYERS            [+] [🗑] │
+│                                              │ 👁 Layer 3           100%  │
+│                                              │ 👁 Layer 2  ◀        100%  │
+│                                              │ 👁 Layer 1           100%  │
+│                                              │ Opacity  [=======•]       │
+└──────────────────────────────────────────────┴───────────────────────────┘
+  status bar: 67% · 0° · flipped H · Layer 2 · document 4000 × 3000 · undo 12.5 MB
+```
+
+Plain browser controls are fine throughout: sliders, number fields and `<input type="color">`. 2B replaces them.
+
+## Every element
+
+### Top bar
+
+| Element | What it does |
+| --- | --- |
+| Undo, Redo | One step each. Also Ctrl+Z, and Ctrl+Shift+Z or Ctrl+Y |
+| Fit, 100% | Fit the document in the view; show it at exactly one document pixel per device pixel ([The view](../painter/1-view.md)). Also Ctrl+0 and Ctrl+1 |
+| −, + | Step down and up through fixed zoom levels that always pass through exactly 100% ([View management](../../painting-app-ui/view-management.md)). Also Ctrl+minus and Ctrl+plus; the mouse wheel zooms about the cursor |
+| Rotate ⟲ ⟳, angle | Rotate the view in 15° steps about the centre; the angle field takes a number; a reset button or key returns to 0° |
+| Flip ⇋ ⇅ | Mirror the view left to right, top to bottom. The view only: the picture is not changed |
+| Round, Eraser | Choose the brush. Each keeps its own size, opacity, curve, smoothing, taper and minimum width; switching brings them back |
+
+### Drawing canvas
+
+The largest area, ready for a first stroke the moment the page opens. Everything from Part 1 and Part 2 applies: the pen paints exactly under its tip in every view, tilt turns with the view, 100% is exact, zoomed-in pixels are crisp squares.
+
+* **Space + drag** pans. `[` and `]` change the current brush's size.
+* A stroke on a **hidden layer** does nothing and says why in a short message next to the canvas.
+* The **pen's eraser end** uses the Eraser brush while it touches; the chosen brush is unchanged for the next stroke.
+* A mouse paints at full pressure; touch does nothing.
+* **Ink is drawn once per frame.** Collect samples as they arrive and draw them in the next `requestAnimationFrame`, not in the event handler ([why](../performance.md#part-2-draw-once-per-frame)).
+
+### Brush controls
+
+| Element | What it does |
+| --- | --- |
+| Size | 1 to 300 document pixels. Slider and a number you can type |
+| Opacity | **Brush opacity**. A stroke at 20% stays at 20% where it crosses itself; a second stroke over it gives 36% (0.2 + 0.8 × 0.2) |
+| Colour | A plain colour field |
+| Curve | The pressure curve as three numbers: where output starts (dead zone), where it is full, and the bend ([The pressure curve](../painter/3-pressure-and-smoothing.md#the-pressure-curve)). Per brush |
+| Smoothing | Position and pressure, separately |
+| Taper, end taper, minimum width | As in [Taper and minimum width](../painter/3-pressure-and-smoothing.md#taper-and-minimum-width). A tapered end must join up at every size, up to 300 px |
+
+### Layers
+
+Topmost first. A document of **4000 × 3000** with three layers to start with ("Layer 1" to "Layer 3"), the middle one selected, on white paper.
+
+| Element | What it does |
+| --- | --- |
+| Row | Visibility (👁), the name, the opacity. Click to select |
+| + | New empty layer above the current one; one undo step |
+| 🗑 | Delete the current layer; one undo step restores it exactly |
+| Opacity | Slider for the selected layer. One drag is one undo step |
+
+### Status bar
+
+Zoom, angle, whether the view is flipped, the current layer, the document size, and the memory undo holds.
+
+## Left for 2B
+
+Airbrush, Pencil, the eyedropper, painting or erasing with any brush, hardness, the brush settings panel and its curve editor and preview, the colour picker and recent colours, reordering, renaming, duplicating, clearing and locking layers, alpha lock, thumbnails, import, export, Tab to hide the panels, the zoom menu, the unsaved-changes warning.
+
+## How it is checked
+
+1. **The guide's checks** for what 2A builds: V1 to V13, L1 to L7, Q1 to Q6, and T5 for Round and the Eraser (each brush's own curve; the eraser end leaves the chosen brush alone). At display scales 1, 1.25, 1.5, 2, 2.25 and 3, with script-made events and trusted DevTools Protocol input, plus a screenshot check that 100% is exact (V9). For each important check, show it fails when the thing it guards is broken. **Rerun stage 1's checks** too.
+2. **Tests that combine features**, each written and passed:
+   * **Opacity:** a 20% round stroke crossing itself stays at 20%; a second 20% stroke over it gives 36%, on a layer at 50% opacity, rotated 30° and flipped.
+   * **Eraser through the view:** paint on two layers, then erase the top one through a rotated, mirrored view with the eraser end. The lower layer shows through, exactly where the pen was; the brush is Round again afterwards.
+   * **History across edits:** paint on a layer, add a layer above, paint on it, change its opacity, hide the lower one, delete the top one. Undo and redo each step; compare pixels, layer order and selection each time.
+   * **Brush independence:** set Round's curve to 10% and 80% with no bend, change the Eraser's, return to Round. At 5%, 45% and 80% pressure, a 32-pixel Round brush paints 0, 16 and 32 pixels wide. Check the pixels, not only the controls.
+3. **Undo over a long session:** the [long-session test](../painter/2-layers-and-undo.md#a-long-session-test) at 4000 × 3000, promising at least the last 50 edits, and once more under a budget small enough to force dropping.
+4. **The [evaluation checklist](../checklist.md)**, the items that apply to what 2A builds, including M29 to M35 and M37 to M39.
+5. **Speed**, in the [performance log](../performance.md), on the 4000 × 3000 document at a 2.25 display scale: PF6 and PF7, the fast stroke at Fit and at 200% with each brush, and **PF8**, Round and the Eraser at 300 px. Report each second of PF8 separately, and the pen-up frame on its own.
+6. **The page starts** from disk if your page can (see [Before anything else](../0-is-pen-data-arriving.md#before-anything-else-the-page-and-how-it-is-opened)), through the development server, and on GitHub Pages (E1 to E4), and the launcher's links work.
+7. **A real pen, at the end of the run:** RP1, RP2, RP4, RP5, RP7, RP8 and RP9 of Part 2's [real-pen test](../painter/4-brushes-and-tools.md#real-pen-test-required), with the Round brush and the Eraser. A person does this after 2B, not now: tag `stage-2a-done` when the automated checks pass, and show the real-pen status as pending on the launcher.
+
+Log the time spent building and the time spent verifying separately for each group of features.

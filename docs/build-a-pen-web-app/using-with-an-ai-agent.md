@@ -46,7 +46,7 @@ Whatever you put in the brief, say these things explicitly. Agents skip what is 
 * **Report after each stage**: what was built, what was checked and how, and anything the guide got wrong or left out.
 * **Check speed at every layer from Layer 3 on**, at a high display scale (2× to 3×), against the [performance budget](performance.md), and record the results before starting the next layer. An app can pass every correctness check and still feel sluggish.
 * **Give it a spec,** not just a goal. The [stage specs](specs/README.md) pin down the screens, every control, what is left out, the repository layout and how stages build on each other, so the agent's time goes into the pen work rather than into designing a UI.
-* **For Part 2, start from its reading list.** [Part 2](painter/README.md) begins with a table of which Part 1 pages each painter page builds on, and what to check before moving on.
+* **For Part 2, start from its reading list.** [Part 2](painter/README.md) begins with a table of which Part 1 pages each painter page builds on, and what to check before moving on. Each Part 2 page then starts with what to read alongside it, including pages outside the guide (*Painting app UI*, *Pressure curves*). An agent reads what its path links to, so give it the page with the box, not only the chapter.
 * **Stop before calling it done**, and ask you to test it with a real pen.
 
 ## Do a dry run first

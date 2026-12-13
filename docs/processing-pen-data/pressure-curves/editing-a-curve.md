@@ -4,7 +4,7 @@ description: How artists expect to edit a pressure curve - what real painting ap
 
 # Editing a curve
 
-A curve is only useful if the artist can tune it to their hand. This page is about that experience: what editors in real apps look like, what artists expect from them, and the details that make one pleasant or frustrating. It is not a specification for one app's interface; the [Part 2 painter spec](../../build-a-pen-web-app/specs/stage-2-painter.md) is one.
+A curve is only useful if the artist can tune it to their hand. This page is about that experience: what editors in real apps look like, what artists expect from them, and the details that make one pleasant or frustrating. It is not a specification for one app's interface; the [stage 2B painting app spec](../../build-a-pen-web-app/specs/stage-2b-painting-app.md) is one.
 
 ## What real apps do
 
