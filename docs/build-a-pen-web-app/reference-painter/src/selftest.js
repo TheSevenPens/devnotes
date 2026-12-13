@@ -1,0 +1,418 @@
+// The painter's self-test. Open index.html?selftest&doc=1200x900, or run
+// run-selftest.mjs. Each check names the mistake it catches; check-faults.mjs puts
+// each mistake back and expects its check to fail.
+import { View, tiltToAzimuthAltitude } from './view.js';
+import { PaintDocument, TILE } from './document.js';
+import { BrushEngine, BRUSHES, stampPencil } from './brushes.js';
+import { applyCurve, Ema, PositionSmoother, SamplePipeline } from './pressure.js';
+
+export async function runSelfTest(app) {
+  const results = [];
+  const check = (id, name, pass, detail = '') => results.push({ id, name, pass: !!pass, detail: String(detail) });
+  const near = (a, b, eps) => Math.abs(a - b) <= eps;
+  await app.ready;
+
+  // ---- View: mapping ----------------------------------------------------------------
+  const views = [
+    { zoom: 1, angle: 0, flipped: false, panX: 10, panY: 20 },
+    { zoom: 3, angle: Math.PI / 2, flipped: false, panX: 400, panY: -50 },
+    { zoom: 0.37, angle: 0.5, flipped: true, panX: 123.4, panY: 56.7 },
+    { zoom: 2, angle: -2.1, flipped: true, panX: -80, panY: 300 },
+  ];
+  {
+    let worst = 0;
+    for (const v of views) {
+      const view = Object.assign(new View(), v);
+      for (const [x, y] of [[0, 0], [123.25, 77.5], [-40, 900], [1999.9, 3.3]]) {
+        const s = view.docToScreen(x, y), d = view.screenToDoc(s.x, s.y);
+        worst = Math.max(worst, Math.hypot(d.x - x, d.y - y));
+      }
+    }
+    check('V1', 'screen to document is the exact inverse of document to screen, at any zoom, angle and flip', worst < 1e-9, `worst ${worst.toExponential(2)} px`);
+  }
+  {
+    // Zooming and rotating about a point keep the document point under it in place.
+    const view = Object.assign(new View(), views[2]);
+    const sx = 321.7, sy = 210.2, before = view.screenToDoc(sx, sy);
+    view.setAbout(sx, sy, { zoom: 2.6, angle: 1.1 });
+    view.setAbout(sx, sy, { flipped: false });
+    const after = view.docToScreen(before.x, before.y);
+    check('V2', 'zoom, rotate and flip about the cursor keep the point under it fixed', near(after.x, sx, 1e-6) && near(after.y, sy, 1e-6),
+      `moved ${Math.hypot(after.x - sx, after.y - sy).toExponential(2)} px`);
+  }
+
+  // ---- View: what appears on screen -------------------------------------------------
+  const saved = { ...app.view };
+  const doc = app.doc, W = app.viewCanvas.width, H = app.viewCanvas.height;
+  const layer = doc.layers[0];
+  const setPx = (x, y, r, g, b) => { const j = (y * doc.width + x) * 4; layer.px.set([r, g, b, 255], j); };
+  const viewPx = (x, y) => Array.from(app.viewCtx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data.slice(0, 3));
+  const show = v => { Object.assign(app.view, v); app.viewDirty = true; app.doc.markAllDirty(); app.present(); };
+  {
+    // Marker pixels in the document must appear where docToScreen says, in every view.
+    layer.px.fill(0);
+    const mark = [[100, 60, [255, 0, 0]], [140, 60, [0, 180, 0]], [100, 110, [0, 0, 255]]];
+    for (const [x, y, c] of mark) for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) setPx(x + dx, y + dy, ...c);
+    const fails = [];
+    for (const v of [{ zoom: 4, angle: 0, flipped: false }, { zoom: 4, angle: Math.PI / 2, flipped: false },
+                     { zoom: 3, angle: 0, flipped: true }, { zoom: 5, angle: 0.6, flipped: true }]) {
+      Object.assign(app.view, v);
+      app.view.panX = 0; app.view.panY = 0;
+      const c = app.view.docToScreen(120, 85);              // centre the marks in the view
+      app.view.panBy(W / 2 - c.x, H / 2 - c.y);
+      show({});
+      for (const [x, y, col] of mark) {
+        const s = app.view.docToScreen(x + 1.5, y + 1.5), got = viewPx(s.x, s.y);
+        if (got.some((g, i) => Math.abs(g - col[i]) > 8)) fails.push(`${JSON.stringify(v)} (${x},${y}) got ${got}`);
+      }
+    }
+    check('V3', 'document pixels appear on screen where the mapping says, zoomed, rotated and flipped', fails.length === 0, fails.join('; ') || '12 marks found');
+  }
+  {
+    // 100%: every document pixel lands on exactly one device pixel, unchanged.
+    layer.px.fill(0);
+    let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) setPx(200 + x, 150 + y, rnd() * 255 | 0, rnd() * 255 | 0, rnd() * 255 | 0);
+    const fails = [];
+    for (const angle of [0, Math.PI / 2]) {
+      Object.assign(app.view, { zoom: 0.5, angle, flipped: false, panX: 0, panY: 0 });
+      // Zoom to 100% about a fractional point, the way a mouse wheel would.
+      app.view.setAbout(W * 0.4137, H * 0.3711, { zoom: 1 });
+      const c = app.view.docToScreen(232, 182);
+      app.view.panBy(Math.round(W / 2 - c.x), Math.round(H / 2 - c.y));
+      show({});
+      let bad = 0, worst = 0;
+      for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+        const s = app.view.docToScreen(200 + x + 0.5, 150 + y + 0.5), got = viewPx(s.x, s.y);
+        const j = ((150 + y) * doc.width + 200 + x) * 4, want = Array.from(layer.px.slice(j, j + 3));
+        const e = Math.max(...got.map((g, i) => Math.abs(g - want[i])));
+        if (e > 0) bad++; worst = Math.max(worst, e);
+      }
+      if (bad) fails.push(`${angle ? '90°' : '0°'}: ${bad}/4096 pixels differ (worst ${worst}), pan ${app.view.panX}, ${app.view.panY}`);
+    }
+    check('V4', 'at 100% (and 100% turned 90°) each document pixel is one device pixel, unchanged', fails.length === 0, fails.join('; ') || '4096 pixels exact at 0° and 90°');
+  }
+  {
+    // Zoomed in: nearest neighbour, so each document pixel is a solid 4 x 4 square.
+    // Zoomed out: smoothing, so a fine checkerboard turns grey instead of aliasing.
+    layer.px.fill(0);
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { const v = (x + y) % 2 ? 255 : 0; setPx(300 + x, 300 + y, v, v, v); }
+    Object.assign(app.view, { zoom: 4, angle: 0, flipped: false, panX: 0, panY: 0 });
+    let c = app.view.docToScreen(310, 310); app.view.panBy(Math.round(W / 2 - c.x), Math.round(H / 2 - c.y));
+    show({});
+    const s0 = app.view.docToScreen(310, 310);
+    const block = app.viewCtx.getImageData(Math.round(s0.x), Math.round(s0.y), 16, 16).data;
+    let mixed = 0;
+    for (let i = 0; i < block.length; i += 4) if (block[i] !== 0 && block[i] !== 255) mixed++;
+    Object.assign(app.view, { zoom: 0.25, angle: 0, flipped: false, panX: 0, panY: 0 });
+    c = app.view.docToScreen(320, 320); app.view.panBy(Math.round(W / 2 - c.x), Math.round(H / 2 - c.y));
+    show({});
+    const s1 = app.view.docToScreen(320, 320);
+    const small = app.viewCtx.getImageData(Math.round(s1.x) - 2, Math.round(s1.y) - 2, 4, 4).data;
+    let grey = 0;
+    for (let i = 0; i < small.length; i += 4) if (small[i] > 60 && small[i] < 195) grey++;
+    check('V5', 'zoomed in shows crisp pixel squares; zoomed out smooths fine detail', mixed === 0 && grey === 16,
+      `400%: ${mixed}/256 blended pixels; 25%: ${grey}/16 grey (mid-tone) pixels`);
+  }
+  {
+    // Tilt direction follows the view. Pen pointing right on screen:
+    const v = new View();
+    v.angle = Math.PI / 2;                            // view turned 90° clockwise
+    const a = v.screenAngleToDoc(0);                   // ...so screen-right is document-up
+    v.angle = 0; v.flipped = true;
+    const b = v.screenAngleToDoc(0);                   // mirrored: screen-right is document-left
+    v.angle = Math.PI / 2;
+    const c = v.screenAngleToDoc(0);                   // turned and mirrored: document-up again? no: mirror of up is up
+    check('V6', 'tilt direction is turned into document space (rotation and flip)',
+      near(a, -Math.PI / 2, 1e-9) && near(Math.abs(b), Math.PI, 1e-9) && near(c, -Math.PI / 2, 1e-9),
+      `rot 90°: ${(a * 180 / Math.PI).toFixed(1)}°, flipped: ${(b * 180 / Math.PI).toFixed(1)}°, both: ${(c * 180 / Math.PI).toFixed(1)}°`);
+  }
+
+  // ---- End to end: pen events through the view into the document ---------------------
+  const client = (x, y) => { const s = app.view.docToScreen(x, y); return app.display.docToClient(s.x, s.y); };
+  const fire = (type, x, y, o = {}) => {
+    const c = client(x, y);
+    app.viewCanvas.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: 'pen', isPrimary: true, bubbles: true,
+      clientX: c.x, clientY: c.y, pressure: o.pressure ?? 0.6, buttons: o.buttons ?? 1, button: o.button ?? 0, tiltX: o.tiltX ?? 0, tiltY: o.tiltY ?? 0 }));
+  };
+  const strokeDoc = (pts, o = {}) => {
+    fire('pointerdown', pts[0][0], pts[0][1], o);
+    for (const [x, y] of pts.slice(1)) fire('pointermove', x, y, o);
+    const [lx, ly] = pts[pts.length - 1];
+    fire('pointerup', lx, ly, { ...o, pressure: 0, buttons: 0 });
+    app.frame(performance.now());
+  };
+  const alphaAt = (L, x, y) => L.px[(Math.floor(y) * doc.width + Math.floor(x)) * 4 + 3];
+  const line = (x0, y0, x1, y1, n = 20) => Array.from({ length: n + 1 }, (_, i) => [x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]);
+  {
+    layer.px.fill(0); doc.markAllDirty();
+    app.selectBrush('round'); app.setBrush({ size: 6, opacity: 1, taper: 0, minWidth: 1 });
+    app.pipeline.position.strength = 0; app.pipeline.pressure.strength = 0;
+    show({ zoom: 2.5, angle: 0.7, flipped: true, panX: 0, panY: 0 });
+    const c = app.view.docToScreen(500, 400); app.view.panBy(W / 2 - c.x, H / 2 - c.y); show({});
+    strokeDoc(line(480, 400, 520, 400));
+    const on = [480, 500, 520].map(x => alphaAt(layer, x, 400)), off = alphaAt(layer, 500, 410);
+    check('V7', 'a pen stroke in a zoomed, rotated, flipped view lands at the right document pixels',
+      on.every(a => a > 200) && off === 0, `on the line: ${on}; 10 px off: ${off}`);
+  }
+  {
+    // Tilt through the whole app: the view turned 90°, the pen leaning right on screen.
+    // On screen the pencil mark is long left-to-right, so in the document it is long
+    // top-to-bottom.
+    layer.px.fill(0); doc.markAllDirty();
+    app.selectBrush('pencil'); app.setBrush({ size: 8, opacity: 1, grain: 0, taper: 0 });
+    show({ zoom: 1, angle: Math.PI / 2, flipped: false, panX: 0, panY: 0 });
+    const c = app.view.docToScreen(600, 300); app.view.panBy(Math.round(W / 2 - c.x), Math.round(H / 2 - c.y)); show({});
+    strokeDoc([[600, 300], [600, 300]], { tiltX: 60, tiltY: 0, pressure: 1 });
+    const m = moments(layer, doc.width, 570, 270, 630, 330);
+    check('V8', 'pen tilt is turned with the view before the brush uses it', m.yy > 2 * m.xx,
+      `spread across ${m.xx.toFixed(1)}, along ${m.yy.toFixed(1)} (document x, y)`);
+    app.selectBrush('round');
+  }
+  {
+    // Eyedropper: Alt held when the pen touches picks the colour under it.
+    layer.px.fill(0); for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) setPx(700 + x, 500 + y, 30, 140, 220);
+    doc.markAllDirty(); show({ zoom: 1, angle: 0, flipped: false });
+    const before = app.color;
+    app.keys.add('Alt');
+    strokeDoc([[705, 505]]);
+    app.keys.delete('Alt');
+    const got = app.color.map(v => Math.round(v * 255));
+    const alpha = alphaAt(layer, 690, 505);
+    check('T3', 'Alt + touch picks the colour from the composite and paints nothing', got.join() === '30,140,220' && alpha === 0, `picked ${got}`);
+    app.color = before;
+  }
+
+  // ---- Layers, eraser, undo ---------------------------------------------------------
+  const smallDoc = () => { const d = new PaintDocument(256, 256); d.addLayer('Top', { record: false }); return d; };
+  const composeAt = (d, x, y) => { const o = { data: new Uint8ClampedArray(4), width: 1 }; d.compose({ x0: x, y0: y, x1: x + 1, y1: y + 1 }, o); return Array.from(o.data.slice(0, 3)); };
+  const fill = (L, d, x0, y0, x1, y1, rgba) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) L.px.set(rgba, (y * d.width + x) * 4); };
+  {
+    const d = smallDoc();
+    fill(d.layers[1], d, 0, 0, 50, 50, [255, 0, 0, 255]);
+    d.layers[1].opacity = 0.5;
+    const c = composeAt(d, 10, 10);
+    check('L1', 'layer opacity: 100% red at 50% over white paper gives (255, 128, 128)', near(c[0], 255, 1) && near(c[1], 128, 1) && near(c[2], 128, 1), `${c}`);
+  }
+  {
+    const d = smallDoc();
+    fill(d.layers[0], d, 0, 0, 100, 100, [0, 0, 255, 255]);     // bottom: blue
+    fill(d.layers[1], d, 0, 0, 100, 100, [255, 0, 0, 255]);     // top: red, active
+    const e = new BrushEngine(d, { ...BRUSHES.round, size: 20, minWidth: 1 });
+    e.begin({ x: 50, y: 50, pressure: 1 }, { color: [1, 1, 1], erase: true });
+    const live = composeAt(d, 50, 50);
+    e.end();
+    const after = composeAt(d, 50, 50), top = d.layers[1].px[(50 * 256 + 50) * 4 + 3];
+    check('L2', 'the eraser removes paint, showing the layer below (not the paper colour)',
+      after.join() === '0,0,255' && live.join() === '0,0,255' && top === 0, `while erasing ${live}, after ${after}, top alpha ${top}`);
+  }
+  {
+    // Committing a stroke must not change what is on screen.
+    const d = smallDoc();
+    fill(d.layers[0], d, 0, 0, 256, 256, [40, 90, 30, 255]);
+    d.layers[1].opacity = 0.7;
+    const e = new BrushEngine(d, { ...BRUSHES.airbrush, size: 60, flow: 0.3 });
+    e.begin({ x: 100, y: 100, pressure: 1 }, { color: [0.9, 0.2, 0.5] });
+    e.add({ x: 160, y: 130, pressure: 0.8 });
+    d.stroke.opacity = 0.6;
+    const pts = [[100, 100], [130, 115], [160, 130], [120, 90]];
+    const live = pts.map(([x, y]) => composeAt(d, x, y));
+    e.end();
+    const after = pts.map(([x, y]) => composeAt(d, x, y));
+    const worst = Math.max(...live.flatMap((c, i) => c.map((v, k) => Math.abs(v - after[i][k]))));
+    check('L3', 'committing a stroke leaves the screen unchanged (same layer opacity, stroke opacity and colour)', worst <= 2, `largest change ${worst} of 255`);
+  }
+  {
+    const d = smallDoc();
+    const hash = L => { let h = 0; for (let i = 0; i < L.px.length; i++) h = (h * 31 + L.px[i]) | 0; return h; };
+    const e = new BrushEngine(d, { ...BRUSHES.round, size: 12 });
+    const h0 = hash(d.layers[1]);
+    e.begin({ x: 20, y: 20, pressure: 1 }, { color: [0, 0, 0] }); e.add({ x: 200, y: 180, pressure: 0.5 }); e.end();
+    const h1 = hash(d.layers[1]);
+    d.undo(); const hu = hash(d.layers[1]);
+    d.redo(); const hr = hash(d.layers[1]);
+    check('L4', 'undo restores the exact pixels, and redo the exact result', h1 !== h0 && hu === h0 && hr === h1, `${h0} -> ${h1}, undo ${hu}, redo ${hr}`);
+  }
+  {
+    // Undo stores only what the stroke touched.
+    const d = new PaintDocument(2048, 2048);
+    const e = new BrushEngine(d, { ...BRUSHES.round, size: 10 });
+    e.begin({ x: 100, y: 100, pressure: 1 }, { color: [0, 0, 0] }); e.add({ x: 160, y: 100, pressure: 1 }); e.end();
+    const bytes = d.undoBytes, layerBytes = d.layers[0].px.byteLength;
+    check('L5', 'undo memory follows the stroke, not the layer', bytes <= 4 * 2 * TILE * TILE * 4 && bytes > 0,
+      `${(bytes / 1024).toFixed(0)} KB for a 60 px stroke; the layer is ${(layerBytes / 1048576).toFixed(0)} MB`);
+  }
+  {
+    const d = smallDoc();
+    d.setLayerProperty(1, 'opacity', 0.3, 1);
+    d.addLayer('Third');
+    const n = d.layers.length;
+    d.undo(); const afterUndoAdd = d.layers.length;
+    d.undo(); const op = d.layers[1].opacity;
+    d.redo(); d.redo();
+    check('L6', 'layer changes (opacity, adding) undo and redo too', afterUndoAdd === n - 1 && op === 1 && d.layers.length === n && d.layers[1].opacity === 0.3,
+      `layers ${n} -> ${afterUndoAdd}; opacity undone to ${op}`);
+  }
+
+  // ---- Pressure and smoothing -------------------------------------------------------
+  {
+    const c = { low: 0.2, high: 0.8, bend: 0 };
+    const ok = applyCurve(0.15, c) === 0 && applyCurve(0.2, c) === 0 && applyCurve(0.85, c) === 1 &&
+      near(applyCurve(0.5, c), 0.5, 1e-9) && applyCurve(0.5, { ...c, bend: 0.5 }) > 0.5 && applyCurve(0.5, { ...c, bend: -0.5 }) < 0.5;
+    let mono = true, prev = -1;
+    for (let i = 0; i <= 1000; i++) { const v = applyCurve(i / 1000, { low: 0.1, high: 0.9, bend: 0.7 }); if (v < prev) mono = false; prev = v; }
+    check('Q1', 'pressure curve: dead zone below low, full above high, bend up and down, never decreasing', ok && mono,
+      `0.15→${applyCurve(0.15, c)}, 0.5→${applyCurve(0.5, c)}, 0.85→${applyCurve(0.85, c)}`);
+  }
+  {
+    // Light pressure from a real hand wobbles. Smoothing must reduce the wobble and,
+    // at strength 0, change nothing.
+    let seed = 3; const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296 - 0.5;
+    const raw = Array.from({ length: 400 }, (_, i) => 0.06 + 0.02 * Math.sin(i / 40) + 0.03 * rnd());
+    const sd = a => { const d = a.slice(1).map((v, i) => v - a[i]); const m = d.reduce((s, v) => s + v, 0) / d.length; return Math.sqrt(d.reduce((s, v) => s + (v - m) ** 2, 0) / d.length); };
+    const sm = new Ema(0.7), off = new Ema(0);
+    const out = raw.map(v => sm.push(v)), same = raw.map(v => off.push(v));
+    check('Q2', 'pressure smoothing reduces sample-to-sample wobble; strength 0 changes nothing',
+      sd(out) < sd(raw) / 2 && same.every((v, i) => v === raw[i]), `wobble ${sd(raw).toFixed(4)} -> ${sd(out).toFixed(4)}`);
+  }
+  {
+    let seed = 5; const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296 - 0.5;
+    const raw = Array.from({ length: 300 }, (_, i) => ({ x: i, y: 100 + 1.5 * rnd() }));
+    const sm = new PositionSmoother(0.7), off = new PositionSmoother(0);
+    const dev = a => Math.sqrt(a.slice(20).reduce((s, p) => s + (p.y - 100) ** 2, 0) / (a.length - 20));
+    const out = raw.map(p => sm.push(p.x, p.y)), same = raw.map(p => off.push(p.x, p.y));
+    check('Q3', 'position smoothing steadies a jittery line; strength 0 changes nothing',
+      dev(out) < dev(raw) / 2 && same.every((p, i) => p.x === raw[i].x && p.y === raw[i].y), `jitter ${dev(raw).toFixed(3)} -> ${dev(out).toFixed(3)} px`);
+  }
+  {
+    // With strong smoothing the line trails the pen. When the pen lifts, the stroke must
+    // still reach the last place the pen touched.
+    layer.px.fill(0); doc.markAllDirty();
+    app.selectBrush('round'); app.setBrush({ size: 6, opacity: 1, taper: 0, minWidth: 1 });
+    app.pipeline.position.strength = 0.85; app.pipeline.pressure.strength = 0;
+    show({ zoom: 1, angle: 0, flipped: false });
+    strokeDoc(line(200, 600, 400, 600, 10));
+    const end = alphaAt(layer, 399, 600);
+    app.pipeline.position.strength = 0.5; app.pipeline.pressure.strength = 0.5;
+    check('Q4', 'with smoothing on, the stroke still ends where the pen lifted (catch-up)', end > 200, `ink at the last contact point: ${end}`);
+  }
+  {
+    // Taper and minimum width.
+    const d = new PaintDocument(400, 120);
+    const e = new BrushEngine(d, { ...BRUSHES.round, size: 20, minWidth: 2, taper: 60, endTaper: true });
+    e.begin({ x: 20, y: 60, pressure: 1 }, { color: [0, 0, 0] });
+    for (let x = 25; x <= 380; x += 5) e.add({ x, y: 60, pressure: 1 });
+    e.end();
+    const width = x => { let n = 0; for (let y = 0; y < 120; y++) n += d.layers[0].px[(y * 400 + x) * 4 + 3] / 255; return n; };
+    const [start, mid, end] = [22, 200, 378].map(width);
+    const light = new BrushEngine(new PaintDocument(10, 10), { ...BRUSHES.round, size: 20, minWidth: 2 }).diameter(0.01);
+    check('Q5', 'taper thins the start and the end; light pressure never goes below the minimum width',
+      start < mid / 3 && end < mid / 3 && near(mid, 20, 1) && light === 2, `width at start ${start.toFixed(1)}, middle ${mid.toFixed(1)}, end ${end.toFixed(1)}; at pressure 0.01: ${light}`);
+  }
+  {
+    // Pressure inside the dead zone draws nothing at all (the minimum width does not apply).
+    const p = new SamplePipeline({ curve: { low: 0.2, high: 1, bend: 0 } });
+    p.begin();
+    const d = new PaintDocument(100, 100);
+    const e = new BrushEngine(d, { ...BRUSHES.round, minWidth: 2 });
+    e.begin(p.push({ x: 20, y: 50, pressure: 0.1 }), { color: [0, 0, 0] });
+    for (let x = 25; x <= 80; x += 5) e.add(p.push({ x, y: 50, pressure: 0.15 }));
+    e.end();
+    let ink = 0; for (let i = 3; i < d.layers[0].px.length; i += 4) ink += d.layers[0].px[i];
+    check('Q6', 'pressure inside the dead zone puts down no ink', ink === 0, `total alpha ${ink}`);
+  }
+
+  // ---- Brushes ----------------------------------------------------------------------
+  {
+    // Airbrush: the pen holds still and sends nothing, and the paint still builds up.
+    const d = new PaintDocument(200, 200);
+    const e = new BrushEngine(d, { ...BRUSHES.airbrush, size: 60, flow: 0.05, rateHz: 60 });
+    e.begin({ x: 100, y: 100, pressure: 1 }, { color: [0, 0, 0] });
+    e.tick(0);
+    for (let t = 16; t <= 100; t += 16) e.tick(t);
+    const early = d.mask[100 * 200 + 100];
+    for (let t = 116; t <= 600; t += 16) e.tick(t);
+    const late = d.mask[100 * 200 + 100];
+    check('T1', 'the airbrush builds up while the pen is still (on a clock, not on events)', late > early * 2 && late > 0.5,
+      `coverage after 0.1 s ${early.toFixed(2)}, after 0.6 s ${late.toFixed(2)}`);
+  }
+  {
+    const d = new PaintDocument(120, 120);
+    d.beginStroke({ color: [0, 0, 0] });
+    stampPencil(d, 60, 60, 10, 0, Math.PI / 6, 0);              // leaning towards +x, 30° from flat
+    const along = spread(d.mask, 120, 'x'), across = spread(d.mask, 120, 'y');
+    d.cancelStroke(); d.beginStroke({ color: [0, 0, 0] });
+    stampPencil(d, 60, 60, 10, 0, Math.PI / 2, 0);              // upright
+    const ux = spread(d.mask, 120, 'x'), uy = spread(d.mask, 120, 'y');
+    check('T2', 'the pencil dab stretches along the tilt, and is round when the pen is upright',
+      along > 1.6 * across && near(ux, uy, 0.05 * ux), `leaning: ${along.toFixed(2)} vs ${across.toFixed(2)}; upright: ${ux.toFixed(2)} vs ${uy.toFixed(2)}`);
+  }
+
+  // ---- Export -------------------------------------------------------------------------
+  {
+    layer.px.fill(0); fill(layer, doc, 10, 10, 20, 20, [200, 30, 60, 255]); doc.markAllDirty();
+    const blob = await app.exportPng();
+    const bmp = await createImageBitmap(blob);
+    const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d');
+    c.drawImage(bmp, 0, 0);
+    const px = Array.from(c.getImageData(15, 15, 1, 1).data.slice(0, 3));
+    check('T4', 'PNG export is the full document at its own size, pixel for pixel', bmp.width === doc.width && bmp.height === doc.height && px.join() === '200,30,60',
+      `${bmp.width} x ${bmp.height}, pixel ${px}`);
+  }
+
+  // ---- Speed (reported; the limits are loose because this may run without a GPU) ------
+  {
+    const d = new PaintDocument(2048, 2048);
+    d.addLayer('2', { record: false }); d.addLayer('3', { record: false });
+    for (const L of d.layers) L.px.fill(120);
+    const out = new ImageData(256, 256);
+    const r = { x0: 0, y0: 0, x1: 256, y1: 256 };
+    d.compose(r, out);
+    const t0 = performance.now(); for (let i = 0; i < 10; i++) d.compose(r, out); const compose = (performance.now() - t0) / 10;
+    const e = new BrushEngine(d, { ...BRUSHES.round, size: 12 });
+    e.begin({ x: 10, y: 10, pressure: 1 }, { color: [0, 0, 0] });
+    for (let i = 1; i <= 200; i++) e.add({ x: 10 + i * 10, y: 10 + i * 10, pressure: 1 });
+    const t1 = performance.now(); e.end(); const commit = performance.now() - t1;
+    check('PF6', 'composing a 256 x 256 region of 3 layers, and committing a long diagonal stroke on 2048 x 2048',
+      compose < 12 && commit < 40, `compose ${compose.toFixed(2)} ms; commit ${commit.toFixed(1)} ms (undo ${(d.undoBytes / 1048576).toFixed(1)} MB)`);
+  }
+  {
+    // Canvas 2D calls return before the drawing is done: the browser records them and
+    // draws later. Timing the calls alone measures almost nothing, so each repetition
+    // reads one pixel back, which forces the drawing to finish.
+    Object.assign(app.view, { zoom: 0.3, angle: 0.3, flipped: false });
+    const flush = () => app.viewCtx.getImageData(0, 0, 1, 1);
+    app.viewDirty = true; app.present(); flush();
+    const t0 = performance.now(); for (let i = 0; i < 5; i++) { app.viewDirty = true; app.present(); flush(); } const full = (performance.now() - t0) / 5;
+    doc.markDirty(100, 100, 140, 140); app.present(); flush();
+    const t1 = performance.now(); for (let i = 0; i < 20; i++) { doc.markDirty(100, 100, 140, 140); app.present(); flush(); } const part = (performance.now() - t1) / 20;
+    check('PF7', 'redrawing only the dirty region of the view is cheaper than redrawing the whole view', part < full,
+      `whole ${full.toFixed(2)} ms, 40 px region ${part.toFixed(2)} ms, each including one read-back (view ${W} x ${H}, document ${doc.width} x ${doc.height})`);
+  }
+  // Leave the app as it was, with a pattern for the on-screen 100% check.
+  layer.px.fill(0);
+  doc.undoStack.length = 0; doc.redoStack.length = 0;
+  Object.assign(app.view, saved);
+  app.fit(); doc.markAllDirty(); app.present();
+  return results;
+}
+
+// Second moments of a layer's alpha in a window, about its centroid.
+function moments(L, width, x0, y0, x1, y1) {
+  let n = 0, sx = 0, sy = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const a = L.px[(y * width + x) * 4 + 3]; n += a; sx += a * x; sy += a * y; }
+  const cx = sx / n, cy = sy / n; let xx = 0, yy = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const a = L.px[(y * width + x) * 4 + 3]; xx += a * (x - cx) ** 2; yy += a * (y - cy) ** 2; }
+  return { xx: xx / n, yy: yy / n };
+}
+
+function spread(mask, w, axis) {
+  let n = 0, s = 0, s2 = 0;
+  for (let i = 0; i < mask.length; i++) {
+    const v = axis === 'x' ? i % w : Math.floor(i / w), a = mask[i];
+    n += a; s += a * v; s2 += a * v * v;
+  }
+  const m = s / n; return Math.sqrt(s2 / n - m * m);
+}
+
+export { tiltToAzimuthAltitude };

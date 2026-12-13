@@ -78,6 +78,20 @@
     <p class="links"><a href="reference/index.html" data-needs-server>Open</a><a href="reference/index.html?selftest" data-needs-server>Self-test (38 checks)</a></p>
   </section>
 
+  <section class="app">
+    <div class="layer">Part 2</div>
+    <h2><a href="reference-painter/index.html" data-needs-server>Painter reference</a></h2>
+    <p><strong>Proves:</strong> the core of a painting app works on a large document.</p>
+    <ul>
+      <li>Pan, zoom, rotate and flip, with the pen and its tilt mapped correctly; 100% is exact on screen.</li>
+      <li>Several 8-bit layers with opacity, a real eraser, and undo and redo that store only what changed.</li>
+      <li>A pressure curve with a dead zone and a cap, pressure and position smoothing with a catch-up, taper and minimum width.</li>
+      <li>A round brush, an airbrush that builds up while the pen is still, and a tilt pencil with grain. Eyedropper and PNG export.</li>
+    </ul>
+    <p><strong>Does not prove:</strong> anything with a real pen yet; tiled layer storage, selections, files or touch. Needs a local web server.</p>
+    <p class="links"><a href="reference-painter/index.html" data-needs-server>Open</a><a href="reference-painter/index.html?selftest&amp;doc=1200x900" data-needs-server>Self-test (26 checks)</a></p>
+  </section>
+
   <p>Guide: <a href="https://docs.sevenpens.com/devnotes/build-a-pen-web-app">Build a pen web app</a> ·
      what each app proves, in detail: <a href="https://docs.sevenpens.com/devnotes/build-a-pen-web-app/reference-apps">Reference apps</a></p>
 </main>

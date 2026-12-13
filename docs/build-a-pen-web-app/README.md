@@ -44,6 +44,8 @@ So the app is built in layers, in this order, and each layer has checks that mus
 | 5 | [Brush engine](5-brush-engine.md) | Turning samples into dabs, driven only by recordings | B1–B10 | log row |
 | 6 | [Live pen input](6-live-input.md) | Pointer events from a real pen, last of all | I1–I13 | PF4, PF5, log row, and the 10-second run |
 
+**After Layer 6: [Part 2, a painter's core](painter/README.md)** adds what a painting app needs on top: a view you can pan, zoom, rotate and flip, layers with a real eraser and undo, pressure curves and smoothing, and brushes that test different things.
+
 [Evaluation checklist](checklist.md) is for reviewing an existing pen app, led by the mistakes people make most often.
 
 [Performance](performance.md) sets a speed budget and the PF checks. A correct app can still feel sluggish: check speed at every layer from Layer 3, at high display scales, not only at the end.
