@@ -45,6 +45,7 @@ Whatever you put in the brief, say these things explicitly. Agents skip what is 
 * **Do not copy the reference apps.** The guide's folder has working examples. They are there to learn from. If the agent copies them, you learn nothing about whether it understood.
 * **Report after each stage**: what was built, what was checked and how, and anything the guide got wrong or left out.
 * **Check speed at every layer from Layer 3 on**, at a high display scale (2× to 3×), against the [performance budget](performance.md), and record the results before starting the next layer. An app can pass every correctness check and still feel sluggish.
+* **Give it a spec,** not just a goal. The [stage specs](specs/README.md) pin down the screens, every control, what is left out, the repository layout and how stages build on each other, so the agent's time goes into the pen work rather than into designing a UI.
 * **For Part 2, start from its reading list.** [Part 2](painter/README.md) begins with a table of which Part 1 pages each painter page builds on, and what to check before moving on.
 * **Stop before calling it done**, and ask you to test it with a real pen.
 
