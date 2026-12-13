@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pen web app reference</title>
+<style>
+  html, body { margin: 0; height: 100%; font: 14px system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #bar { display: flex; gap: 8px; padding: 6px 8px; align-items: center; border-bottom: 1px solid #ccc; }
+  /* The canvas fills the rest of the window. Its backing size is set from script. */
+  #canvas { flex: 1; min-height: 0; width: 100%; display: block; cursor: crosshair; }
+  #results { position: fixed; right: 8px; bottom: 8px; max-height: 60%; overflow: auto;
+             background: #fff; border: 1px solid #ccc; padding: 6px; font: 12px ui-monospace, monospace;
+             white-space: pre; display: none; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="clear">Clear</button>
+  <select id="stroke">
+    <option value="">Replay a recording…</option>
+    <option>reference-curve.csv</option>
+    <option>wmpointer-hardware-stroke.csv</option>
+    <option>slow-second-point.csv</option>
+    <option>low-pressure-noise.csv</option>
+  </select>
+  <select id="curve"><option>linear</option><option>soft</option><option>firm</option></select>
+  <button id="save">Save last stroke</button>
+  <a href="?selftest">Self-test</a>
+</div>
+<canvas id="canvas"></canvas>
+<div id="results"></div>
+<script type="module">
+  import { PenApp, curves } from './src/app.js';
+  const params = new URLSearchParams(location.search);
+  // ?offset=0.37 moves the canvas by a fraction of a CSS pixel, to test sizing off the pixel grid.
+  if (params.has('offset')) document.getElementById('canvas').style.marginLeft = params.get('offset') + 'px';
+  if (params.has('offset')) document.getElementById('canvas').style.width = `calc(100% - ${params.get('offset')}px)`;
+  // ?estimate uses the fallback sizing that browsers without device-pixel-content-box get.
+  const app = new PenApp(document.getElementById('canvas'), { estimateSize: params.has('estimate') });
+  window.app = app;
+  await app.ready;
+  document.getElementById('clear').onclick = () => app.clear();
+  document.getElementById('curve').onchange = e => app.brush.set({ curve: curves[e.target.value] });
+  document.getElementById('stroke').onchange = async e => {
+    if (!e.target.value) return;
+    app.replayCsv(await (await fetch('strokes/' + e.target.value)).text());
+    e.target.value = '';
+  };
+  document.getElementById('save').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([app.lastStrokeCsv()], { type: 'text/csv' }));
+    a.download = 'stroke.csv';
+    a.click();
+  };
+  if (params.has('selftest')) {
+    const { runSelfTest } = await import('./src/selftest.js');
+    const results = await runSelfTest(app);
+    const el = document.getElementById('results');
+    el.style.display = 'block';
+    el.textContent = results.map(r => `${r.pass ? 'PASS' : 'FAIL'}  ${r.id.padEnd(5)} ${r.name}  ${r.detail}`).join('\n');
+    window.__selftest = results;
+    console.log('SELFTEST ' + JSON.stringify(results));
+  }
+</script>
+</body>
+</html>
