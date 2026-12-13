@@ -30,6 +30,14 @@ export class Surface {
     this.px = new Float32Array(width * height * 4);
   }
 
+  // A new surface of at least this size, with this one's pixels at the same positions.
+  grownTo(width, height) {
+    const out = new Surface(Math.max(width, this.width), Math.max(height, this.height));
+    for (let y = 0; y < this.height; y++)
+      out.px.set(this.px.subarray(y * this.width * 4, (y + 1) * this.width * 4), y * out.width * 4);
+    return out;
+  }
+
   clear(rect = null) {
     if (!rect) { this.px.fill(0); return; }
     const r = rect.clampTo(this.width, this.height);

@@ -57,6 +57,15 @@ export class BrushEngine {
     this.last = s;
   }
 
+  // Discard the stroke in progress: nothing reaches the paint layer.
+  cancel() {
+    if (!this.active) return Rect.empty();
+    this.active = false;
+    this.layers.stroke.clear(this.bounds);
+    this.layers.markDirty(this.bounds);
+    return this.bounds;
+  }
+
   end(s = null) {
     if (!this.active) return Rect.empty();
     if (s) this.add(s);

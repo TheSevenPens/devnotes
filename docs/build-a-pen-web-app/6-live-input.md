@@ -6,7 +6,7 @@ description: Layer 6. Pointer events from a real pen, connected last. Coalesced 
 
 **Code:** [reference/src/input.js](reference/src/input.js)
 
-By now the surface, layers, display, mapping and brush engine are all proven. This layer only has to turn pointer events into the same samples the recordings contain. If a live stroke looks wrong but the same stroke replayed from a file looks right, the problem is here.
+By now the surface, layers, display, mapping and brush engine have passed their checks. This layer only has to turn pointer events into the same samples the recordings contain. Passing checks narrow the search; they do not prove the lower layers right for every input. So when a live stroke looks wrong, save it and replay it next: if the replay looks right, look here first; if the replay looks wrong too, the problem is below this layer, or shared by both paths.
 
 ## Events to handle
 
@@ -15,14 +15,27 @@ canvas.style.touchAction = 'none';
 canvas.addEventListener('pointerdown', onDown);
 canvas.addEventListener('pointermove', onMove);
 canvas.addEventListener('pointerup', onUp);
-canvas.addEventListener('pointercancel', onUp);
+canvas.addEventListener('pointercancel', onCancel);
+canvas.addEventListener('lostpointercapture', onCancel);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 ```
 
 * **`touch-action: none`** stops the browser from treating pen and touch as panning, zooming or scrolling. Without it, the browser may hold back or cancel moves while it decides.
 * **Pointer capture** (`setPointerCapture` on `pointerdown`) keeps moves coming when the pen leaves the canvas mid-stroke. It throws for script-made events, which have no active pointer; catch the error, or a replay through the DOM loses its first sample. This happened in the reference's own test.
 * **`contextmenu`**: a pen barrel button, or press-and-hold on some systems, opens a context menu. On Windows, see also [Windows pen behaviors](../pen-input-on-windows/windows-pen-behaviors/README.md) for the shell's own feedback and gestures.
-* **`isPrimary`**: ignore non-primary pointers, so a palm or a second finger does not start a second stroke.
+
+## Which pointers to accept
+
+`isPrimary` does not keep a palm out. It is decided separately for each pointer type, so a pen and a touch can both be primary at the same time. Filter by type instead, and lock onto one pointer for the length of a stroke. The reference's policy:
+
+* **Pen and mouse start strokes; touch does not.** Touch is ignored completely, including for the brush preview, so a resting palm or finger does nothing. The mouse draws only with the left button. Pass `{ accept: { touch: true } }` to the app to change this.
+* **One stroke at a time.** From `pointerdown` until the stroke ends, events from every other pointer are ignored. They cannot add points, end the stroke or move the preview.
+
+## Cancellation and lost capture
+
+The browser sends `pointercancel` when it takes a pointer away, for example to start a gesture. The reference **discards the stroke in progress**: its ink was only on the stroke layer and is cleared, and the cancel event adds no position (its coordinates are not a place the pen drew). Keeping the ink instead is also a reasonable choice; pick one and test it.
+
+`lostpointercapture` normally follows `pointerup`. If it arrives while a stroke is still active, capture was taken away without an up event, and the reference treats it as a cancel. Without that, input can stay stuck in the drawing state, and the next `pointerdown` is ignored.
 
 ## Coalesced events
 
@@ -46,7 +59,7 @@ Chromium also has `pointerrawupdate`, fired for every report without waiting for
 
 | Property | Notes |
 | --- | --- |
-| `clientX`, `clientY` | Fractional CSS pixels. Map with layer 3; never round. |
+| `clientX`, `clientY` | CSS pixels, often fractional. Map with layer 3; never round. In Chromium on Windows these are screen positions, not digitizer positions: the fraction comes from display scaling. See [What the fractions are](3-display.md#what-the-fractions-are-and-are-not). |
 | `pressure` | 0 to 1. A mouse reports 0.5 while a button is down and 0 otherwise. A hovering pen reports 0. |
 | `tiltX`, `tiltY` | −90 to 90 degrees. Newer browsers also offer `altitudeAngle` and `azimuthAngle`. |
 | `twist` | 0 to 359 degrees, for pens that report rotation |
@@ -82,7 +95,11 @@ Three things differ from a real pen: there are no coalesced events (hence the fa
 | I1 | 110 script-made pointer events arrive as 110 samples at the document positions they were aimed at | Lost first sample; mapping errors; rounding |
 | I2 | Those samples drawn live, and the same samples replayed straight into the engine, give identical pixels | Anything in the live path that changes the stroke |
 | I3 | The canvas has `touch-action: none` | Browser gestures taking the pen |
+| I4 | A touch stroke and a right-button mouse press produce no samples and no ink | Touch or a palm starting strokes; `isPrimary` used as palm rejection |
+| I5 | During a pen stroke, a touch and a second pen produce no samples; the stroke gets exactly its own 52 samples and ends with its own `pointerup` | Other pointers adding to or ending a stroke |
+| I6 | `pointercancel` clears the ink of the stroke in progress, adds no position, and the next stroke draws normally | Cancelled strokes committed; state left stuck |
+| I7 | `lostpointercapture` mid-stroke does the same; after a normal `pointerup` it does nothing | Input stuck in the drawing state |
 
 ## What only a real pen can test
 
-Coalesced events, real timing, pressure and tilt ranges, the eraser, hover, palm rejection, and how a particular browser, operating system and driver behave together. Draw, save the stroke, and if it shows something new, add it to the recordings.
+Coalesced events, real timing, pressure and tilt ranges, the eraser, hover, palm rejection with a real hand (I4 and I5 test the policy, not the hardware), when the browser actually sends `pointercancel`, and how a particular browser, operating system and driver behave together. Draw, save the stroke, and if it shows something new, add it to the recordings.

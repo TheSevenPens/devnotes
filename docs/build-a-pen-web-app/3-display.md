@@ -33,9 +33,19 @@ try { observer.observe(canvas, { box: 'device-pixel-content-box' }); }
 catch { observer.observe(canvas); }   // browsers without it
 ```
 
-The observer also fires when `devicePixelRatio` changes, for example when the window moves to a monitor with a different scale, or the user zooms. Setting `canvas.width` clears the canvas, so repaint after it.
+Observing `device-pixel-content-box` also catches a change of `devicePixelRatio` (the window moving to a monitor with a different scale, or the user zooming), because the number of device pixels changes even when the CSS size does not. Observing the plain content box, as the fallback below does, does not: the CSS size stays the same, so the observer is not called. Setting `canvas.width` clears the canvas, so repaint after it.
 
-Safari did not support `device-pixel-content-box` when this was written; that was not re-checked. The reference falls back to the multiplied estimate. In Chromium, forcing the fallback still passed every check at every scale tested, including with the canvas at a 0.37 and 0.5 CSS pixel offset. So the fallback's weakness was not reproduced here, and the fallback has not been tested in Safari itself.
+Safari did not support `device-pixel-content-box` when this was written; that was not re-checked. The reference falls back to the multiplied estimate. In Chromium, forcing the fallback still passed every check at every scale tested, including with the canvas at a 0.37 and 0.5 CSS pixel offset. Each of those runs started a fresh page at its scale, so they say nothing about a scale change in a page that is already open, and that is where the fallback falls short (see the Chromium target note in the [README](README.md#target-browser-chromium)). This is recorded, not fixed: the guide targets Chromium. Listening for a `devicePixelRatio` change with `matchMedia('(resolution: …dppx)')` and re-measuring would be the fix if Safari ever matters.
+
+## When the canvas changes size
+
+The document is created at the canvas's first backing-store size. After that, the reference follows one policy:
+
+* **The document grows to cover the canvas, and never shrinks.** When the canvas gets bigger, every layer is enlarged. Newly exposed space is empty paper and can be drawn on.
+* **Existing pixels keep their document coordinates**, anchored at the top left. Shrinking the window hides part of the document; growing it again shows it.
+* **After a display-scale change, existing work keeps its pixel size.** One document pixel is one device pixel, so on a monitor with a higher scale the same drawing looks smaller. Keeping its physical size would need a view transform (zoom), which the reference does not have.
+
+Without a policy, the canvas grows while the document does not: pointer positions in the new area map to coordinates outside the document, and anything drawn there is lost. Check D5 enlarges the canvas after start-up, draws in the new area, and checks the ink reaches both the document and the screen.
 
 ## Presenting
 
@@ -43,13 +53,21 @@ Safari did not support `device-pixel-content-box` when this was written; that wa
 
 ## Mapping pointer positions
 
-Pointer event coordinates (`clientX`, `clientY`) are CSS pixels relative to the viewport, and they are fractional. Convert them with the canvas's current box, every time:
+Pointer event coordinates (`clientX`, `clientY`) are CSS pixels relative to the viewport, and they are often fractional. Convert them with the canvas's current box, every time:
 
 ```js
 const r = canvas.getBoundingClientRect();
 const x = (e.clientX - r.left) * (canvas.width / r.width);
 const y = (e.clientY - r.top) * (canvas.height / r.height);
 ```
+
+### What the fractions are, and are not
+
+**Pen positions in a web page are screen coordinates, not digitizer coordinates.** A tablet's digitizer resolves positions far more finely than the screen (on the order of 100 to 200 lines per millimetre), and a WM\_POINTER application on Windows can read that precision through `ptHimetricLocationRaw` (see [Stage 4](../pen-input-on-windows/pipeline/4-device-to-desktop.md)). In Chromium on Windows, pointer events did not carry it: positions were whole device pixels. They show fractions in CSS pixels because CSS pixels are device pixels divided by the display scale. At 175%, device pixel 701 is 400.571… CSS pixels. The fraction comes from that division, not from the pen. [Stage 5](../pen-input-on-windows/pipeline/5-desktop-to-canvas.md) describes the same effect in native frameworks.
+
+So do not read fractional `clientX` values as sub-pixel pen precision, and do not build features (smoothing thresholds, jitter detection, "precision" claims) on the assumption that they are. Mapped to device pixels with the ratio below, positions should land on, or very near, whole numbers. Keep the fraction anyway: rounding in CSS pixels moves points by up to half a CSS pixel, which is more than one device pixel at high scales.
+
+This was observed on Windows. macOS and other systems have not been checked.
 
 Use the ratio `canvas.width / r.width`, not `devicePixelRatio`. The ratio is what the canvas actually has; `devicePixelRatio` is what it should have. If they differ, the ratio still maps correctly and D1 reports the size problem separately. Do not cache the rectangle across scrolls, resizes or zoom changes. Do not round the result.
 
@@ -59,8 +77,9 @@ Use the ratio `canvas.width / r.width`, not `devicePixelRatio`. The ratio is wha
 | --- | --- | --- |
 | D1 | The backing store is within one pixel of the CSS size × `devicePixelRatio` | Backing store sized in CSS pixels; not resized after a scale change |
 | D2 | A one-pixel checkerboard drawn into the layers and presented reads back from the canvas unchanged | Present path converting, offsetting or smoothing |
-| D3 | Document → client → document round trip is exact to 1e-6 px | Mapping that rounds or uses the wrong ratio |
+| D3 | The canvas box's top-left and bottom-right corners map to document (0, 0) and (width, height), and a document → client → document round trip is exact to 1e-6 px | Mapping that rounds, uses the wrong ratio, or ignores the canvas offset. A round trip alone passes when both directions share a mistake; the corners do not. |
 | D4 | On screen, the same checkerboard is intact: every device pixel inside the canvas is pure black or white and differs from its neighbours | The browser scaling the canvas. Only this check sees what reaches the screen. |
+| D5 | After the canvas is enlarged, the document is at least as large, and a stroke in the newly exposed area reaches the document and the screen | No resize policy; ink lost outside the original document |
 
 D4 needs a screenshot at the real device scale, so it runs in [run-selftest.mjs](reference/run-selftest.mjs), not in the page. It checks 4.5 million screen pixels at scale 3.
 
@@ -68,6 +87,7 @@ D4 needs a screenshot at the real device scale, so it runs in [run-selftest.mjs]
 
 * **Backing store in CSS pixels.** Everything is blurred at scales above 1. D1 and D4 fail.
 * **Mapping with `devicePixelRatio` and a cached rectangle.** Correct until the user scrolls or zooms, then offset.
-* **Rounding `clientX`.** Pointer events carry fractions; rounding them makes slow strokes faceted.
+* **Rounding `clientX`.** At scales above 1, rounding a CSS-pixel position moves it by up to half a CSS pixel, which is more than a device pixel, and makes slow strokes faceted.
+* **Treating fractional positions as digitizer precision.** See [What the fractions are](#what-the-fractions-are-and-are-not).
 * **Testing at only one scale.** Most mistakes here are invisible at scale 1. Run the checks at 1, 1.25, 1.5, 1.75, 2 and 3.
 * **Trusting emulated scales.** See [Verifying](7-verifying.md#emulated-display-scales-give-false-failures): under Playwright's emulated scale, Chromium reported the device-pixel box in CSS pixels.

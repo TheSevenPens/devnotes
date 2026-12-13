@@ -19,6 +19,19 @@ export class LayerStack {
     this.dirty = new Rect(0, 0, width, height);
   }
 
+  // Viewport policy: the document grows to cover the canvas and never shrinks. Existing
+  // pixels keep their document coordinates (anchored top-left). Newly exposed space is
+  // empty paper and can be drawn on. Because one document pixel is one device pixel,
+  // after a display-scale change existing work keeps its pixel size, so it looks
+  // larger or smaller on screen; zoom is left to a view transform, which this does not have.
+  grow(width, height) {
+    if (width <= this.width && height <= this.height) return false;
+    for (const k of ['paint', 'stroke', 'overlay', 'composite']) this[k] = this[k].grownTo(width, height);
+    this.width = this.paint.width; this.height = this.paint.height;
+    this.dirty = new Rect(0, 0, this.width, this.height);
+    return true;
+  }
+
   markDirty(rect) { if (rect && !rect.isEmpty) this.dirty = this.dirty.union(rect); }
 
   // Merge the stroke layer into paint at the stroke's opacity, then clear it.
