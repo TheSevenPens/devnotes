@@ -54,6 +54,8 @@ These are the mistakes found again and again in real pen apps, including this gu
 | M22 | Draw | Document not grown with the canvas (fixed-size documents excepted when intended) | Nothing drawn in newly exposed space after enlarging the window | Enlarge the window, draw in the new area | Ink appears, or the fixed document is a stated design ([D5](3-display.md#checks)) |
 | M23 | All | Display checks run under Playwright's emulated `deviceScaleFactor` | False blur failures in tests | Read the test runner | Real device scale via `--force-device-scale-factor` ([Verifying](7-verifying.md#emulated-display-scales-give-false-failures)) |
 | M24 | All | Checks that cannot fail, or whose names claim more than they assert | Green tests over broken behavior | For each important check, put the fault back | The check fails ([Confirming the checks can fail](7-verifying.md#confirming-the-checks-can-fail)) |
+| M25 | All | `willReadFrequently: true` on a canvas that is shown | Ink trails the pen; frames drop at high display scales, while the page's own code looks fast | Search for `willReadFrequently` | Not set on any displayed canvas; tests read the app's own buffers ([Performance](performance.md#traps)) |
+| M26 | All | No speed budget, or speed only measured at the end | Sluggish drawing found by a person with a pen, after everything passed | Look for frame-time, dropped-frame and pen-to-pixel checks | A budget checked at each layer from Layer 3, in a visible Chrome with the graphics card ([Performance](performance.md)) |
 
 ## Step 3: by layer
 

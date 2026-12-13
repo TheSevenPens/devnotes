@@ -1,0 +1,50 @@
+---
+description: How fast a pen app must be, how to measure it at every layer, and the traps that make a correct app feel sluggish.
+---
+
+# Performance: a budget, checked at every layer
+
+An app can pass every check in this guide and still feel bad: the ink trails the pen, and it looks as if the tablet is at fault. Nothing in the earlier layers catches this, because they check that the output is *correct*, not that it arrives *in time*. This page adds the missing check.
+
+## What a budget is
+
+A screen refreshes about 60 times a second, so a new picture is due every **16.7 milliseconds**. That time is a **frame**. If the page has not finished its work when a frame is due, the screen shows the old picture again: a **dropped frame**. A few dropped frames while drawing are enough to make a stroke feel sticky.
+
+The browser needs part of each frame for itself: putting the page together and getting it to the screen. So the app gets only a share. A **budget** is that share, decided in advance and then checked like any other test:
+
+| Measure | What it is | A sensible budget |
+| --- | --- | --- |
+| **App work per frame** | Time the page's own code spends per frame: handling input, placing dabs, compositing, copying pixels to the canvas, updating readouts | About 4 ms, leaving the rest of the frame to the browser |
+| **Dropped frames** | Frames where nothing new reached the screen while the pen was moving | None during an ordinary stroke |
+| **Pen to pixel** | Time from the pen event to its ink being on screen | One to two frames (about 17 to 33 ms) |
+
+The numbers are starting points, not rules. What matters is that there *are* numbers, so a change that makes the app slower fails a check instead of being noticed weeks later as a feeling.
+
+## Measure at every layer, from Layer 3 on
+
+Once there is a canvas on screen ([Layer 3](3-display.md)), every layer can make the app slower. Check the budget at the end of each layer, with the same stroke each time (a recording from [Layer 4](4-recordings.md) once it exists). A slowdown then shows up in the layer that caused it.
+
+The Gemini build for [devnotes #61](https://github.com/TheSevenPens/devnotes/issues/61) shows why. Every one of its correctness checks passed, at every layer. Speed was only looked at when a person drew with a real pen at the end and found it sluggish. The cause had gone in at its second stage.
+
+## How to measure
+
+**Measure in a real, visible Chrome window, with the graphics card in use.** Headless Chrome, which automated tests usually run, draws without the graphics card. The most expensive work in a canvas app often happens there: getting the canvas's pixels to the graphics card and onto the screen. That work happens inside the browser, outside the page's JavaScript, so timing the page's own functions does not see it. In the Gemini build, the page's own code took under a millisecond per frame, measured headless, while a visible Chrome at 225% display scale was dropping more than half its frames.
+
+What to record:
+
+* **App work per frame:** `performance.now()` around the page's per-frame work.
+* **Dropped frames:** the time between successive `requestAnimationFrame` callbacks while a stroke is drawn. Gaps much longer than one frame are drops.
+* **Pen to pixel:** from the event's `timeStamp` to the frame in which its ink is drawn. This measures up to the browser handing the frame over, not to the light leaving the screen; for the last part, use the Performance panel in Chrome's DevTools, which shows what the browser does after the page.
+
+Drive the stroke the same way each time: trusted pen input through the DevTools Protocol, or Windows injection ([Testing with real input](testing-with-real-input.md)), at more than one display scale. High display scales mean more pixels and show problems first.
+
+## Traps
+
+* **`willReadFrequently` on the canvas you display.** `canvas.getContext('2d', { willReadFrequently: true })` tells Chrome the page will read the canvas's pixels back often. Chrome then keeps the canvas in ordinary memory and draws it without the graphics card, and every frame the changed canvas has to be sent to the graphics card to be shown. It is easy to turn on for a good reason (self-tests that read pixels back) and hard to notice, because the cost is inside the browser. In the Gemini build, copying pixels onto such a canvas took 4 to 6 ms per frame, and 40 to 59 of 72 frames were dropped. Do not set it on a canvas that is shown. If tests need to read pixels, read them from the app's own buffers (this guide's layers are already arrays), or from a separate canvas used only by the tests.
+* **A big job at pen-up.** Committing the whole stroke at once, by recompositing its entire bounding box when the pen lifts, stalls the frame in which the stroke ends. Long strokes make it worse. Commit in small pieces as the stroke grows, or spread the work over frames.
+* **Waiting for the next frame.** Drawing new input in the next `requestAnimationFrame`, as this guide's reference does, keeps work to once per frame, but adds up to a frame of delay. That is usually the right trade. If ink must follow more closely, Chrome offers a low-latency canvas (`getContext('2d', { desynchronized: true })`) and `pointerrawupdate` events; neither has been measured for this guide.
+* **Large overlays.** An outline bigger than the brush, redrawn every frame, costs more than a small circle. See [The overlay](2-layers.md#the-overlay).
+
+## The hardware cursor always leads
+
+The Windows pointer is drawn by the graphics hardware, outside any app, so it moves before any web page can draw. Even a fast app shows its ink a frame or two behind it. Judge an app by whether the ink keeps up smoothly, not by whether it sits exactly under the cursor.
