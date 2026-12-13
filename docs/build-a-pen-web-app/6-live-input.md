@@ -62,10 +62,24 @@ Chromium also has `pointerrawupdate`, fired for every report without waiting for
 | `clientX`, `clientY` | CSS pixels, often fractional. Map with layer 3; never round. In Chromium on Windows these are screen positions, not digitizer positions: the fraction comes from display scaling. See [What the fractions are](3-display.md#what-the-fractions-are-and-are-not). |
 | `pressure` | 0 to 1. A mouse reports 0.5 while a button is down and 0 otherwise. A hovering pen reports 0. |
 | `tiltX`, `tiltY` | −90 to 90 degrees. Newer browsers also offer `altitudeAngle` and `azimuthAngle`. |
-| `twist` | 0 to 359 degrees, for pens that report rotation |
+| `twist` | 0 to 359 degrees of barrel rotation, for pens that report it. **Chromium on Windows before version 157 reports only 0 to 179**; see [the twist bug](#known-chromium-bug-twist-on-windows-before-157). |
 | `buttons` | Bit 1 is the tip or left button, bit 2 the barrel button, bit 32 the eraser |
 | `pointerType` | `pen`, `mouse` or `touch` |
 | `timeStamp` | Milliseconds, high resolution in most browsers. Coalesced events carry their own. |
+
+### Known Chromium bug: twist on Windows before 157
+
+On Windows, Chromium took the pen's barrel rotation modulo 180 before reporting it as `twist`. Rotating the pen a full turn gave 0 to 179, then 0 to 179 again: the second half-turn repeated the first, so half the angles could never be reported, and 10° and 190° were indistinguishable.
+
+The cause was one line in `ui/views/win/pen_event_processor.cc`, which applied `% 180` to `POINTER_PEN_INFO.rotation` (already 0 to 359), probably copied from the touch path, where a contact ellipse's orientation really does repeat every 180°.
+
+* **Fixed by:** [Fix PointerEvent.twist range on Windows](https://chromium-review.googlesource.com/c/chromium/src/+/8471367) (commit `7a14b8633d16`, landed 1 October 2026, position 1709620). The commit links no bug report.
+* **First version with the fix:** Chrome 157 (157.0.8084.0 Canary; 157.0.8103.14 Stable), per [Chromium Dash](https://chromiumdash.appspot.com/commit/7a14b8633d16b931a2c7644fb5359b9f79b8f38d).
+* **Who sees the bug:** any Chromium-based browser on Windows built before that commit: Chrome before 157, and Edge and other Chromium browsers on an older engine.
+* **What to do:** if your app uses `twist`, check the browser's major version (`navigator.userAgentData` or the user agent string) and treat `twist` from older Windows Chromium as ambiguous by 180°, or ignore it there. A rotation readout that sweeps 0 to 179 twice per turn is this bug, not the pen.
+* **Other platforms:** the macOS code path used `% 360` and was not affected. Not checked on Linux.
+
+Found while testing barrel rotation with a pen that reports it; the source was traced in Chromium's code.
 
 ## Drawing once per frame
 
