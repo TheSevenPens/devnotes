@@ -61,7 +61,7 @@ The selection is shown as "marching ants" on the overlay. Drawing them never tou
 | Reference | The current layer, or all visible layers (fill under lineart on another layer) |
 | Tolerance | How different a colour can be and still be filled |
 | Expand | Grow the fill by 0 to 4 pixels, under anti-aliased line edges |
-| Close gaps | Off, or a gap size: gaps in lines up to that size are treated as closed for the fill |
+| Close gaps | A gap size, **on by default** (a few pixels), or off: gaps in lines up to that size are treated as closed for the fill. Essential for flats under hand-drawn lineart |
 | Anti-aliasing | The fill's edge, on or off |
 
 ## Rules

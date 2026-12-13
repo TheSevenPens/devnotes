@@ -31,7 +31,7 @@ A lasso is a polygon with many points: the path the pen took, closed when it lif
 * **Non-zero:** a point is inside if the outline winds around it at all. Everything the lasso encloses is selected, however it got there.
 * **Even-odd:** a point is inside if a line from it to the edge crosses the outline an odd number of times. Where the lasso crosses itself, holes appear, and **going round an area twice deselects it**.
 
-The second is surprising when it happens with a pen: an artist who circles a shape twice to be sure gets nothing. This guide uses **non-zero** for lassos (check SE2). Apps differ, and some let the artist choose; check the ones you want to match.
+The second is surprising when it happens with a pen: an artist who circles a shape twice to be sure gets nothing, and a lasso that loops over itself leaves holes nobody drew. **Use non-zero for lassos** (check SE2). Some apps offer even-odd as well; it is rarely what an artist means with a freehand lasso, so this guide does not recommend offering it.
 
 ## Combining selections
 

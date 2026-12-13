@@ -52,4 +52,4 @@ If applying would cut off pixels outside the canvas (layers have fixed edges her
 [🪣]  Sample: (Layer)(All layers)  Tolerance [ 16 ]  Close gaps [ 4 ] px  Expand [ 1 ] px  ☑ Anti-alias
 ```
 
-Defaults that suit flats under lineart: sample all layers, a small tolerance, a few pixels of gap closing and one of expand ([Fill](../build-a-pen-web-app/painter-depth/13-fill.md)).
+Defaults that suit flats under lineart: sample all layers, a small tolerance, a few pixels of gap closing (on by default: without it, one small break in a line floods the picture) and one of expand ([Fill](../build-a-pen-web-app/painter-depth/13-fill.md)).

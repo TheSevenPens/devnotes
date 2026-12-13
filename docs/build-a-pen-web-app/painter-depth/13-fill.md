@@ -27,7 +27,7 @@ A fill that works on a test shape fails on real drawings in two ways, shown here
 
 ### Gaps
 
-Hand-drawn lines have small breaks, and a fill leaks through them and floods the whole picture. **Gap closing** treats breaks up to a set size as closed:
+Hand-drawn lines have small breaks, and a fill leaks through them and floods the whole picture. **Gap closing** treats breaks up to a set size as closed. It is not an extra: for filling flats under real lineart it is essential, so turn it on by default, with a small gap size the artist can change. It works like this:
 
 1. Thicken every line (everything that is not fillable) by half the gap size.
 2. Flood fill inside the thickened lines: the gap is now closed.
