@@ -29,9 +29,9 @@ Last run, Chromium headless:
 
 | Run | Result |
 | --- | --- |
-| Scales 1, 1.25, 1.5, 1.75, 2, 3 | 32/32 at every scale |
-| Scales 1.25 and 1.5, canvas offset 0.37 CSS px | 32/32 |
-| Fallback sizing, scales 1, 1.5 and 2 | 32/32 |
+| Scales 1, 1.25, 1.5, 1.75, 2, 3 | 36/36 at every scale |
+| Scales 1.25 and 1.5, canvas offset 0.37 CSS px | 36/36 |
+| Fallback sizing, scales 1, 1.5 and 2 | 36/36 |
 
 Each run starts a fresh page at its scale. None of them changes the scale of a page that is already open.
 
@@ -41,7 +41,7 @@ Each run starts a fresh page at its scale. None of them changes the scale of a p
 node check-faults.mjs
 ```
 
-For each of 14 known faults, this copies the reference to a temporary folder, puts the fault in, runs the self-test at scale 1, and expects the named check to fail. Last run, every fault was caught:
+For each of 16 known faults, this copies the reference to a temporary folder, puts the fault in, runs the self-test at scale 1, and expects the named check to fail. Last run, every fault was caught:
 
 | Fault put back | Check expected to fail | Checks that failed |
 | --- | --- | --- |
@@ -50,7 +50,9 @@ For each of 14 known faults, this copies the reference to a temporary folder, pu
 | Timestamps rounded on save | R1 | R1 |
 | Pressure not interpolated between samples | B3 | B3 |
 | A long input gap stamps an extra, larger dab | B4 | B4 |
-| Dabs spaced three diameters apart | B6 | C3, D5, B2, B3, B6, I6, I7, I8 |
+| Stroke blend adds dabs instead of keeping the maximum | B9 | B9 |
+| Airbrush rate ignored | B10 | B10 |
+| Dabs spaced three diameters apart | B6 | C3, D5, B2, B3, B6, B7, B8, B9, I6, I7, I8 |
 | Touch accepted | I4 | I4 |
 | Any accepted pointer can take over during a stroke | I5 | I5 |
 | A cancelled stroke is committed | I6 | I6, I7 |

@@ -8,6 +8,19 @@ description: Layer 5. Turning pen samples into dabs, spaced by distance, tested 
 
 The brush engine takes samples (position, pressure) and produces paint. At this layer it is driven only by layer 4: `playStroke(samples)` draws a whole recording with no clock and no DOM. Nothing here knows about pointer events.
 
+## Where dabs go: four approaches
+
+The pen reports positions; the engine decides where to stamp dabs. There are four common answers, and each fixes a problem with the one before. The reference implements all four (`placement` and `airbrushRateHz` options) so they can be compared with the same recording.
+
+| Approach | How it works | Problem it has | Check |
+| --- | --- | --- | --- |
+| **1. A dab on every sample** (`placement: 'every-sample'`) | Stamp at each reported position | A pen held still keeps reporting the same position, so dabs pile up there; with build-up (flow) the spot darkens the longer the pen rests. Fast moves leave gaps between samples. Output depends on the event rate | B7 |
+| **2. A dab on every new position** (`'new-position'`) | Skip a sample at the same position as the last dab | Fixes the pile-up on a still pen. Still leaves gaps on fast moves: at 20 px between samples, dabs are 20 px apart | B7 |
+| **3. Dabs spaced by distance** (`'distance'`, the default) | Walk along the path and stamp every `spacing × diameter`, interpolating position and pressure between samples, carrying the leftover distance into the next segment | Neither problem: holding still adds nothing, fast moves are filled in, and the result does not depend on how input was split into events. This is what Krita does by default | B1, B2, B7 |
+| **4. Dabs spaced by time** (`airbrushRateHz`, added to 3) | Also stamp at a fixed rate, by the samples' timestamps, at the position interpolated for that moment, even when the pen is still | Not a problem but a different tool: an airbrush. Holding still builds paint up on purpose, so it only makes sense with flow (below). Krita offers it as an "airbrush" option | B10 |
+
+The rest of this page describes approach 3, which the reference uses unless told otherwise.
+
 ## Dabs, spaced by distance
 
 The engine stamps round dabs along the path. The distance between dabs is a fraction of the dab diameter (`spacing`, 0.15 by default), with a floor of half a pixel so tiny dabs cannot stall it.
@@ -22,9 +35,25 @@ Diameter is `size × (minSizeFraction + (1 − minSizeFraction) × curve(pressur
 
 Replaying the same recording through each curve is how to see what a pressure curve does to a real stroke, without a person drawing it three times.
 
-## Time is not used
+## Time is not used, except by the airbrush
 
-The engine ignores `timeUs`. Spacing is by distance; pressure is interpolated by distance. This makes it immune to the slow second point and to uneven event timing. If you add something that uses time (velocity-based width, a smoothing filter with a time constant, an airbrush that deposits per millisecond), check B4 against recordings with uneven timing before trusting it.
+With the airbrush off (the default), the engine ignores `timeUs`. Spacing is by distance; pressure is interpolated by distance. This makes it immune to the slow second point and to uneven event timing (B4).
+
+The airbrush is the deliberate exception: it uses sample timestamps, not the wall clock, so a recording replays the same way every time. Its dabs do not reset the distance spacing. Note what it does with the slow second sample: a 30 ms gap after pen-down at 100 Hz adds three dabs at the start of the stroke, which is correct for an airbrush (the pen was there for 30 ms) and would be a blob for anything else. Anything else that uses time (velocity-based width, a smoothing filter with a time constant) should be checked against recordings with uneven timing before it is trusted.
+
+## Opacity, flow and build-up
+
+Dabs overlap heavily. With spacing at 15% of the diameter, a point on the stroke's centre line is under six or seven dabs. What happens where they overlap is a choice, and it decides what "opacity" means:
+
+* **Do nothing special: every dab is painted over the last (flow).** Each dab adds its alpha on top: two at 50% give 75%, three give 87.5%. A stroke at 30% comes out nearly opaque in the middle (B8 measures 0.97), and denser stroke parts come out darker than sparse ones, so the result depends on dab spacing and on how many samples land close together. Painting programs call this **flow**, and use it on purpose for build-up and airbrush effects (`blend: 'flow'`).
+* **Paint the stroke into its own buffer, keeping the maximum, and apply opacity once (stroke opacity).** Each pixel of the stroke layer keeps the highest alpha any dab gave it, and the whole stroke is composited onto the paint at its opacity when it is drawn. A stroke at 30% is 30% everywhere, and a stroke that crosses itself does not darken. Separate strokes still build up on each other, as paint does. This is the reference's default (`blend: 'stroke'`), using the stroke layer from [Layers](2-layers.md#the-stroke-layer-and-opacity).
+
+**When pressure controls opacity** (`opacityFromPressure`), each dab's alpha comes from the pressure curve at that point:
+
+* With flow, a light section still darkens wherever dabs are dense, so pressure loses much of its meaning: 0.2 pressure can render close to opaque.
+* With stroke opacity, each pixel shows the heaviest pressure that touched it within the stroke. A light stroke crossing itself stays light (B9 measures 0.2); where a heavy part overlaps a light part, the heavy one wins, which is what artists usually expect. A second stroke over the first builds up (0.2 then 0.2 gives 0.36).
+
+Painting programs such as Photoshop and Krita expose both as separate controls: **opacity** caps the stroke, **flow** sets each dab's contribution. For a tool that compares pressure curves, use stroke opacity, or label clearly which one is active: otherwise differences between views can come from dab density rather than from pressure.
 
 ## Where a stroke ends
 
@@ -44,10 +73,14 @@ The reference draws straight between samples, with no smoothing. Klecks, for com
 | B4 | A stroke whose second sample is 30 ms late renders pixel-for-pixel the same as the same path with even 5 ms timing | Time leaking into the engine: a blob, a gap or a hook at the start |
 | B5 | Noisy pressure near zero never shrinks a dab below the minimum size | Strokes that break up at light pressure |
 | B6 | In the rendered hardware recording, the pixels at least half covered form one connected region containing every dab's centre | A stroke that breaks up on real data |
+| B7 | A pen held still for 100 samples, then moved in 20 px steps: every-sample stamps 100 dabs on the still point; new-position stamps 1 but leaves 20 px gaps; distance stamps 1 and leaves no gap larger than the spacing | The placement ladder, measured |
+| B8 | The same dense stroke at 30%: as flow its centre builds up past 0.95; as stroke opacity it is exactly 0.3 | Opacity building up inside a stroke when it should not |
+| B9 | Pressure-to-opacity at pressure 0.2, stroke opacity: a stroke crossing itself stays at 0.2; a second stroke over it gives 0.36 | Overlaps inside a stroke darkening; separate strokes not building up |
+| B10 | Airbrush at 100 Hz, pen still for 500 ms, flow 0.2: 51 dabs and alpha above 0.99; with the rate at 0, one dab at 0.2 | Airbrush not depositing, or depositing when off |
 
 B1, B2 and B3 are exact (to 1e-9 px). They are possible only because the input is synthetic and its ideal output is known: B3 computes the expected diameter from the ramp's formula, not from the engine. B4 and B6 look at rendered pixels rather than the dab list, so they test what is drawn.
 
-Each of B3, B4 and B6 has been confirmed to fail when the fault it targets is put back; see [Verifying](7-verifying.md#confirming-the-checks-can-fail).
+Each of B3, B4, B6, B9 and B10 has been confirmed to fail when the fault it targets is put back; see [Verifying](7-verifying.md#confirming-the-checks-can-fail).
 
 ## Things that go wrong
 
