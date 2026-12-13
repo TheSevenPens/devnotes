@@ -9,6 +9,7 @@ Pointer injection means producing pen input from code. A program creates the poi
 ## Why inject pen input
 
 * **Automated tests.** A test can draw a known stroke and check what the application did with it. No person and no tablet are needed.
+* **Testing web pages in a real browser.** Script-made events in a page are untrusted and skip the operating system. Injected input reaches the browser as a pen's would. See [Testing with real input](../../build-a-pen-web-app/testing-with-real-input.md), which also covers the macOS equivalent.
 * **Repeatable bug reports.** A stroke that shows a problem can be recorded once and played back as often as needed, on any machine.
 * **Investigating Windows itself.** Several pages here used injection to find out what Windows does with pen input, for example [How we found the hover cursor](../windows-pen-behaviors/windows-ink-hover-cursor/how-we-found-it.md).
 
