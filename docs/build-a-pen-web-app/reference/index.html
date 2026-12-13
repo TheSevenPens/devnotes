@@ -56,7 +56,9 @@
   };
   if (params.has('selftest')) {
     const { runSelfTest } = await import('./src/selftest.js');
-    const results = await runSelfTest(app);
+    let results;
+    try { results = await runSelfTest(app); }
+    catch (e) { results = [{ id: 'ERR', name: 'the self-test stopped with an error', pass: false, detail: e.stack ?? String(e) }]; }
     const el = document.getElementById('results');
     el.style.display = 'block';
     el.textContent = results.map(r => `${r.pass ? 'PASS' : 'FAIL'}  ${r.id.padEnd(5)} ${r.name}  ${r.detail}`).join('\n');

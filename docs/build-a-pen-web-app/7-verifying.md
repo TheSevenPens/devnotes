@@ -4,7 +4,9 @@ description: Running every layer's checks, in the page and headless at several d
 
 # Verifying
 
-**Code:** [reference/src/selftest.js](reference/src/selftest.js) · [reference/run-selftest.mjs](reference/run-selftest.mjs)
+**Code:** [reference/src/selftest.js](reference/src/selftest.js) · [reference/run-selftest.mjs](reference/run-selftest.mjs) · [reference/check-faults.mjs](reference/check-faults.mjs)
+
+All of this runs in Chromium, the guide's [target browser](README.md#target-browser-chromium).
 
 ## In the page
 
@@ -27,9 +29,34 @@ Last run, Chromium headless:
 
 | Run | Result |
 | --- | --- |
-| Scales 1, 1.25, 1.5, 1.75, 2, 3 | 23/23 at every scale |
-| Scales 1.25 and 1.5, canvas offset 0.37 CSS px | 23/23 |
-| Fallback sizing, scales 1 to 2, offsets 0, 0.37 and 0.5 | 23/23 |
+| Scales 1, 1.25, 1.5, 1.75, 2, 3 | 28/28 at every scale |
+| Scales 1.25 and 1.5, canvas offset 0.37 CSS px | 28/28 |
+| Fallback sizing, scales 1, 1.5 and 2 | 28/28 |
+
+Each run starts a fresh page at its scale. None of them changes the scale of a page that is already open.
+
+## Confirming the checks can fail
+
+```
+node check-faults.mjs
+```
+
+For each of ten known faults, this copies the reference to a temporary folder, puts the fault in, runs the self-test at scale 1, and expects the named check to fail. Last run, every fault was caught:
+
+| Fault put back | Check expected to fail | Checks that failed |
+| --- | --- | --- |
+| Mapping ignores the canvas's top offset, in both directions | D3 | D3 |
+| Document not grown when the canvas grows | D5 | D5 |
+| Timestamps rounded on save | R1 | R1 |
+| Pressure not interpolated between samples | B3 | B3 |
+| A long input gap stamps an extra, larger dab | B4 | B4 |
+| Dabs spaced three diameters apart | B6 | C3, D5, B2, B3, B6, I6, I7 |
+| Touch accepted | I4 | I4 |
+| Moves from any pointer accepted during a stroke | I5 | I4, I5 |
+| A cancelled stroke is committed | I6 | I6, I7 |
+| Lost pointer capture not handled | I7 | I7 |
+
+The D3 fault shows why the corners were added: with the offset dropped from both directions, the round trip alone still passed.
 
 ## Emulated display scales give false failures
 
@@ -41,15 +68,18 @@ So: if a display check fails only under an emulated scale, test at a real one be
 
 ## Other things the test runs found
 
+* **The first version of R1 checked four fields.** Rounding of `timeUs` passed unnoticed. R1 now compares every field, with values chosen to expose rounding. (Found in review, [issue #39](https://github.com/TheSevenPens/devnotes/issues/39).)
+
 * **`setPointerCapture` throws for script-made events.** The first run lost the first sample of every replayed stroke (I1: 109 of 110 samples). Fixed in [input.js](reference/src/input.js) by catching the error.
 * **Memory at scale 3.** The test page crashed at scale 3 when the tests allocated extra full-size layers, and when the screenshot was decoded in the same page. The tests now use small layers, and the runner decodes screenshots in Node.
 * **Rasterizer error near 45°.** S3's first threshold, 0.02 px, failed at 0.066 px. That is the coverage approximation, not a step; the threshold is now 0.1 px. See [Surface](1-surface.md#checks).
 
 ## What the checks do not cover
 
-* Firefox and Safari. Run the page there by hand: open `index.html?selftest`.
+* Firefox and Safari. They are not targets; see the known issues in the [README](README.md#target-browser-chromium). The page runs there by hand (`index.html?selftest`), but results are not tracked.
+* A display-scale change in an open page. Every run uses a fresh page per scale.
 * A real pen. See [Live pen input](6-live-input.md#what-only-a-real-pen-can-test).
-* Whether a stroke looks good. The checks prove the stroke is where the data says it is, at the width the data says. Whether that is a nice stroke is for a person.
+* Whether a stroke looks good. The checks show the stroke is where the data says it is, at the width the data says, for the inputs they use. Whether that is a nice stroke is for a person.
 
 ## Adding checks
 

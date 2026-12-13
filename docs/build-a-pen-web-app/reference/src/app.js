@@ -16,18 +16,19 @@ export class PenApp {
     this.outline = Rect.empty();
     this.ready = new Promise(resolve => {
       this.display.onResize = (w, h) => {
-        // The document is created once, at the first size. Later size changes,
-        // such as moving the window to a monitor with a different scale, only
-        // repaint it. A zoom-and-pan view is the extension point for more.
+        // Created at the first size, then grown to cover the canvas whenever it gets
+        // bigger. See LayerStack.grow for the policy.
         if (!this.layers) {
           this.layers = new LayerStack(w, h);
           this.brush = new BrushEngine(this.layers);
           resolve();
+        } else {
+          this.layers.grow(w, h);
         }
         this.layers.markDirty(new Rect(0, 0, w, h));
       };
     });
-    this.input = new PenInput(canvas, this.display, s => this.queue.push(s));
+    this.input = new PenInput(canvas, this.display, s => this.queue.push(s), null, options.accept);
     const frame = () => { this.drain(); requestAnimationFrame(frame); };
     requestAnimationFrame(frame);
   }
@@ -39,6 +40,7 @@ export class PenApp {
       if (s.phase === 'd') { this.recording = [s]; this.brush.begin(s); }
       else if (s.phase === 'm') { this.recording.push(s); this.brush.add(s); }
       else if (s.phase === 'u') { this.recording.push(s); this.brush.end(s); this.lastStroke = this.recording; }
+      else if (s.phase === 'c') { this.recording = []; this.brush.cancel(); }
       hover = s;
     }
     this.queue.length = 0;
@@ -51,7 +53,7 @@ export class PenApp {
     const ov = this.layers.overlay;
     ov.clear(this.outline);
     this.layers.markDirty(this.outline);
-    if (s.phase === 'u') { this.outline = Rect.empty(); return; }
+    if (s.phase === 'u' || s.phase === 'c') { this.outline = Rect.empty(); return; }
     const d = this.brush.diameterFor(s.phase === 'h' ? 1 : s.pressure);
     this.outline = ov.strokeCircle(s.x, s.y, d / 2, 1, [0.2, 0.5, 1, 0.9]);
     this.layers.markDirty(this.outline);

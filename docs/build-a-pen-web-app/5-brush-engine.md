@@ -36,12 +36,14 @@ The reference draws straight between samples, with no smoothing. Klecks, for com
 | --- | --- | --- |
 | B1 | One 100 px segment and one hundred 1 px segments give the same dabs | Spacing state reset per event |
 | B2 | Constant pressure on a straight line gives exactly even dab gaps | Spacing measured from the wrong point; carried distance lost |
-| B3 | A pressure ramp gives diameters that rise and then fall, monotonically | Pressure not interpolated; curve not monotonic |
-| B4 | A stroke whose second sample is 30 ms late has no dab gap larger than the spacing | Time leaking into the engine |
+| B3 | On a pressure ramp, every dab's diameter equals the diameter computed independently from the ramp's pressure at that dab's position | Pressure not interpolated between samples; wrong size formula |
+| B4 | A stroke whose second sample is 30 ms late renders pixel-for-pixel the same as the same path with even 5 ms timing | Time leaking into the engine: a blob, a gap or a hook at the start |
 | B5 | Noisy pressure near zero never shrinks a dab below the minimum size | Strokes that break up at light pressure |
-| B6 | The real hardware recording draws as one unbroken stroke | Anything the synthetic strokes miss |
+| B6 | In the rendered hardware recording, the pixels at least half covered form one connected region containing every dab's centre | A stroke that breaks up on real data |
 
-B1 and B2 are exact (to 1e-9 px). They are possible only because the input is synthetic and its ideal output is known.
+B1, B2 and B3 are exact (to 1e-9 px). They are possible only because the input is synthetic and its ideal output is known: B3 computes the expected diameter from the ramp's formula, not from the engine. B4 and B6 look at rendered pixels rather than the dab list, so they test what is drawn.
+
+Each of B3, B4 and B6 has been confirmed to fail when the fault it targets is put back; see [Verifying](7-verifying.md#confirming-the-checks-can-fail).
 
 ## Things that go wrong
 

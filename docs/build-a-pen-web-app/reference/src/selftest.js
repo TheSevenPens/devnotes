@@ -141,16 +141,53 @@ export async function runSelfTest(app) {
       const c = app.display.docToClient(x, y), d = app.display.clientToDoc(c.x, c.y);
       worst = Math.max(worst, Math.abs(d.x - x), Math.abs(d.y - y));
     }
-    check('D3', 'document → client → document round trip keeps the fraction', worst < 1e-6, `max error ${worst.toExponential(2)}`);
+    // A round trip passes even if both directions share a mistake, so also check points
+    // whose answer is known without either function: the corners of the canvas's box.
+    const r = canvas.getBoundingClientRect();
+    const tl = app.display.clientToDoc(r.left, r.top), br = app.display.clientToDoc(r.right, r.bottom);
+    const corners = Math.max(Math.abs(tl.x), Math.abs(tl.y), Math.abs(br.x - canvas.width), Math.abs(br.y - canvas.height));
+    check('D3', 'the canvas box corners map to the document corners, and a round trip keeps the fraction',
+      worst < 1e-6 && corners < 1e-6, `round-trip error ${worst.toExponential(2)}, corner error ${corners.toExponential(2)}`);
+  }
+  {
+    // Enlarge the canvas after start-up. The document must grow to cover it, and the new
+    // area must accept ink and reach the screen.
+    const before = { w: canvas.width, h: canvas.height }, r = canvas.getBoundingClientRect();
+    canvas.style.flex = 'none';
+    canvas.style.width = `${r.width + 120}px`;
+    canvas.style.height = `${r.height + 80}px`;
+    const grew = await until(() => canvas.width > before.w && canvas.height > before.h, 3000);
+    app.drain();
+    const L = app.layers, x = before.w + 30, y = Math.min(before.h + 20, canvas.height - 10);
+    const b = new BrushEngine(L, { size: 8 });
+    b.playStroke(synthetic.line(x, y, 0, 40));
+    app.display.present(L.composite, L.compose());
+    const shown = app.display.ctx.getImageData(x + 10, y, 1, 1).data;
+    const inked = x + 10 < L.width && y < L.height ? L.paint.get(x + 10, y)[3] : 0;   // outside the document: no ink
+    check('D5', 'after the canvas grows, the document grows with it and the new area takes ink',
+      grew && L.width >= canvas.width && L.height >= canvas.height && inked > 0.9 && shown[0] < 100,
+      `canvas ${before.w}x${before.h} → ${canvas.width}x${canvas.height}, document ${L.width}x${L.height}, ` +
+      `ink ${inked.toFixed(2)} and screen value ${shown[0]} at (${x + 10}, ${y})`);
+    L.paint.clear(); L.markDirty(new Rect(0, 0, L.width, L.height));
+    canvas.style.flex = canvas.style.width = canvas.style.height = '';
+    await until(() => canvas.width < before.w + 50, 3000);
+    app.drain();
   }
 
   // ---- Layer 4: recordings -------------------------------------------------------------
   {
-    const s = synthetic.pressureRamp(20, 20, 50);
+    // Every serialized field, with values that would expose rounding or defaults:
+    // fractional times and positions, non-zero tilt and twist, non-default buttons.
+    const fields = ['x', 'y', 'pressure', 't', 'tiltX', 'tiltY', 'twist', 'buttons', 'phase', 'pointerType'];
+    const s = synthetic.pressureRamp(20.123456789, 20.987654321, 50).map((p, i) => ({
+      ...p, t: i * 4166.666666666667 + 0.123, tiltX: -37 + i % 5, tiltY: 12.5, twist: 271,
+      buttons: i % 2 ? 33 : 1, pointerType: 'pen',
+    }));
     const back = parseStrokeCsv(toStrokeCsv(s)).samples;
-    const ok = back.length === s.length && back.every((b, i) =>
-      b.x === s[i].x && b.y === s[i].y && b.pressure === s[i].pressure && b.phase === s[i].phase);
-    check('R1', 'a recording survives save and load with no rounding', ok, `${back.length} samples`);
+    const wrong = [];
+    back.forEach((b, i) => fields.forEach(f => { if (b[f] !== s[i][f] && wrong.length < 3) wrong.push(`row ${i} ${f}: ${s[i][f]} → ${b[f]}`); }));
+    check('R1', 'every field of a recording survives save and load exactly', back.length === s.length && wrong.length === 0,
+      `${back.length} samples × ${fields.length} fields${wrong.length ? '; ' + wrong.join('; ') : ''}`);
   }
   let hardware = null;
   {
@@ -183,20 +220,31 @@ export async function runSelfTest(app) {
       `spacing ${step.toFixed(4)}, gaps ${Math.min(...gaps).toFixed(4)}..${Math.max(...gaps).toFixed(4)}`);
   }
   {
-    const b = engine(); b.playStroke(synthetic.pressureRamp(10, 50, 300));
-    const ds = b.dabs.map(d => d.d), peak = ds.indexOf(Math.max(...ds));
-    const rises = ds.slice(0, peak + 1).every((d, i, a) => i === 0 || d >= a[i - 1] - 1e-12);
-    const falls = ds.slice(peak).every((d, i, a) => i === 0 || d <= a[i - 1] + 1e-12);
-    check('B3', 'width follows a pressure ramp up and down', rises && falls && peak > 0 && peak < ds.length - 1,
-      `diameter ${Math.min(...ds).toFixed(2)}..${Math.max(...ds).toFixed(2)}`);
+    // The ramp's pressure at any x is known in closed form: 1 − |2(x − x0)/L − 1|. So the
+    // expected diameter at each dab can be computed without the engine.
+    const x0 = 10, L = 300;
+    const b = engine(); b.playStroke(synthetic.pressureRamp(x0, 50, L));
+    let worst = 0;
+    for (const d of b.dabs) {
+      const p = 1 - Math.abs(2 * (d.x - x0) / L - 1);
+      const want = b.size * (b.minSizeFraction + (1 - b.minSizeFraction) * p);   // linear curve
+      worst = Math.max(worst, Math.abs(d.d - want));
+    }
+    check('B3', 'each dab\'s diameter matches the pressure interpolated at its position', worst < 1e-9 && b.dabs.length > 50,
+      `${b.dabs.length} dabs, largest difference from the expected diameter ${worst.toExponential(2)} px`);
   }
   {
-    const samples = synthetic.slowSecondPoint(10, 50);
-    const b = engine(); b.playStroke(samples);
-    const gaps = b.dabs.slice(1).map((d, i) => Math.hypot(d.x - b.dabs[i].x, d.y - b.dabs[i].y));
-    const maxAllowed = b.spacing * b.size + 1e-9;
-    check('B4', 'a late second sample leaves no gap or blob at the stroke start', Math.max(...gaps) <= maxAllowed,
-      `first input gap ${(samples[1].t - samples[0].t) / 1000} ms; largest dab gap ${Math.max(...gaps).toFixed(3)} px (limit ${maxAllowed.toFixed(3)})`);
+    // Draw the same path twice: once with a 30 ms gap after the first sample, once with
+    // even 5 ms timing. If timing leaks into the engine (a blob, a gap, a hook), the
+    // two renderings differ.
+    const late = synthetic.slowSecondPoint(10, 50);
+    const even = late.map((s, i) => ({ ...s, t: i * 5000 }));
+    const a = engine(); a.playStroke(late);
+    const c = engine(); c.playStroke(even);
+    let diff = 0;
+    for (let i = 0; i < a.layers.paint.px.length; i++) diff = Math.max(diff, Math.abs(a.layers.paint.px[i] - c.layers.paint.px[i]));
+    check('B4', 'a late second sample renders exactly like the same path with even timing', diff === 0,
+      `first input gap ${(late[1].t - late[0].t) / 1000} ms vs 5 ms; largest pixel difference ${diff}`);
   }
   {
     const b = engine(); b.playStroke(synthetic.lowPressureNoise(10, 50));
@@ -209,11 +257,23 @@ export async function runSelfTest(app) {
     const L = new LayerStack(800, 500);
     const b = new BrushEngine(L, { size: 12, spacing: 0.15 });
     b.playStroke(hardware.samples);
-    let ink = 0;
-    for (let i = 3; i < L.paint.px.length; i += 4) ink += L.paint.px[i];
-    check('B6', 'the hardware recording renders as one unbroken stroke',
-      b.dabs.slice(1).every((d, i) => Math.hypot(d.x - b.dabs[i].x, d.y - b.dabs[i].y) <= b.spacing * b.size + 1e-9),
-      `${b.dabs.length} dabs, ink ${ink.toFixed(1)}`);
+    // Look at the rendered pixels, not the dab list: flood-fill the pixels at least half
+    // covered, starting from the first dab, and check every dab's centre is reached.
+    const { width: W, height: H, px } = L.paint;
+    const seen = new Uint8Array(W * H), stack = [];
+    const start = Math.floor(b.dabs[0].y) * W + Math.floor(b.dabs[0].x);
+    if (px[start * 4 + 3] >= 0.5) { seen[start] = 1; stack.push(start); }
+    while (stack.length) {
+      const i = stack.pop(), x = i % W, y = (i - x) / W;
+      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = ny * W + nx;
+        if (!seen[j] && px[j * 4 + 3] >= 0.5) { seen[j] = 1; stack.push(j); }
+      }
+    }
+    const missed = b.dabs.filter(d => !seen[Math.floor(d.y) * W + Math.floor(d.x)]).length;
+    check('B6', 'the hardware recording renders as one connected stroke', b.dabs.length > 100 && missed === 0,
+      `${b.dabs.length} dabs; ${missed} dab centres not connected to the first`);
   }
 
   // ---- Layer 6: live input, driven by script-made pointer events ---------------------------
@@ -259,8 +319,91 @@ export async function runSelfTest(app) {
     check('I3', 'the canvas has touch-action: none', getComputedStyle(canvas).touchAction === 'none',
       getComputedStyle(canvas).touchAction);
   }
+  {
+    const L = app.layers;
+    const send = (type, pointerId, pointerType, x, y, extra = {}) => {
+      const c = app.display.docToClient(x, y);
+      canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, pointerType, isPrimary: true,
+        clientX: c.x, clientY: c.y, pressure: 0.5, buttons: 1, button: 0, ...extra }));
+    };
+    const ink = () => { let a = 0; for (let i = 3; i < L.paint.px.length; i += 4) a += L.paint.px[i]; return a; };
+    const reset = () => { L.paint.clear(); L.stroke.clear(); L.markDirty(new Rect(0, 0, L.width, L.height)); app.drain(); };
+    const watch = () => { const got = [], orig = app.input.onSample; app.input.onSample = s => { got.push(s); orig(s); };
+                          return () => { app.input.onSample = orig; app.drain(); return got; }; };
+    const strokeTo = (id, type, y) => { send('pointerdown', id, type, 50, y);
+      for (let x = 52; x <= 150; x += 2) send('pointermove', id, type, x, y); send('pointerup', id, type, 150, y, { buttons: 0 }); };
+
+    // Touch first: a touch (both it and a later pen are "primary") must not draw or hover.
+    reset();
+    let stop = watch();
+    strokeTo(21, 'touch', 80);
+    send('pointerdown', 22, 'mouse', 60, 90, { button: 2, buttons: 2 });           // right button
+    send('pointerup', 22, 'mouse', 60, 90, { button: 2, buttons: 0 });
+    let got = stop();
+    check('I4', 'touch and the right mouse button start no stroke and move no preview',
+      got.length === 0 && ink() === 0, `${got.length} samples, ink ${ink().toFixed(2)}`);
+
+    // Pen first, then a touch and a second pen during the stroke: only the first pen counts.
+    reset();
+    stop = watch();
+    send('pointerdown', 31, 'pen', 50, 120);
+    for (let x = 52; x <= 150; x += 2) {
+      send('pointermove', 31, 'pen', x, 120);
+      if (x === 80) send('pointerdown', 32, 'touch', 300, 40);
+      if (x > 80 && x < 120) send('pointermove', 32, 'touch', 300 + x, 40);
+      if (x === 90) send('pointerdown', 33, 'pen', 200, 160);
+    }
+    send('pointerup', 32, 'touch', 400, 40, { buttons: 0 });
+    send('pointerup', 31, 'pen', 150, 120, { buttons: 0 });
+    got = stop();
+    const foreign = got.filter(s => Math.abs(s.y - 120) > 1e-6).length;
+    check('I5', 'other pointers cannot add to or end an active stroke',
+      foreign === 0 && got.length === 52 && got[got.length - 1].phase === 'u',
+      `${got.length} samples (expected 52), ${foreign} from other pointers`);
+
+    // pointercancel discards the stroke, adds no position, and leaves input ready.
+    reset();
+    stop = watch();
+    send('pointerdown', 41, 'pen', 50, 100);
+    for (let x = 52; x <= 120; x += 2) send('pointermove', 41, 'pen', x, 100);
+    app.drain();
+    const midStroke = L.stroke.get(80, 100)[3];
+    send('pointercancel', 41, 'pen', 500, 500, { buttons: 0 });
+    app.drain();
+    const afterCancel = ink() + L.stroke.get(80, 100)[3];
+    strokeTo(42, 'pen', 140);
+    got = stop();
+    const cancelSample = got.find(s => s.phase === 'c');
+    check('I6', 'pointercancel discards the stroke, adds no position, and the next stroke draws',
+      midStroke > 0.5 && afterCancel === 0 && cancelSample && cancelSample.x === undefined && L.paint.get(100, 140)[3] > 0.9,
+      `ink before cancel ${midStroke.toFixed(2)}, after ${afterCancel}, next stroke ink ${L.paint.get(100, 140)[3].toFixed(2)}`);
+
+    // Losing pointer capture mid-stroke does the same; after a normal pointerup it does nothing.
+    reset();
+    stop = watch();
+    send('pointerdown', 51, 'pen', 50, 100);
+    for (let x = 52; x <= 120; x += 2) send('pointermove', 51, 'pen', x, 100);
+    send('lostpointercapture', 51, 'pen', 120, 100);
+    app.drain();
+    const afterLoss = ink();
+    strokeTo(52, 'pen', 140);
+    send('lostpointercapture', 52, 'pen', 150, 140);
+    got = stop();
+    check('I7', 'losing pointer capture mid-stroke cancels it; input is not left stuck',
+      afterLoss === 0 && got.filter(s => s.phase === 'c').length === 1 && L.paint.get(100, 140)[3] > 0.9 && app.input.activePointer === null,
+      `ink after loss ${afterLoss}, cancels ${got.filter(s => s.phase === 'c').length}, next stroke ink ${L.paint.get(100, 140)[3].toFixed(2)}`);
+    reset();
+  }
 
   return results;
+}
+
+function until(test, timeoutMs) {
+  return new Promise(resolve => {
+    const start = performance.now();
+    const tick = () => test() ? resolve(true) : performance.now() - start > timeoutMs ? resolve(false) : requestAnimationFrame(tick);
+    tick();
+  });
 }
 
 function lineCentreError(s, x0, y0, x1, y1) {

@@ -1,11 +1,12 @@
 // Layer 4: recorded strokes.
 //
 // CSV, one row per sample, '#' lines are metadata and comments.
-//   x,y,pressure,timeUs[,tiltX,tiltY,twist,buttons,phase]
+//   x,y,pressure,timeUs[,tiltX,tiltY,twist,buttons,phase,pointerType]
 // x, y      document pixels, full precision, never rounded
 // pressure  raw; divide by the MaxPressure metadata (default 1)
-// timeUs    microseconds from the first sample
+// timeUs    microseconds from the first sample, with any fraction kept
 // phase     d = down, m = move, u = up, h = hover. Absent: first row down, last row up.
+// pointerType  pen, mouse or touch (optional)
 //
 // WinPenKit's recordings (desktopX,desktopY,pressure,timeUs with a MaxPressure line)
 // load as they are; their positions are moved so the stroke starts near the origin.
@@ -39,6 +40,7 @@ export function parseStrokeCsv(text, { fitTo = null, margin = 40 } = {}) {
     tiltX: Number(r.tiltX ?? 0), tiltY: Number(r.tiltY ?? 0), twist: Number(r.twist ?? 0),
     buttons: Number(r.buttons ?? 1),
     phase: r.phase ?? (i === 0 ? 'd' : i === rows.length - 1 ? 'u' : 'm'),
+    ...(r.pointerType ? { pointerType: r.pointerType } : {}),
   }));
   // Desktop-pixel recordings always move to the origin. Document-pixel recordings stay
   // where they were drawn unless they would fall outside fitTo.
@@ -62,9 +64,12 @@ function fit(samples, fitTo, margin) {
 
 export function toStrokeCsv(samples, comments = []) {
   const lines = comments.map(c => `# ${c}`);
-  lines.push('# MaxPressure: 1', 'x,y,pressure,timeUs,tiltX,tiltY,twist,buttons,phase');
+  lines.push('# MaxPressure: 1', 'x,y,pressure,timeUs,tiltX,tiltY,twist,buttons,phase,pointerType');
+  // Every number is written with JavaScript's default conversion, which round-trips exactly.
+  // timeUs keeps its fraction: event timestamps are fractional milliseconds.
   for (const s of samples)
-    lines.push([s.x, s.y, s.pressure, Math.round(s.t), s.tiltX, s.tiltY, s.twist, s.buttons, s.phase].join(','));
+    lines.push([s.x, s.y, s.pressure, s.t, s.tiltX ?? 0, s.tiltY ?? 0, s.twist ?? 0, s.buttons ?? 1, s.phase,
+                s.pointerType ?? ''].join(','));
   return lines.join('\n') + '\n';
 }
 

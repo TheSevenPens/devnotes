@@ -16,19 +16,20 @@ CSV, one sample per row. Lines starting with `#` are comments. A comment of the 
 # Recorded 2026-12-12T23:10:00Z in Mozilla/5.0 ...
 # devicePixelRatio: 1.5
 # MaxPressure: 1
-x,y,pressure,timeUs,tiltX,tiltY,twist,buttons,phase
-412.66666412353516,233.33333587646484,0.0234375,0,0,0,0,1,d
-413.3333282470703,233.33333587646484,0.04296875,8000,3,-2,0,1,m
+x,y,pressure,timeUs,tiltX,tiltY,twist,buttons,phase,pointerType
+619,350,0.0234375,0,0,0,0,1,d,pen
+620,350,0.04296875,8000.000000953674,3,-2,0,1,m,pen
 ```
 
 | Column | Meaning |
 | --- | --- |
 | `x`, `y` | Document pixels, written at full precision. Never rounded. |
 | `pressure` | Raw value; divide by `MaxPressure` (default 1) |
-| `timeUs` | Microseconds since the first sample |
+| `timeUs` | Microseconds since the first sample, with any fraction kept |
 | `tiltX`, `tiltY`, `twist` | Degrees, as in Pointer Events |
 | `buttons` | The `buttons` bitmask. 32 is the eraser end. |
 | `phase` | `d` down, `m` move, `u` up, `h` hover |
+| `pointerType` | `pen`, `mouse` or `touch`. Optional. |
 
 Only `x`, `y`, `pressure` and `timeUs` are required. Without `phase`, the first row is the pen going down and the last is the pen lifting.
 
@@ -71,5 +72,5 @@ Layer 6 records every live stroke in this format; the reference's "Save last str
 
 | Id | Check | Catches |
 | --- | --- | --- |
-| R1 | A stroke saved and loaded again is identical, sample for sample | Rounding on write; columns lost |
+| R1 | A stroke saved and loaded again is identical in every field: position, pressure, fractional time, tilt, twist, buttons, phase and pointer type, using values that would expose rounding or defaults | Rounding on write (the first version rounded `timeUs` and R1 did not notice, because it checked only four fields); columns lost |
 | R2 | A WinPenKit hardware recording loads, with pressure normalized to 0..1 | Format drift; `MaxPressure` ignored |
