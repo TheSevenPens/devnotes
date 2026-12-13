@@ -46,7 +46,7 @@ So `buttons` 3 is the tip and the barrel button together, and `buttons & 32` is 
 
 ## The reference readout page
 
-[reference-readout/index.html](reference-readout/index.html) is one HTML file with no canvas, no modules and no dependencies. **Open it straight from disk** (double-click it); unlike the drawing reference, it needs no web server. Chromium treats a page opened from disk (`file://`) as a secure page, so `getCoalescedEvents` is available there; it is missing only on pages such as `about:blank`.
+[reference-readout/index.html](reference-readout/index.html) is one HTML file with no canvas, no modules and no dependencies. **Open it straight from disk** (double-click it); unlike the drawing reference, it needs no web server. Chromium treats a page opened from disk (`file://`) as a secure page, so `getCoalescedEvents` is available there; it is missing only on pages that are not secure, such as `about:blank` or a page loaded from a `data:` URL.
 
 It shows:
 

@@ -95,6 +95,8 @@ function onMove(e) {
 }
 ```
 
+**`getCoalescedEvents` exists only on secure pages.** In Chromium that means pages served over `https`, from `localhost` or `127.0.0.1`, or opened from disk (`file://`). On a page that is not secure, such as `about:blank` or one loaded from a `data:` URL, the method is missing. The `?.()` above then falls back to the event itself, so nothing fails, but every move gives one sample instead of all of them. Test pages are where this bites: a test that loads its page from a `data:` URL silently tests the fallback, not the real thing.
+
 Reading only the `pointermove` event itself drops most of the pen's samples. Fast strokes then turn into long straight segments, and anything that works per sample changes its result: an exponential moving average over the outer events only is a different filter from the same average over every coalesced sample. If two views of one app process input differently, they are not comparing the same thing.
 
 **Received rate is not polling rate.** The number of samples a page receives per second is the browser's delivery rate, which depends on the browser, main-thread load and coalescing as well as on the tablet. Do not report it as the tablet's report rate.
