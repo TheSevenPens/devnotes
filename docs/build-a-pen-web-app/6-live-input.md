@@ -81,6 +81,8 @@ Cancellation is not a release: never draw to a cancel or capture-loss position, 
 ## Clear, and leaving the canvas
 
 * **Clear during a stroke** must abandon that stroke, or the stroke's remaining moves and its release commit it again after the clear. The reference's `clear()` drops queued samples and cancels the open stroke; later moves of that stroke draw nothing.
+
+  **Watch the interaction with per-sample contact.** Clear cancels the *brush* stroke, but the pen is still touching. If clear also resets the input's state, the very next move is a touching sample with no stroke open, and per-sample contact starts a new stroke: the clear appears not to work. The reference avoids this because clear does not touch the input layer: the input still holds the pen as drawing, so later moves are plain moves ('m'), which the cancelled brush ignores, and a new stroke ('d') can only start after contact ends. If your design resets input state on clear, remember the pointer that was drawing and ignore it until it lifts, including samples already queued for the next frame.
 * **Leaving the canvas while hovering** removes the brush preview and ends ownership. A stroke in progress is unaffected: with pointer capture, it keeps receiving moves outside the canvas.
 
 ## Coalesced events
