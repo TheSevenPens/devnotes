@@ -36,7 +36,7 @@ So the app is built in layers, in this order, and each layer has checks that mus
 | 3 | [Display and coordinates](3-display.md) | A canvas that shows the image at one device pixel per pixel, and maps pointer positions to it | D1–D5 |
 | 4 | [Recorded strokes](4-recordings.md) | Pen data from files: real recordings and synthetic test strokes | R1–R2 |
 | 5 | [Brush engine](5-brush-engine.md) | Turning samples into dabs, driven only by recordings | B1–B10 |
-| 6 | [Live pen input](6-live-input.md) | Pointer events from a real pen, last of all | I1–I11 |
+| 6 | [Live pen input](6-live-input.md) | Pointer events from a real pen, last of all | I1–I12 |
 
 [Evaluation checklist](checklist.md) is for reviewing an existing pen app, led by the mistakes people make most often.
 
@@ -84,7 +84,7 @@ When adding a check of your own, confirm it can fail: break the thing it checks 
 
 Use it in whichever way suits the project. Copy one layer, copy all of them, or only use the checks against your own code. Serve the folder over HTTP (ES modules do not load from `file://`), open `index.html`, and draw. Open `index.html?selftest` to run the checks in the page.
 
-All 36 checks pass in headless Chromium at display scales 1, 1.25, 1.5, 1.75, 2 and 3, with the canvas on and off the CSS pixel grid. [check-faults.mjs](reference/check-faults.mjs) puts 16 known faults back into the code one at a time and confirms the matching check fails for each. The live pen path has been tested with script-made pointer events, not with a real pen.
+All 37 checks pass in headless Chromium at display scales 1, 1.25, 1.5, 1.75, 2 and 3, with the canvas on and off the CSS pixel grid. [check-faults.mjs](reference/check-faults.mjs) puts 17 known faults back into the code one at a time and confirms the matching check fails for each. The live pen path has been tested with script-made pointer events, not with a real pen.
 
 ## Design choices in the reference
 

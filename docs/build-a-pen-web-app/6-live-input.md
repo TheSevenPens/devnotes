@@ -30,7 +30,8 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 `isPrimary` does not keep a palm out. It is decided separately for each pointer type, so a pen and a touch can both be primary at the same time. Filter by type instead, and let one pointer own the input. The reference's policy:
 
 * **Pen and mouse are accepted; touch is not.** Touch is ignored completely, including for the brush preview, so a resting palm or finger does nothing. Pass `{ accept: { touch: true } }` to the app to change this.
-* **One pointer owns the input.** The first accepted pointer to arrive, hovering or touching, owns the input until it lifts, leaves the canvas or is cancelled. Events from every other pointer are ignored: they cannot start, add to or end a stroke, or move the preview.
+* **One pointer owns the input while drawing.** Once a pointer is in contact, it owns the input until its stroke ends; events from every other pointer are ignored meanwhile. They cannot start, add to or end the stroke, or move the preview. While nothing is drawing, any accepted pointer may hover and move the preview.
+* **Do not lock ownership on hover.** The first version of the reference did, and with a real pen in Chrome on Windows the pen drew nothing: the mouse had been resting over the canvas, kept ownership, and Windows sends no `pointerleave` for the mouse when a pen takes over the cursor. Check I12 reproduces this. The simulated-event checks had all passed.
 
 ## Contact is not pointerdown and pointerup
 
@@ -155,6 +156,7 @@ Three things differ from a real pen: there are no coalesced events (hence the fa
 | I9 | Contact up to x = 40, then a zero-pressure release reported at x = 100: no ink beyond the last contact | A tail painted to the release position |
 | I10 | Clear in the middle of a stroke, then more moves and a release: no ink | The abandoned stroke committed after Clear |
 | I11 | The brush preview appears while hovering and is gone after `pointerleave` | Preview left on screen after the pen leaves |
+| I12 | A mouse hovers over the canvas, then a pen arrives and draws, with no `pointerleave` for the mouse: the pen draws | Ownership locked by a hovering pointer, so the pen is ignored |
 
 ## What only a real pen can test
 

@@ -6,8 +6,12 @@
 // * Accepted pointer types: pen and mouse by default. Touch is ignored, so a palm or
 //   finger cannot start a stroke or move the brush preview. isPrimary is not enough
 //   for this: it is decided per pointer type, so a pen and a touch can both be primary.
-// * One pointer at a time. The first accepted pointer to arrive owns the input until
-//   it lifts, leaves or is cancelled; events from every other pointer are ignored.
+// * One pointer at a time while drawing. A pointer that is in contact owns the input
+//   until its stroke ends; events from every other pointer are ignored meanwhile.
+//   While nothing is drawing, any accepted pointer may hover and move the preview.
+//   (Locking ownership on hover was a bug: a mouse resting over the canvas kept it,
+//   because Windows sends no pointerleave for the mouse when a pen takes over the
+//   cursor, and the pen was then ignored.)
 // * Contact is decided on every sample, not by pointerdown/pointerup. A barrel button
 //   pressed while hovering fires pointerdown with no contact; a tip can touch while
 //   only the barrel bit is set; a tip can lift and touch again with no pointerup
@@ -53,10 +57,11 @@ export class PenInput {
 
   #accepted(e) { return this.accept[e.pointerType] === true; }
 
-  // Claim ownership for an accepted pointer when nobody owns the input.
+  // While a stroke is open, only its pointer counts. Otherwise the latest accepted
+  // pointer to report becomes the owner.
   #owns(e) {
-    if (this.owner === e.pointerId) return true;
-    if (this.owner !== null || !this.#accepted(e)) return false;
+    if (this.drawing) return e.pointerId === this.owner;
+    if (!this.#accepted(e)) return false;
     this.owner = e.pointerId;
     return true;
   }

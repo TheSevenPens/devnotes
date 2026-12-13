@@ -500,6 +500,16 @@ export async function runSelfTest(app) {
     app.drain();
     check('I11', 'the brush preview appears while hovering and is removed when the pen leaves',
       shown > 1 && ovInk() === 0, `preview coverage while hovering ${shown.toFixed(1)}, after leaving ${ovInk().toFixed(1)}`);
+
+    // A mouse resting over the canvas, then a pen arrives and draws, with no pointerleave
+    // for the mouse (Windows sends none when the pen takes over the cursor).
+    reset();
+    for (let x = 100; x <= 140; x += 4) send('pointermove', 1, 'mouse', x, 60, { buttons: 0, pressure: 0 });
+    for (let x = 50; x <= 70; x += 4) send('pointermove', 101, 'pen', x, 100, { buttons: 0, pressure: 0 });
+    strokeTo(101, 'pen', 100);
+    app.drain();
+    check('I12', 'a mouse hovering over the canvas does not block a pen that arrives after it',
+      L.paint.get(100, 100)[3] > 0.9, `pen stroke ink ${L.paint.get(100, 100)[3].toFixed(2)}`);
     reset();
   }
 

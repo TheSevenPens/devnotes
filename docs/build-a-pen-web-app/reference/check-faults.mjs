@@ -1,7 +1,7 @@
 // Confirms that checks can fail: for each known fault, copy the reference to a
 // temporary folder, put the fault in, run the self-test at scale 1, and expect the
 // named check to fail. A check that cannot fail proves nothing.
-//   node check-faults.mjs            (needs Playwright with Chromium)
+//   node check-faults.mjs [CHECK,CHECK]   (needs Playwright with Chromium)
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { tmpdir } from 'os';
@@ -25,7 +25,7 @@ const faults = [
   { check: 'I4', file: 'src/input.js', what: 'touch accepted',
     edits: [['touch: false', 'touch: true']] },
   { check: 'I5', file: 'src/input.js', what: 'any accepted pointer can take over during a stroke',
-    edits: [['if (this.owner !== null || !this.#accepted(e)) return false;', 'if (!this.#accepted(e)) return false;']] },
+    edits: [['    if (this.drawing) return e.pointerId === this.owner;\n', '    if (this.drawing && e.pointerId === this.owner) return true;\n']] },
   { check: 'I6', file: 'src/app.js', what: 'a cancelled stroke is committed',
     edits: [["{ this.recording = []; this.brush.cancel(); }", "{ this.recording = []; this.brush.end(); }"]] },
   { check: 'I7', file: 'src/input.js', what: 'lost pointer capture not handled',
@@ -34,6 +34,8 @@ const faults = [
     edits: [["this.blend === 'flow' ? 'over' : 'max'", "'over'"]] },
   { check: 'B10', file: 'src/brush.js', what: 'airbrush rate ignored',
     edits: [['if (!(this.airbrushRateHz > 0) || s.t === undefined) return;', 'return;']] },
+  { check: 'I12', file: 'src/input.js', what: 'hovering locks ownership (the bug found with a real pen)',
+    edits: [['    if (this.drawing) return e.pointerId === this.owner;\n    if (!this.#accepted(e)) return false;', '    if (this.owner !== null) return e.pointerId === this.owner;\n    if (!this.#accepted(e)) return false;']] },
   { check: 'I8', file: 'src/input.js', what: 'no pressure fallback: a tip touching with only the barrel bit is not contact',
     edits: [[' || ev.pressure > 0;', ';']] },
   { check: 'I9', file: 'src/brush.js', what: 'the release sample is always drawn',
@@ -44,8 +46,10 @@ const faults = [
     edits: [["canvas.addEventListener('pointerleave', e => this.#leave(e));", '']] },
 ];
 
+// node check-faults.mjs I5,I12   runs only the named checks' faults
+const only = process.argv[2] ? new Set(process.argv[2].split(',')) : null;
 let bad = 0;
-for (const f of faults) {
+for (const f of faults.filter(f => !only || only.has(f.check))) {
   const dir = mkdtempSync(join(tmpdir(), 'fault-'));
   cpSync(here, dir, { recursive: true });
   const path = join(dir, f.file);
