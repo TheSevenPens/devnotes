@@ -124,6 +124,15 @@ Event handlers only queue samples. A `requestAnimationFrame` loop drains the que
 
 This is a scheduling choice with a tradeoff, not a rule. Every sample still has to be processed somewhere. Processing each sample in the handler and deferring only compositing and presentation to the next frame is also sound; [WebTabletTester](https://github.com/TheSevenPens/WebTabletTester/blob/2bd8a1b5af5358b0bf849e90de802c0fbe4bd4ca/src/lib/canvas_controller.ts#L37-L47) does that. What costs time is presenting, compositing or updating DOM readouts more than once per frame. For a small test page, drawing directly in the handler can be fine: measure before adding a queue.
 
+## Showing the pen's values
+
+The reference shows a readout bar under its controls: pointer type, whether the pen is touching or hovering, pressure, tilt, twist, buttons, position and received samples per second. When a stroke looks wrong, this is the first place to look: it tells you at a glance whether the problem is the input or the drawing. Two details matter:
+
+* **Update it once per frame**, from the same queue that feeds the brush, not from each event. Writing to the DOM for every sample costs more than the drawing.
+* **Give it a fixed height.** A bar that grows when its text wraps resizes the canvas below it, and every resize reallocates and repaints.
+
+For a page that shows only readouts, with nothing drawn, see [Layer 0](0-is-pen-data-arriving.md).
+
 ## Recording live strokes
 
 Every live stroke is kept in the layer 4 format, so a stroke that shows a problem can be saved and turned into a test. The reference's "Save last stroke" button downloads it, with the user agent and `devicePixelRatio` in the comments.

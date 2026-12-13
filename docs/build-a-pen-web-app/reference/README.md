@@ -2,6 +2,7 @@
 
 The working app for [Build a pen web app](../README.md). Plain ES modules, no build step, no dependencies.
 
+* **Readout bar:** under the controls, a bar shows the pen's latest values (type, touching or hovering, pressure, tilt, twist, buttons, position, received samples per second). It updates at most once per frame and has a fixed height, so it never resizes the canvas. For a page that only shows readouts, see [Layer 0](../0-is-pen-data-arriving.md).
 * **Run it:** serve this folder over HTTP (for example `python -m http.server`) and open `index.html`. ES modules do not load from `file://`.
 * **Self-test in the page:** `index.html?selftest`.
 * **Self-test headless at several display scales:** `node run-selftest.mjs` (needs Node and Playwright with Chromium). See [Verifying](../7-verifying.md).

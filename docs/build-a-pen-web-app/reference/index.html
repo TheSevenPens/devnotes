@@ -8,6 +8,10 @@
   html, body { margin: 0; height: 100%; font: 14px system-ui, sans-serif; }
   body { display: flex; flex-direction: column; }
   #bar { display: flex; gap: 8px; padding: 6px 8px; align-items: center; border-bottom: 1px solid #ccc; }
+  /* Live pen readouts. Fixed height and no wrapping: if this bar changed height, the
+     canvas below would resize on every update. */
+  #readouts { height: 24px; line-height: 24px; padding: 0 8px; border-bottom: 1px solid #ccc; background: #f6f6f8;
+              font: 12px ui-monospace, Consolas, monospace; white-space: pre; overflow: hidden; color: #333; }
   /* The canvas fills the rest of the window. Its backing size is set from script. */
   #canvas { flex: 1; min-height: 0; width: 100%; display: block; cursor: crosshair; }
   #results { position: fixed; right: 8px; bottom: 8px; max-height: 60%; overflow: auto;
@@ -29,6 +33,7 @@
   <button id="save">Save last stroke</button>
   <a href="?selftest">Self-test</a>
 </div>
+<div id="readouts">No pen input yet.</div>
 <canvas id="canvas"></canvas>
 <div id="results"></div>
 <script type="module">
@@ -40,6 +45,16 @@
   // ?estimate uses the fallback sizing that browsers without device-pixel-content-box get.
   const app = new PenApp(document.getElementById('canvas'), { estimateSize: params.has('estimate') });
   window.app = app;
+  const BITS = [[1, 'tip'], [2, 'barrel'], [4, 'middle'], [32, 'eraser']];
+  const names = b => BITS.filter(([bit]) => b & bit).map(([, n]) => n).join('+') || 'none';
+  const f = (v, w, d = 0) => (Number.isFinite(v) ? v.toFixed(d) : '—').padStart(w);
+  app.onReadout = r => {
+    const s = r.sample;
+    document.getElementById('readouts').textContent = !s ? 'No pen input yet.' :
+      `${(s.pointerType ?? '?').padEnd(5)} ${r.state.padEnd(15)} pressure ${f(s.pressure, 5, 3)}  ` +
+      `tilt ${f(s.tiltX, 3)},${f(s.tiltY, 3)}  twist ${f(s.twist, 3)}  buttons ${String(s.buttons).padStart(2)} ${names(s.buttons).padEnd(10)} ` +
+      `x ${f(s.x, 7, 1)} y ${f(s.y, 7, 1)}  received ${r.perSecond ? f(r.perSecond, 4) : '   —'}/s`;
+  };
   await app.ready;
   document.getElementById('clear').onclick = () => app.clear();
   document.getElementById('curve').onchange = e => app.brush.set({ curve: curves[e.target.value] });
