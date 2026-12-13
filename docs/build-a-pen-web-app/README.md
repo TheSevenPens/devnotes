@@ -14,6 +14,10 @@ It is written for two readers: a person, and an AI agent working for that person
 
 Firefox and Safari are not targets for now. They have not been tested, and differences found in them are recorded below as known issues rather than fixed. Browser differences can take over a project like this one; keeping to one engine keeps the work on the pen app. An agent following this guide should not add workarounds for other browsers unless the person asks for them.
 
+Known issues in older Chromium:
+
+* **`twist` (barrel rotation) on Windows before Chrome 157** is reported as 0 to 179, repeating, instead of 0 to 359. See [Live pen input](6-live-input.md#known-chromium-bug-twist-on-windows-before-157).
+
 Known issues outside Chromium:
 
 * **Safari: canvas sizing after a display-scale change.** Safari has no `device-pixel-content-box`, so the reference falls back to the CSS size × `devicePixelRatio`. That fallback is computed when the canvas's CSS size changes. A change of display scale alone (moving the window to another monitor, or zooming) does not change the CSS size, so an open page keeps its old backing size and is drawn slightly blurred until the canvas is resized. See [Display](3-display.md#sizing-the-backing-store). Not fixed, and not tested in Safari itself.
