@@ -35,6 +35,10 @@ Last run, Chromium headless:
 
 Each run starts a fresh page at its scale. None of them changes the scale of a page that is already open.
 
+## Speed
+
+Correctness checks do not catch an app that is correct but slow. [Performance](performance.md) sets a budget (app work per frame, dropped frames, pen-to-pixel delay) and explains how to measure it at each layer, in a visible Chrome rather than headless.
+
 ## Trusted pen input
 
 ```
