@@ -30,7 +30,7 @@ The Gemini build for [devnotes #61](https://github.com/TheSevenPens/devnotes/iss
 
 Record the same measurements at the end of every layer in one table, kept in the project (for example `perf-log.md`), and add a row each time. The table then shows how speed changed as the app grew, and which layer changed it. A single run only says how fast the app is now.
 
-| Layer | Date | App work per frame (median / worst) | Dropped frames | Pen to pixel (median / worst) | Notes |
+| Layer | Date | App work per frame (median / p95 / p99) | Dropped frames | Pen to pixel (median / p95 / p99) | Notes |
 | --- | --- | --- | --- | --- | --- |
 | 3: Display | | | | | |
 | 4: Recordings | | | | | |
@@ -40,9 +40,39 @@ Record the same measurements at the end of every layer in one table, kept in the
 Rules that keep the rows comparable:
 
 * **Same conditions every time:** the same recorded stroke, the same machine, the same display scale (and ideally a second, higher one), a visible Chrome, and its version. Write them at the top of the log. A row measured differently is not comparable, so start a new log instead.
-* **Few measures.** The three above, each as a median and a worst case. A table of 50 numbers hides the one that moved. Add a measure only when a problem needs it, and keep it from then on.
+* **Few measures.** The three above. A table of 50 numbers hides the one that moved. Add a measure only when a problem needs it, and keep it from then on.
+* **The right statistics.** For times, record the **median** (the typical frame), the **95th percentile** (p95: the slowest frame in 20, the stutter a person notices) and the **99th percentile** (p99: the slowest in 100, the occasional hitch). Write the **maximum** in the notes but do not judge by it: one garbage-collection pause or a window switch sets it. Leave out the minimum; the best case says nothing about how the app feels. Dropped frames is a count. Percentiles need enough frames: p99 of a 2-second stroke (120 frames) rests on one frame. Use a recorded stroke of **at least 10 seconds** (600 frames), so p99 rests on the slowest six.
 * **Compare each row with the budget and with the row before.** A layer that goes over budget fails, like a broken test. A large jump from the previous row is worth a note even within budget: it says which layer made things slower.
 * **Never edit old rows.** If a later fix makes an earlier layer faster, that shows as a better new row.
+
+## What things should cost
+
+A budget says how much time a frame has. These figures say what the usual operations cost, so an agent can tell whether one step is out of line. They are rough scale, not pass or fail: a different machine gives different numbers. What matters is the order of magnitude. If an operation costs ten times what is listed here on a similar machine, something is wrong with it.
+
+Measured with this guide's reference code (`reference/src`) in headless Chromium 158 on a 2.1 GHz Intel Xeon with 2 virtual cores and no graphics card, on 13 December 2026. Sizes are in device pixels. Each figure is the median of repeated runs.
+
+| Operation | Size | Time |
+| --- | --- | --- |
+| Stamp one round dab (`stampDab`) | 10 px | 0.002 ms |
+| | 50 px | 0.024 ms |
+| | 150 px | 0.10 ms |
+| | 300 px | 0.33 ms |
+| Composite the layers over a region (`compose`) | 64 × 64 | 0.08 ms |
+| | 128 × 128 | 0.28 ms |
+| | 256 × 256 | 1.1 ms |
+| Convert a region to 8-bit pixels (`toImageData`) | 64 × 64 | 0.08 ms |
+| | 128 × 128 | 0.30 ms |
+| | 256 × 256 | 1.1 ms |
+| Copy pixels to a canvas (`putImageData`) | 512 × 512 | 0.05 ms |
+| | 2400 × 1900 (whole canvas) | 1.0 ms |
+
+What follows:
+
+* **Dabs are cheap.** Even a 300-pixel dab is a third of a millisecond, and a frame usually needs a few dabs. Placing dabs by distance, as Layer 5 does, keeps their number down.
+* **The area recomposited each frame is what costs.** Compositing plus conversion costs about 35 nanoseconds per pixel here, so the 4 ms budget covers about 115,000 pixels: a region of about 340 × 340. Recompositing the whole 2400 × 1900 canvas every frame would cost well over 100 ms. Keep the dirty region to what changed.
+* **`putImageData` itself was cheap here, and that is misleading.** This machine has no graphics card, so the canvas never has to be sent to one. In a visible Chrome with a graphics card, the cost of getting pixels to the screen is elsewhere, and `willReadFrequently` makes it much worse (see [Traps](#traps)).
+
+Re-measure on your own machine before relying on any figure, and add a row to this page when you measure on another kind of machine.
 
 ## How to measure
 
