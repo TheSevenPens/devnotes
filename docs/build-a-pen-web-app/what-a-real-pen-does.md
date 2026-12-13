@@ -109,3 +109,17 @@ With Wacom's driver, in Kleki and Magma:
 
 So the ring comes with a right-click from the pen, not with the barrel button as such. OpenTabletDriver's default action produced the ring too, which fits if it also reaches Windows as a right-click; that has not been checked. Why Windows draws the ring, and whether it can be turned off in some other way, is still to be investigated.
 
+## Pressure levels, Windows and macOS
+
+Measured on 12 December 2026 with [How many pressure levels arrive?](reference-pressure/index.html), sweeping the pressure slowly until the count stopped growing.
+
+| System | Driver | Browser | Smallest step | Levels a page can get |
+| --- | --- | --- | --- | --- |
+| Windows (Wacom PTH-660) | OpenTabletDriver, Windows Ink plugin | Chrome | 1/1024 | 1025 |
+| Windows (Wacom PTK-470, Pro Pen 2) | Wacom | Chrome | 1/1024 | 1025 |
+| macOS | Wacom | Chrome | **1/255** | **256** |
+| macOS | Wacom | Safari | none: reported as a **mouse**, pressure 0.5 | **1** |
+| macOS | Wacom | Firefox | **1/255** | **256** |
+
+Kleki in Safari also got only 0.5, so Safari's result is not specific to this page. See [Pressure levels](6-live-input.md#pressure-levels).
+
