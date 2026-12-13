@@ -54,6 +54,12 @@ function inContact(ev) {
 
 The pressure fallback is for pens only. A mouse reports pressure 0.5 whenever any button is down, so for a mouse pressure says nothing about contact.
 
+### A button pressed during a stroke
+
+What should happen when a barrel button is pressed, or released, while the pen is touching? It is a choice, but the usual answer, and the one this guide recommends, is **keep drawing**: the stroke continues until the pen lifts. People press barrel buttons by accident mid-stroke all the time, because the button sits under a finger, and nobody wants the line cut short. Some pens even cut the stroke in hardware when a button is pressed, and users hate it; an app should not add the same problem.
+
+The contact rule above already does this: a barrel press adds bit 2, and the tip bit or pressure is still there. The mistake is an extra rule that ends the stroke whenever `buttons` changes. Kleki, for example, ends a stroke on any change in `buttons` during contact. If an app does want a button press to end or change the stroke, make that a stated decision, not a side effect.
+
 ### A barrel button mapped to click draws in the air
 
 A driver can turn a barrel button into a click. Wacom's driver does this when a barrel button is set to click or double-click. Pressing it with the pen in the air then sends `buttons` 1, the tip's bit, **and pressure 1**, full pressure, while the pen is not touching anything ([What a real pen does](what-a-real-pen-does.md#drawing-in-the-air)).
@@ -181,7 +187,9 @@ The eraser end of a pen is not a separate pointer type: it is still `pointerType
 const isEraser = ev => ev.pointerType === 'pen' && (ev.buttons & 32) !== 0;
 ```
 
-Decide it when the stroke starts. An app that checks only `pointerType` draws with the eraser as if it were the tip, which is the usual mistake. With a Wacom tablet and OpenTabletDriver in Chrome on Windows, the eraser reported pressure like the tip, and pressing a barrel button while erasing did not end or interrupt the stroke. What the eraser reports while hovering, before it touches, can differ between drivers; check it with the [readout page](0-is-pen-data-arriving.md), which shows "tip" or "eraser" for each event.
+Decide it when the stroke starts. With a Wacom tablet and OpenTabletDriver in Chrome on Windows, the eraser reported pressure like the tip, and pressing a barrel button while erasing did not end or interrupt the stroke. What the eraser reports while hovering, before it touches, can differ between drivers; check it with the [readout page](0-is-pen-data-arriving.md), which shows "tip" or "eraser" for each event.
+
+**Decide what the eraser does, on purpose.** There are three reasonable choices: erase; draw like the tip; or ignore the eraser. Any of them is fine if it was chosen and written down. What goes wrong is not deciding: an app that checks only `pointerType` draws with the eraser as if it were the tip without anyone choosing that, and an app that starts strokes only for `buttons` 1, 2 or 4 does nothing at all when the pen is turned over (Kleki behaves this way). This gets missed because many people who write pen apps never hold a pen with an eraser end: Apple Pencil has none, and neither does a mouse. If you are one of them, test with a pen that has one, or at least decide from the table above.
 
 **A real eraser needs layers.** Erasing means removing paint so that what is underneath shows through: the paper, or the layers below. On a single flattened canvas, the only option is painting over with the background colour, which is a fake eraser that breaks as soon as the background is not plain. In this guide's layer stack it could be done properly, by compositing the eraser stroke onto the paint layer with destination-out instead of source-over, so the paper below shows.
 
