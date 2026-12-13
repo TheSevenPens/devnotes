@@ -19,6 +19,9 @@
   #layers span { flex: 1; }
   /* The view canvas and the overlay share one box. The overlay takes no input. */
   #stage { position: relative; flex: 1; min-width: 0; }
+  body.canvasOnly #panel { display: none; }
+  /* Shown over the canvas whenever the view is mirrored, so it is never forgotten. */
+  #flipBadge { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: #2d5bd7; color: #fff; font: 600 12px system-ui; padding: 3px 10px; border-radius: 10px; pointer-events: none; display: none; }
   #view, #overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #view { cursor: crosshair; }
   #overlay { pointer-events: none; }
@@ -56,7 +59,8 @@
   <label>Pressure <input type="range" id="pSmooth" min="0" max="0.95" step="0.05"></label>
 
   <h3>View</h3>
-  <div class="row"><button id="zoomOut">−</button><button id="z100">100%</button><button id="zoomIn">+</button><button id="fit">Fit</button><button id="flip">Flip</button></div>
+  <div class="row"><button id="zoomOut" title="Zoom out (Ctrl+−)">−</button><button id="z100" title="100% (Ctrl+1)">100%</button><button id="zoomIn" title="Zoom in (Ctrl+=)">+</button><button id="fit" title="Fit (Ctrl+0)">Fit</button></div>
+  <div class="row"><button id="rotL" title="Rotate left 15° (4)">⟲ 15°</button><button id="rotReset" title="Reset rotation (5)">0°</button><button id="rotR" title="Rotate right 15° (6)">⟳ 15°</button><button id="flip" title="Mirror left to right (M)">Flip ⇋</button><button id="flipV" title="Mirror top to bottom">Flip ⇅</button></div>
   <label>Rotate <input type="range" id="rotate" min="-180" max="180" step="1" value="0"></label>
 
   <h3>Layers</h3>
@@ -65,9 +69,9 @@
   <div id="layers"></div>
 
   <div id="status"></div>
-  <p style="font-size:11px;color:#666">Space + drag: pan · Alt + click: pick colour · [ ]: size · wheel: zoom · Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y · <a href="?selftest">Self-test</a></p>
+  <p style="font-size:11px;color:#666">Space + drag: pan · Alt + click: pick colour · [ ]: size · wheel: zoom · Ctrl+= / Ctrl+−: zoom steps · Ctrl+0: fit · Ctrl+1: 100% · 4 / 6: rotate 15° · 5: reset rotation · M: mirror · Tab: canvas only · Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y · <a href="?selftest">Self-test</a></p>
 </div>
-<div id="stage"><canvas id="view"></canvas><canvas id="overlay"></canvas></div>
+<div id="stage"><canvas id="view"></canvas><canvas id="overlay"></canvas><div id="flipBadge"></div></div>
 <div id="results"></div>
 <script type="module">
   import { PainterApp } from './src/app.js';
@@ -139,11 +143,15 @@
     const blob = await app.exportPng();
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'painting.png'; a.click();
   };
-  $('zoomIn').onclick = () => app.zoomBy(1.25);
-  $('zoomOut').onclick = () => app.zoomBy(0.8);
+  $('zoomIn').onclick = () => app.zoomStep(+1);
+  $('zoomOut').onclick = () => app.zoomStep(-1);
   $('z100').onclick = () => app.zoomTo100();
   $('fit').onclick = () => { app.fit(); $('rotate').value = 0; };
   $('flip').onclick = () => app.flip();
+  $('flipV').onclick = () => app.flipVertical();
+  $('rotL').onclick = () => app.rotateBy(-15);
+  $('rotR').onclick = () => app.rotateBy(15);
+  $('rotReset').onclick = () => app.rotateTo(0);
   $('rotate').oninput = () => app.rotateTo(Number($('rotate').value));
 
   // Layer opacity: one undo step per drag, so remember the value from before it began.
@@ -168,6 +176,17 @@
     else if (e.key === '[') app.setBrush({ size: Math.max(1, Math.round(app.settings.size / 1.2)) });
     else if (e.key === ']') app.setBrush({ size: Math.min(300, Math.round(app.settings.size * 1.2) + 1) });
     else if (e.key === ' ' || e.key === 'Alt') e.preventDefault();      // no page scroll, no menu bar
+    // View shortcuts. Ctrl+= and Ctrl+− replace the browser's own page zoom here.
+    else if (ctrl && (e.key === '=' || e.key === '+')) { e.preventDefault(); app.zoomStep(+1); }
+    else if (ctrl && (e.key === '-' || e.key === '_')) { e.preventDefault(); app.zoomStep(-1); }
+    else if (ctrl && e.key === '0') { e.preventDefault(); app.fit(); }
+    else if (ctrl && e.key === '1') { e.preventDefault(); app.zoomTo100(); }
+    else if (e.key === '4') app.rotateBy(-15);
+    else if (e.key === '6') app.rotateBy(15);
+    else if (e.key === '5') app.rotateTo(0);
+    else if (e.key.toLowerCase() === 'm' && !ctrl) app.flip();
+    // Tab hides every panel, leaving the canvas; the point at the centre stays put.
+    else if (e.key === 'Tab' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLButtonElement || e.target instanceof HTMLSelectElement)) { e.preventDefault(); document.body.classList.toggle('canvasOnly'); }
     else return;
     syncBrush();
   });
@@ -200,7 +219,11 @@
       $('undo').disabled = !d.undoStack.length; $('redo').disabled = !d.redoStack.length;
     }
     const v = app.view;
-    $('status').textContent = `zoom ${(v.zoom * 100).toFixed(0)}%  rotate ${(v.angle * 180 / Math.PI).toFixed(0)}°${v.flipped ? '  flipped' : ''}\n` +
+    const flips = [v.flipped ? 'left to right' : '', v.flippedV ? 'top to bottom' : ''].filter(Boolean).join(', ');
+    $('flipBadge').style.display = flips ? 'block' : 'none';
+    $('flipBadge').textContent = flips ? `View mirrored: ${flips}` : '';
+    $('rotate').value = Math.round(((v.angle * 180 / Math.PI + 540) % 360) - 180);
+    $('status').textContent = `zoom ${(v.zoom * 100).toFixed(v.zoom < 0.1 ? 1 : 0)}%  rotate ${(v.angle * 180 / Math.PI).toFixed(0)}°${flips ? '  mirrored ' + flips : ''}\n` +
       `${v.smoothing() ? 'smooth' : 'nearest'} filtering\ndocument ${d.width} × ${d.height}\nundo ${(d.undoBytes / 1048576).toFixed(1)} MB`;
     drawGraphs();
   };
