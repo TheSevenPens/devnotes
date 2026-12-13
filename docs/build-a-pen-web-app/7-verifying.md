@@ -29,9 +29,9 @@ Last run, Chromium headless:
 
 | Run | Result |
 | --- | --- |
-| Scales 1, 1.25, 1.5, 1.75, 2, 3 | 32/32 at every scale |
-| Scales 1.25 and 1.5, canvas offset 0.37 CSS px | 32/32 |
-| Fallback sizing, scales 1, 1.5 and 2 | 32/32 |
+| Scales 1, 1.25, 1.5, 1.75, 2, 3 | 37/37 at every scale |
+| Scales 1.25 and 1.5, canvas offset 0.37 CSS px | 37/37 |
+| Fallback sizing, scales 1, 1.5 and 2 | 37/37 |
 
 Each run starts a fresh page at its scale. None of them changes the scale of a page that is already open.
 
@@ -41,7 +41,7 @@ Each run starts a fresh page at its scale. None of them changes the scale of a p
 node check-faults.mjs
 ```
 
-For each of 14 known faults, this copies the reference to a temporary folder, puts the fault in, runs the self-test at scale 1, and expects the named check to fail. Last run, every fault was caught:
+For each of 17 known faults, this copies the reference to a temporary folder, puts the fault in, runs the self-test at scale 1, and expects the named check to fail. Last run, every fault was caught:
 
 | Fault put back | Check expected to fail | Checks that failed |
 | --- | --- | --- |
@@ -50,11 +50,14 @@ For each of 14 known faults, this copies the reference to a temporary folder, pu
 | Timestamps rounded on save | R1 | R1 |
 | Pressure not interpolated between samples | B3 | B3 |
 | A long input gap stamps an extra, larger dab | B4 | B4 |
-| Dabs spaced three diameters apart | B6 | C3, D5, B2, B3, B6, I6, I7, I8 |
+| Stroke blend adds dabs instead of keeping the maximum | B9 | B9 |
+| Airbrush rate ignored | B10 | B10 |
+| Dabs spaced three diameters apart | B6 | C3, D5, B2, B3, B6, B7, B8, B9, I6, I7, I8, I12 |
 | Touch accepted | I4 | I4 |
 | Any accepted pointer can take over during a stroke | I5 | I5 |
+| Hovering locks ownership | I12 | I12 |
 | A cancelled stroke is committed | I6 | I6, I7 |
-| Lost pointer capture not handled | I7 | I7, I8, I9, I11 |
+| Lost pointer capture not handled | I7 | I7, I8, I9, I11, I12 |
 | No pen pressure fallback for contact | I8 | I8 |
 | The release sample always drawn | I9 | I9 |
 | Clear does not cancel the stroke in progress | I10 | I10 |
@@ -71,6 +74,8 @@ Launching Chromium with `--force-device-scale-factor=<scale>` gives a real devic
 So: if a display check fails only under an emulated scale, test at a real one before changing code. And the earlier failure is useful in its own right: it shows D1 and D4 can fail.
 
 ## Other things the test runs found
+
+* **The first real-pen test failed while every check passed.** With a Wacom pen in Chrome on Windows, the reference drew nothing with the pen and drew fine with the mouse. The input locked ownership to whichever pointer hovered first; the mouse had been over the canvas, and Windows sends no `pointerleave` for it when the pen takes over. Fixed, and check I12 added. This is the reason the guide asks for a real pen at the end: simulated events only test what someone thought to simulate.
 
 * **The first version of R1 checked four fields.** Rounding of `timeUs` passed unnoticed. R1 now compares every field, with values chosen to expose rounding. (Found in review, [issue #39](https://github.com/TheSevenPens/devnotes/issues/39).)
 

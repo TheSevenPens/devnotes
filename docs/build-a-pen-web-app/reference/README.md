@@ -5,7 +5,7 @@ The working app for [Build a pen web app](../README.md). Plain ES modules, no bu
 * **Run it:** serve this folder over HTTP (for example `python -m http.server`) and open `index.html`. ES modules do not load from `file://`.
 * **Self-test in the page:** `index.html?selftest`.
 * **Self-test headless at several display scales:** `node run-selftest.mjs` (needs Node and Playwright with Chromium). See [Verifying](../7-verifying.md).
-* **Confirm the checks can fail:** `node check-faults.mjs` puts 14 known faults back one at a time and expects the matching check to fail.
+* **Confirm the checks can fail:** `node check-faults.mjs` puts 17 known faults back one at a time and expects the matching check to fail.
 * **Target browser:** Chromium (Chrome, Edge). Firefox and Safari are not tested; see the [README](../README.md#target-browser-chromium).
 * **Query options:** `offset=0.37` moves the canvas by a fraction of a CSS pixel; `estimate` uses the fallback canvas sizing.
 

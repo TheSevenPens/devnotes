@@ -276,6 +276,58 @@ export async function runSelfTest(app) {
       `${b.dabs.length} dabs; ${missed} dab centres not connected to the first`);
   }
 
+  {
+    // Dab placement ladder. A pen held still for 100 samples, then a fast move in 20 px steps.
+    const still = Array.from({ length: 100 }, (_, i) => ({ x: 50, y: 50, pressure: 0.5, t: i * 5000, phase: i ? 'm' : 'd' }));
+    const fast = Array.from({ length: 10 }, (_, i) => ({ x: 70 + i * 20, y: 50, pressure: 0.5, t: (100 + i) * 5000, phase: 'm' }));
+    const run = placement => { const b = new BrushEngine(new LayerStack(400, 120), { size: 10, spacing: 0.25, placement });
+                               b.playStroke([...still, ...fast]); return b; };
+    const every = run('every-sample'), fresh = run('new-position'), dist = run('distance');
+    const stillDabs = b => b.dabs.filter(d => d.x === 50).length;
+    const maxGap = b => Math.max(...b.dabs.slice(1).map((d, i) => Math.hypot(d.x - b.dabs[i].x, d.y - b.dabs[i].y)));
+    check('B7', 'dab placement: every sample repeats on a still pen; new-position does not but leaves gaps; distance does neither',
+      stillDabs(every) === 100 && stillDabs(fresh) === 1 && maxGap(fresh) === 20 && stillDabs(dist) === 1 && maxGap(dist) <= 2.5 + 1e-9,
+      `dabs on the still point: every-sample ${stillDabs(every)}, new-position ${stillDabs(fresh)}, distance ${stillDabs(dist)}; ` +
+      `largest gap: new-position ${maxGap(fresh)} px, distance ${maxGap(dist).toFixed(2)} px`);
+  }
+  {
+    // Opacity accumulation: the same dense stroke at 30%, as flow (builds up) and as stroke opacity (capped).
+    const path = synthetic.line(20, 40, 0, 200, { step: 0.5 });
+    const render = opts => { const L = new LayerStack(260, 80); new BrushEngine(L, { size: 10, spacing: 0.1, ...opts }).playStroke(path);
+                             L.compose(); return L.paint.get(120, 40)[3]; };
+    const flow = render({ blend: 'flow', flow: 0.3 }), capped = render({ blend: 'stroke', opacity: 0.3 });
+    check('B8', 'flow at 30% builds up where dabs overlap; stroke opacity at 30% stays at 30%',
+      flow > 0.95 && near(capped, 0.3, 1e-6), `centre alpha: flow ${flow.toFixed(3)}, stroke opacity ${capped.toFixed(3)}`);
+  }
+  {
+    // Pressure mapped to opacity, capped per stroke: a light stroke that crosses itself stays
+    // light; a second, separate stroke over it does build up.
+    const L = new LayerStack(200, 200);
+    const b = new BrushEngine(L, { size: 10, spacing: 0.1, opacityFromPressure: true });
+    const light = (pts) => pts.map(([x, y], i, a) => ({ x, y, pressure: 0.2, t: i * 5000, phase: i ? (i === a.length - 1 ? 'u' : 'm') : 'd' }));
+    const zig = [];
+    for (let i = 0; i <= 60; i++) zig.push([40 + i * 2, 100 + (i % 20 < 10 ? i % 10 : 10 - i % 10) * 6]);
+    for (let i = 60; i >= 0; i--) zig.push([40 + i * 2, 100 + (i % 20 < 10 ? i % 10 : 10 - i % 10) * 6]);   // back over itself
+    b.playStroke(light(zig));
+    const once = L.paint.get(40, 100)[3];
+    b.playStroke(light([[20, 100], [70, 100]]));
+    const twice = L.paint.get(40, 100)[3];
+    check('B9', 'pressure-to-opacity: a stroke crossing itself stays at its own opacity; a second stroke builds on it',
+      near(once, 0.2, 1e-6) && near(twice, 1 - 0.8 * 0.8, 1e-6),
+      `alpha where one stroke crosses itself ${once.toFixed(3)} (expected 0.200); after a second stroke ${twice.toFixed(3)} (expected 0.360)`);
+  }
+  {
+    // Time-based dabs (airbrush): a pen held still for 500 ms at 100 Hz adds about 50 dabs,
+    // which build up with flow. With the rate at 0 (the default), holding still adds nothing.
+    const still = Array.from({ length: 101 }, (_, i) => ({ x: 60, y: 40, pressure: 0.5, t: i * 5000, phase: i ? (i === 100 ? 'u' : 'm') : 'd' }));
+    const run = rate => { const L = new LayerStack(120, 80); const b = new BrushEngine(L, { size: 10, blend: 'flow', flow: 0.2, airbrushRateHz: rate });
+                          b.playStroke(still); L.compose(); return { n: b.dabs.length, a: L.paint.get(60, 40)[3] }; };
+    const on = run(100), off = run(0);
+    check('B10', 'airbrush: holding still adds dabs at the set rate and builds up; at rate 0 it adds none',
+      on.n === 51 && on.a > 0.99 && off.n === 1 && near(off.a, 0.2, 1e-6),
+      `100 Hz for 500 ms: ${on.n} dabs, alpha ${on.a.toFixed(3)}; rate 0: ${off.n} dab, alpha ${off.a.toFixed(3)}`);
+  }
+
   // ---- Layer 6: live input, driven by script-made pointer events ---------------------------
   {
     const L = app.layers;
@@ -448,6 +500,16 @@ export async function runSelfTest(app) {
     app.drain();
     check('I11', 'the brush preview appears while hovering and is removed when the pen leaves',
       shown > 1 && ovInk() === 0, `preview coverage while hovering ${shown.toFixed(1)}, after leaving ${ovInk().toFixed(1)}`);
+
+    // A mouse resting over the canvas, then a pen arrives and draws, with no pointerleave
+    // for the mouse (Windows sends none when the pen takes over the cursor).
+    reset();
+    for (let x = 100; x <= 140; x += 4) send('pointermove', 1, 'mouse', x, 60, { buttons: 0, pressure: 0 });
+    for (let x = 50; x <= 70; x += 4) send('pointermove', 101, 'pen', x, 100, { buttons: 0, pressure: 0 });
+    strokeTo(101, 'pen', 100);
+    app.drain();
+    check('I12', 'a mouse hovering over the canvas does not block a pen that arrives after it',
+      L.paint.get(100, 100)[3] > 0.9, `pen stroke ink ${L.paint.get(100, 100)[3].toFixed(2)}`);
     reset();
   }
 

@@ -5,6 +5,13 @@
 // not depend on how the input was split into events ("segmentation invariance").
 // Dabs within one stroke use a max blend on the stroke layer, so overlaps do not
 // darken; the stroke's opacity is applied once, when the stroke is composited.
+//
+// Options that switch these choices off, for comparison and for tools that want them:
+//   placement: 'distance' (default) | 'every-sample' | 'new-position'
+//   blend:     'stroke' (default: max inside the stroke, opacity once) | 'flow' (each dab
+//              source-over at `flow`, so overlaps build up)
+//   opacityFromPressure: dab alpha follows the pressure curve
+//   airbrushRateHz: > 0 adds dabs at this rate, by sample time, even when the pen is still
 import { Rect } from './surface.js';
 
 export const curves = {
@@ -17,7 +24,8 @@ export class BrushEngine {
   constructor(layers, options = {}) {
     this.layers = layers;
     this.set({ size: 12, minSizeFraction: 0.1, spacing: 0.15, color: [0.1, 0.1, 0.15, 1],
-               opacity: 1, curve: curves.linear, ...options });
+               opacity: 1, curve: curves.linear, placement: 'distance', blend: 'stroke', flow: 1,
+               opacityFromPressure: false, airbrushRateHz: 0, ...options });
     this.active = false;
   }
 
@@ -35,12 +43,21 @@ export class BrushEngine {
     this.bounds = Rect.empty();
     this.dabs = [];              // kept for tests
     this.layers.strokeOpacity = this.opacity;
+    this.nextAirT = this.airbrushRateHz > 0 ? (s.t ?? 0) + 1e6 / this.airbrushRateHz : Infinity;
     this.#dab(s.x, s.y, s.pressure);
   }
 
   add(s) {
     if (!this.active) return;
     const a = this.last;
+    this.#airbrush(a, s);
+    if (this.placement === 'every-sample') { this.#dab(s.x, s.y, s.pressure); this.last = s; return; }
+    if (this.placement === 'new-position') {
+      const p = this.dabs[this.dabs.length - 1];
+      if (s.x !== p.x || s.y !== p.y) this.#dab(s.x, s.y, s.pressure);
+      this.last = s;
+      return;
+    }
     const dx = s.x - a.x, dy = s.y - a.y;
     const len = Math.hypot(dx, dy);
     let travelled = 0;
@@ -78,13 +95,29 @@ export class BrushEngine {
     return this.bounds;
   }
 
-  #dab(x, y, pressure) {
+  // Time-based dabs (airbrush): one dab per 1/rate seconds of sample time, at the
+  // position interpolated for that moment. This is the one deliberate use of time in
+  // the engine; it is off unless airbrushRateHz > 0.
+  #airbrush(a, s) {
+    if (!(this.airbrushRateHz > 0) || s.t === undefined) return;
+    const step = 1e6 / this.airbrushRateHz;
+    while (this.nextAirT <= s.t) {
+      const u = s.t > a.t ? (this.nextAirT - a.t) / (s.t - a.t) : 1;
+      const k = Math.min(1, Math.max(0, u));
+      this.#dab(a.x + (s.x - a.x) * k, a.y + (s.y - a.y) * k, a.pressure + (s.pressure - a.pressure) * k, false);
+      this.nextAirT += step;
+    }
+  }
+
+  #dab(x, y, pressure, resetCarry = true) {
     const d = this.diameterFor(pressure);
-    const r = this.layers.stroke.stampDab(x, y, d, this.color, 'max');
+    const p = this.curve(Math.min(1, Math.max(0, pressure)));
+    const alpha = (this.blend === 'flow' ? this.flow : 1) * (this.opacityFromPressure ? p : 1);
+    const color = [this.color[0], this.color[1], this.color[2], this.color[3] * alpha];
+    const r = this.layers.stroke.stampDab(x, y, d, color, this.blend === 'flow' ? 'over' : 'max');
     this.bounds = this.bounds.union(r);
     this.layers.markDirty(r);
-    this.lastDabPressure = pressure;
-    this.carry = 0;
+    if (resetCarry) { this.lastDabPressure = pressure; this.carry = 0; }
     this.dabs.push({ x, y, d });
   }
 
