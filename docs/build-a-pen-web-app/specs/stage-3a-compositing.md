@@ -1,0 +1,73 @@
+---
+description: Draft. The spec for stage 3A of the agent-build exercise - compositing - blend modes, groups, clipping, layer masks and adjustment layers in the painting app, with the live stroke right on every kind of layer.
+---
+
+# Stage 3A: compositing
+
+> **Draft, not ready for a run.** It depends on guide pages 5 to 7 of Part 3, which are not written yet ([Stage 3](stage-3-painter-depth.md#guide-pages-needed)).
+
+**Folder:** `stage-3a/` · **Starts from:** your own `stage-2b-done` tag · **Ends with:** `stage-3a-done` · **Overview:** [Stage 3](stage-3-painter-depth.md)
+
+## What it is for
+
+Layers that combine in the ways artists use every day: shading on a multiply layer clipped to the flat colours, highlights on a screen layer, a mask to hide part of a layer without erasing it, a group to keep a character's parts together and fade them at once, an adjustment to shift the colours of everything below. The app is 2B's, extended; the engine work is in compositing them fast and exactly.
+
+**The workflow it must support:** on the inked drawing from 2B, add a layer of flat colours under the ink; add a multiply layer clipped to the flats and paint shadows that stay inside them; add a screen layer for light; put the colour layers in a group and lower its opacity; add a mask to the group and paint out part of it; add a hue/saturation adjustment above the group; export.
+
+## The screen
+
+2B's screen, with these additions to the layers panel:
+
+```
+┌ LAYERS ──────────────────────────────── [+] [📁] [◐] [⧉] [🗑] ┐
+│ ≡ 👁 🔒 ▢  [thumb]          Ink                 Normal   100% │
+│ ≡ 👁        ◑ Hue/Sat (adjustment)              Normal   100% │
+│ ≡ 👁 🔒 ▢  ▾ 📁 Colours  [mask]   isolated      Normal    80% │
+│ ≡ 👁 🔒 ▢    ↳ [thumb]  Light                    Screen  100% │  ← clipped
+│ ≡ 👁 🔒 ▢    ↳ [thumb]  Shadow                 Multiply   70% │  ← clipped
+│ ≡ 👁 🔒 ▢      [thumb]  Flats                    Normal  100% │
+│ ≡ 👁 🔒 ▢  [thumb]          Sketch               Normal   30% │
+│ ≡ 👁     ■  Paper                                             │
+└───────────────────────────────────────────────────────────────┘
+  Blend [Multiply ▾]   Opacity [=====•---] 70%   [ Clip to layer below ]
+  Painting on: ( Layer ) ( Mask )
+```
+
+## Every element
+
+| Element | What it does |
+| --- | --- |
+| Blend menu | For the selected layer or group: Normal; Multiply, Darken, Colour burn; Screen, Lighten, Colour dodge, Add; Overlay, Soft light, Hard light; Difference, Exclusion; Hue, Saturation, Colour, Luminosity. Grouped like this, with a separator between groups. Hovering a mode with the pen or mouse previews it; leaving the menu without choosing restores the old one. Choosing is one undo step |
+| New group (📁) | A group containing the selected layer. Dragging layers in and out of groups, as in [Layer management](../../painting-app-ui/layer-management.md#groups) |
+| Group: isolated / pass-through | A setting on each group, shown on its row. New groups are isolated |
+| Clip to layer below | The layer shows only where the layer (or group) below it has paint. Clipped layers are indented with a marker. Several layers can clip to the same base |
+| Add mask (◐) | A mask on the selected layer or group, white (showing everything). Its thumbnail beside the layer's. Click the mask thumbnail to paint on the mask, the layer thumbnail to paint on the layer; always show which. Disable (Shift-click), delete, and apply (merge into the layer) from the row's menu |
+| Painting on a mask | Every brush paints in grey, from the current colour's lightness: black hides, white shows, grey partly. Apps disagree on what the eraser does on a mask (reveal or hide): follow the guide page, and say in the app which it does |
+| New adjustment (◑) | Invert, Hue/saturation/lightness, Levels. An adjustment layer has no pixels; its settings open in a panel; changing them previews live and is one undo step when done |
+| Eyedropper | Picks from the composite (what you see) by default; an option picks from the current layer only |
+
+Everything else from 2B keeps working, on every kind of layer: locks, alpha lock, visibility, opacity, reorder, duplicate (a duplicated group duplicates its contents and mask), delete, undo, thumbnails, transparent export.
+
+## Rules
+
+* **What you see while painting is what you get.** The live stroke on any layer (blended, clipped, masked, in an isolated or pass-through group, under an adjustment) looks on screen exactly as it will after the pen lifts, within 2/255.
+* **Strokes stay as fast as in 2B** on a document of 12 layers with two groups, a mask and an adjustment above the active layer, at Fit and at 200%.
+* **Colours are blended in sRGB, as stored, with 8-bit layers.** Say so in the app's notes.
+* Hidden layers, groups, masks and adjustments change nothing on screen or in the export.
+
+## Left out
+
+Layer effects, more adjustment kinds, blending in linear light, 16-bit layers, vector masks, "blend if" ranges, knockout groups.
+
+## How it is checked
+
+1. **The guide's checks** for Part 3 pages 5 to 7, at six display scales, with script-made and trusted input; fault proofs for each important check; **2B's, 2A's and stage 1's checks again**.
+2. **Tests that combine features:**
+   * **Every mode, every way:** for each blend mode, a known colour over a known background gives the guide's table value; over transparency it gives the layer's own colour; the same in an isolated group, and in a pass-through group over a coloured layer.
+   * **Live against committed:** a stroke on each of: a multiply layer, a clipped layer, a mask, a layer in each kind of group, a layer under an adjustment. The screen before and after the pen lifts differs by at most 2/255.
+   * **The shading workflow** above, start to finish, with pixel checks after each step and undo back to the start.
+   * **Masks are not erasing:** paint out half a layer with its mask, then delete the mask: every pixel comes back exactly.
+3. **Speed:** the performance log for a stroke on the 12-layer document, with a structural check of how many layers are composited per frame while painting (the cache's point), and PF8.
+4. **The page starts** every way it is opened; the launcher's links work.
+5. **The review comment** for 3A, as the brief asks.
+6. **A real pen, at the end of the run:** the shading workflow, painting on a mask, and the blend menu's preview with a pen hovering.

@@ -17,6 +17,10 @@ They are written for the agent-build tests (an AI agent given a brief and the gu
 | [Stage 2: painter](stage-2-painter.md), in two parts: | A small painting app | Use a real app to find what the guide is missing. Its feature list is large on purpose |
 | ↳ [2A: painter engine](stage-2a-painter-engine.md) | The engine on a 4000 × 3000 document, with plain controls | Prove the view, layers, undo and pressure before any app is built on them |
 | ↳ [2B: painting app](stage-2b-painting-app.md) | The full app on that engine | Find what the *Painting app UI* pages and the brush pages are missing |
+| [Stage 3: a painter's depth](stage-3-painter-depth.md) (**draft**), in three parts: | Compositing, brushes that move paint, selections | The depth artists expect from Krita, Clip Studio Paint or Procreate |
+| ↳ [3A: compositing](stage-3a-compositing.md) | Blend modes, groups, clipping, masks, adjustment layers | |
+| ↳ [3B: brushes that move paint](stage-3b-brushes-that-move-paint.md) | Smudge and mixing, dynamics, tips and textures, stabiliser, symmetry | |
+| ↳ [3C: selections and transforms](stage-3c-selections-and-transforms.md) | Selecting, painting inside a selection, transforms, fill | |
 
 A brief (a GitHub issue) gives the background, links one spec, and says how the work will be judged. The spec is the requirement. If the brief and the spec disagree, ask.
 
