@@ -52,7 +52,7 @@ Limits:
 
 * **No eraser.** `button` only names left, middle, right, back and forward, so `buttons` 32 cannot be sent. (`"back"` gives `buttons` 8.)
 * **Only what you send.** No operating system or driver is involved, so none of their behaviour appears: no hidden cursor, no Windows barrel ring, no missing tip bit unless you send it that way.
-* **`getCoalescedEvents` exists only in secure contexts.** Serve the page from `http://localhost` or `127.0.0.1`, not `about:blank` or a data URL, or the method is missing.
+* **`getCoalescedEvents` exists only in secure contexts.** `http://localhost`, `127.0.0.1` and pages opened from disk (`file://`) count; `about:blank` and data URLs do not, and there the method is missing.
 
 ### The reference's test
 

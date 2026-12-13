@@ -109,9 +109,9 @@ Chromium also has `pointerrawupdate`, fired for every report without waiting for
 | --- | --- |
 | `clientX`, `clientY` | CSS pixels, often fractional. Map with layer 3; never round. In Chromium on Windows these are screen positions, not digitizer positions: the fraction comes from display scaling. See [What the fractions are](3-display.md#what-the-fractions-are-and-are-not). |
 | `pressure` | 0 to 1. A mouse reports 0.5 while a button is down and 0 otherwise. A hovering pen reports 0. **Not as fine as the tablet:** see [Pressure levels](#pressure-levels). |
-| `tiltX`, `tiltY` | −90 to 90 degrees. Newer browsers also offer `altitudeAngle` and `azimuthAngle`. |
+| `tiltX`, `tiltY` | −90 to 90 **degrees**. Newer browsers also offer `altitudeAngle` and `azimuthAngle`, in **radians**: altitude π/2 upright and 0 flat; azimuth 0 toward +X, clockwise, π/2 toward +Y. See [Layer 0](0-is-pen-data-arriving.md#what-the-browser-sends-the-basics). |
 | `twist` | 0 to 359 degrees of barrel rotation, for pens that report it. **Chromium on Windows before version 157 reports only 0 to 179**; see [the twist bug](#known-chromium-bug-twist-on-windows-before-157). |
-| `buttons` | Bit 1 is the tip or left button, bit 2 the barrel button, bit 32 the eraser |
+| `buttons` | Bits added together: 1 tip or left, 2 barrel or right, 4 middle, 8 back, 16 forward, 32 eraser |
 | `pointerType` | `pen`, `mouse` or `touch` |
 | `timeStamp` | Milliseconds, high resolution in most browsers. Coalesced events carry their own. |
 

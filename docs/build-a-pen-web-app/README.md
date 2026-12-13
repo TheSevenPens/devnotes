@@ -16,15 +16,16 @@ It is written for two readers: a person, and an AI agent working for that person
 
 Firefox and Safari are not targets for now. They have not been tested, and differences found in them are recorded below as known issues rather than fixed. Browser differences can take over a project like this one; keeping to one engine keeps the work on the pen app. An agent following this guide should not add workarounds for other browsers unless the person asks for them.
 
-Known issues in older Chromium:
+Known issues that apply in Chromium too:
 
 * **`twist` (barrel rotation) on Windows before Chrome 157** is reported as 0 to 179, repeating, instead of 0 to 359. See [Live pen input](6-live-input.md#known-chromium-bug-twist-on-windows-before-157).
+* **Windows draws a ring when a barrel button is pressed**, and hides the cursor while the pen touches, in every browser. A page cannot prevent either. See [What a real pen does](what-a-real-pen-does.md).
+* **Pressure is coarse.** A page gets steps of 1/1024 on Windows, and 1/255 in Chrome and Firefox on macOS. See [Pressure levels](6-live-input.md#pressure-levels).
 
 Known issues outside Chromium:
 
 * **Safari: canvas sizing after a display-scale change.** Safari has no `device-pixel-content-box`, so the reference falls back to the CSS size × `devicePixelRatio`. That fallback is computed when the canvas's CSS size changes. A change of display scale alone (moving the window to another monitor, or zooming) does not change the CSS size, so an open page keeps its old backing size and is drawn slightly blurred until the canvas is resized. See [Display](3-display.md#sizing-the-backing-store). Not fixed, and not tested in Safari itself.
-* **Windows draws a ring when a barrel button is pressed**, and hides the cursor while the pen touches. A page cannot prevent either. See [What a real pen does](what-a-real-pen-does.md).
-* **Pressure is coarse, and in Safari on macOS missing.** A page gets steps of 1/1024 on Windows and 1/255 in Chrome and Firefox on macOS. Safari on macOS reports a tablet pen as a mouse with pressure 0.5. See [Pressure levels](6-live-input.md#pressure-levels).
+* **Safari on macOS: no pen pressure.** It reports a tablet pen as a mouse, with pressure 0.5 while pressed. See [Pressure levels](6-live-input.md#pressure-levels).
 * **Firefox and Safari: everything else is untested.** Pointer event support, coalesced events, pressure and tilt all differ between engines and versions.
 
 ## The rule: build bottom-up, and check each layer before adding the next
