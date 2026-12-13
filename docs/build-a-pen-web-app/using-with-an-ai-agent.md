@@ -67,6 +67,8 @@ Agent tools ask before doing things that could affect your computer. Expect requ
 * **Opening web pages**, to read the guide.
 * **Posting to GitHub**, such as a comment on the issue with the brief. With Antigravity this came up the first time it posted.
 
+**"Always allow" may not cover the next one.** In Antigravity, "always allow" on a command applied only to that exact command line. Each comment's text is part of the command, so it asked again for every comment. Other tools may behave differently. If yours does this, ask the agent to write each comment to a file first and post it with one fixed command, so a single approval covers them all. With GitHub's tool that is `gh issue comment <number> --body-file <file>`.
+
 Most tools let you approve one request at a time or allow a kind of request from then on. Approving each one is safest the first time. Once you trust what it is doing, allowing them saves a lot of waiting.
 
 ## Testing without you, and with you
