@@ -1,0 +1,69 @@
+// Smudge and blender brushes: brushes that move paint instead of only adding it.
+//
+// The layer is 8-bit premultiplied RGBA, as in Part 2. A smudge brush cannot use Part 2's
+// stroke mask (coverage, composited at the end), because each dab depends on what the
+// earlier dabs did to the layer. So it works on the layer's pixels directly, dab by dab;
+// undo saves the touched tiles before the stroke starts, as Part 2's does.
+//
+// The brush carries a small patch of paint, the size of the dab. At each dab:
+//   1. Put the carried paint down:   layer = lerp(layer, carried, strength × dab coverage)
+//   2. Pick up what is there now:     carried = lerp(what is under the dab, carried, length)
+// strength: how much of the carried paint goes down (pressure usually drives it).
+// length:   how much of the carried paint it keeps from one dab to the next: 0 picks up
+//           everything fresh each dab (short smears), near 1 drags colour a long way.
+// A blender also mixes some of the brush colour into what it carries (wet paint).
+//
+// Mixing is done on premultiplied values. That way smudging paint into a transparent area
+// drags colour and alpha together, and never darkens it: transparent pixels have no
+// colour to mix in.
+
+export function makeLayer(w, h) { return { w, h, px: new Uint8ClampedArray(w * h * 4) }; }
+export function put(l, x, y, [r, g, b], a = 1) { l.px.set([r * a, g * a, b * a, a].map(v => Math.round(v * 255)), (y * l.w + x) * 4); }
+
+// Coverage of a soft round dab at a pixel: 1 inside, falling to 0 over the last pixel.
+export function cover(cx, cy, radius, x, y) {
+  return Math.min(1, Math.max(0, radius + 0.5 - Math.hypot(x + 0.5 - cx, y + 0.5 - cy)));
+}
+
+export class SmudgeBrush {
+  // sample: 'layer' picks up from the layer being painted; 'all' picks up from `source`,
+  // a premultiplied Float32 picture of every visible layer (0..1), and puts paint on the
+  // current layer only.
+  constructor({ strength = 1, length = 0.8, sample = 'layer', source = null, blend = 0, color = [0, 0, 0] } = {}) {
+    Object.assign(this, { strength, length, sample, source, blend, color });
+  }
+
+  begin(layer, x, y, radius) { this.layer = layer; this.carried = null; this.radius = radius; this.#pickUp(x, y); }
+
+  // One dab. `strength` (0..1) overrides the brush's for this dab, usually from pressure.
+  dab(x, y, strength = this.strength) {
+    const l = this.layer, r = this.radius, R = Math.ceil(r + 1), size = 2 * R + 1;
+    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+      const px = Math.round(x) - R + i, py = Math.round(y) - R + j;
+      if (px < 0 || py < 0 || px >= l.w || py >= l.h) continue;
+      const k = strength * cover(x, y, r, px, py);
+      if (!(k > 0)) continue;
+      const q = (py * l.w + px) * 4, c = (j * size + i) * 4;
+      for (let ch = 0; ch < 4; ch++) l.px[q + ch] = l.px[q + ch] + (this.carried[c + ch] * 255 - l.px[q + ch]) * k;
+    }
+    this.#pickUp(x, y);
+  }
+
+  // Refresh the carried patch from what is under the dab now, keeping `length` of it.
+  #pickUp(x, y) {
+    const l = this.layer, R = Math.ceil(this.radius + 1), size = 2 * R + 1, fresh = new Float32Array(size * size * 4);
+    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+      const px = Math.min(l.w - 1, Math.max(0, Math.round(x) - R + i)), py = Math.min(l.h - 1, Math.max(0, Math.round(y) - R + j));
+      const q = (py * l.w + px) * 4, c = (j * size + i) * 4;
+      for (let ch = 0; ch < 4; ch++) fresh[c + ch] = this.sample === 'all' ? this.source[q + ch] : l.px[q + ch] / 255;
+      if (this.blend > 0) {
+        // A blender: mix the brush colour (opaque) into what it picks up.
+        const b = this.blend, col = this.color;
+        for (let ch = 0; ch < 3; ch++) fresh[c + ch] = fresh[c + ch] * (1 - b) + col[ch] * b;
+        fresh[c + 3] = fresh[c + 3] * (1 - b) + b;
+      }
+    }
+    if (!this.carried) { this.carried = fresh; return; }
+    for (let i = 0; i < fresh.length; i++) this.carried[i] = fresh[i] + (this.carried[i] - fresh[i]) * this.length;
+  }
+}
