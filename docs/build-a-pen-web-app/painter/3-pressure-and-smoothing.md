@@ -1,0 +1,101 @@
+---
+description: Process each pen sample before the brush sees it - a pressure curve with a dead zone and a cap, separate pressure and position smoothing, a catch-up so smoothed strokes still end where the pen lifted, and taper with a minimum width.
+---
+
+# 3. Pressure and smoothing
+
+In Part 1 the brush drew what the pen sent: the position as it arrived, and the pressure through a fixed curve. Real painting apps let the artist shape both, because pens and hands are not perfect:
+
+* An **EMR pen** (the kind in Wacom and most drawing tablets) needs a lot of force to reach full pressure, more than many people want to use. So artists bend the curve, or make full pressure come sooner.
+* At very light pressure, pressure **wobbles**. Part of that is the hardware, and part is that no hand can hold about one gram of force steady. A line meant to be thin and even comes out beaded.
+* Hands shake, and lines drawn slowly or at arm's length wander. Artists use **smoothing** (also called stabilizing) to steady them.
+
+This page adds a small pipeline between the pen and the brush.
+
+## The pipeline, and why its order matters
+
+Each pen sample, in document pixels, goes through:
+
+1. **Pressure smoothing** on the raw pressure.
+2. **The pressure curve**, on the smoothed pressure.
+3. **Position smoothing**, separately, with its own strength.
+
+Then the brush draws the result. Smoothing pressure **before** the curve matters when the curve has a dead zone (below). A light pen wobbling around the edge of the dead zone otherwise flickers in and out of ink; smoothed first, it gives a steady result.
+
+Pressure and position are smoothed **separately, with separate settings**. Artists often want a steady line without sluggish pressure, or steady pressure without a lagging line. Krita has both: its "Weighted" and "Stabilizer" smoothing modes each have a "Smooth Pressure" or "Stabilize Sensors" option.
+
+## The pressure curve
+
+A pressure curve maps the pen's pressure (input, 0 to 1) to the pressure the brush uses (output, 0 to 1). The reference's curve has three settings, matching the three controls an artist sees on a curve graph:
+
+* **The lower-left point, moved right (`low`):** input below it gives 0. This is a **dead zone**: the pen has to press a little before anything happens, which stops light, accidental contact from leaving marks.
+* **The upper-right point, moved left (`high`):** input above it gives 1, so full output comes sooner. This is for pens whose maximum force is very high.
+* **The bend (`bend`, −1 to 1):** between the two points, the input is stretched to 0..1 and bent. 0 is a straight line; above 0 bends it upwards (softer: light pressure gives more); below 0 bends it down (firmer).
+
+```js
+function applyCurve(p, { low = 0, high = 1, bend = 0 }) {
+  if (!(p > low)) return 0;            // the dead zone, and p = 0
+  if (p >= high) return 1;
+  const t = (p - low) / (high - low);
+  return Math.pow(t, Math.pow(4, -bend));   // bend 1: t^0.25, bend -1: t^4
+}
+```
+
+The endpoints move **left and right only**. Moving them up or down (output never reaching 0, or never reaching 1) is what the minimum width and the brush size are for.
+
+**A curved pressure of 0 draws nothing.** Inside the dead zone there is no ink at all, not even a minimum-width line: that is what a dead zone is for. Check Q6 tests it.
+
+Show the curve to the artist with the latest pressure marked on it, and show recent raw, smoothed and curved pressure side by side. That is how someone tunes a dead zone: they see where their light strokes actually are. Plot recent **samples**, not the clock: a still pen sends nothing ([A still pen sends nothing](../6-live-input.md#a-still-pen-sends-nothing)), and a clock-driven graph scrolls the stroke away while the artist looks at it.
+
+## Smoothing: the exponential moving average
+
+The basic smoother is the **exponential moving average** (EMA). It keeps one smoothed value and, for each new sample, moves it part of the way towards the sample:
+
+```js
+smoothed = smoothed + (sample - smoothed) * (1 - strength)
+```
+
+Strength 0 means no smoothing; strength near 1 means the smoothed value moves slowly. The first sample of a stroke starts it.
+
+**It is applied per sample, not per millisecond.** At the same strength, a pen sending 200 samples a second is smoothed over less time than one sending 100. The alternative is a time-based smoother (strength as a time constant), which behaves the same at any report rate but makes the result depend on timestamps, and timestamps are uneven (see [The slow second point](../4-recordings.md)). This guide prefers results that depend only on the samples, so the reference smooths per sample; a time-based smoother is a reasonable choice if you test it with uneven timing.
+
+The reference smooths pressure and position with separate EMAs. Krita's smoothing modes are more elaborate (weighted by distance, or a "stabilizer" that averages the last samples, with a dead zone around the cursor); the EMA is the starting point, and the rest of this page applies to all of them.
+
+## The catch-up at the end of a stroke
+
+Smoothing makes the line trail behind the pen. When the pen lifts, the smoothed line has not yet reached the last place the pen touched, and with strong smoothing the stroke ends visibly short.
+
+The fix is a **catch-up**: when the pen lifts, add points along a straight line from where the smoothed line is to the **last contact sample** (not the release sample, which is where the pen was after it lost contact; see [Where a stroke ends](../6-live-input.md#where-a-stroke-ends)). The pressure for these points stays at the smoothed value. Krita has the same thing ("Finish line" in its stabilizer, "Stroke ending" in weighted smoothing), and its manual notes that the catch-up is always a straight line. Check Q4 tests that a stroke drawn with strength 0.85 still has ink at the last contact point.
+
+## Taper and minimum width
+
+**Taper** narrows the stroke at its ends, the way a brush lifts off paper. **Minimum width** keeps very light strokes from vanishing. Together:
+
+```
+diameter = max(minWidth, size × curvedPressure × taper)     (but 0 if curvedPressure is 0)
+taper    = smooth step from 0 to 1 over the taper length, from the start
+           (and, if tapering the end, from the end too)
+```
+
+**The start can be tapered while drawing,** because the distance from the start is known. **The end cannot,** because nobody knows where the end is until the pen lifts. The reference tapers the end by redrawing the stroke when the pen lifts: it keeps every dab of the stroke (position, pressure, distance along the stroke), clears the stroke mask, and stamps them again with the end tapered too. Because the stroke is still in its own mask (page 2) and has not been merged into the layer, this is cheap and exact. The artist sees the end of the line thin out when the pen lifts. Other ways exist, such as drawing the last part of the stroke late, which adds delay; choose and write it down.
+
+Check Q5 tests that the start and end are thinner than the middle, and that a pressure of 0.01 still gives the minimum width.
+
+## Checks
+
+| Check | What it tests | Catches |
+| --- | --- | --- |
+| Q1 | The curve: 0 below `low`, 1 above `high`, straight at bend 0, bent up and down, never decreasing | A dead zone or cap that does nothing; a curve that goes backwards |
+| Q2 | Pressure smoothing cuts sample-to-sample wobble in a noisy low-pressure series by more than half; strength 0 changes nothing | Smoothing that ignores its strength |
+| Q3 | Position smoothing steadies a jittery line; strength 0 changes nothing | The same, for position |
+| Q4 | With strong smoothing, the stroke still has ink at the last contact point | No catch-up |
+| Q5 | Taper thins both ends; light pressure never goes below the minimum width | No minimum width; taper that never applies |
+| Q6 | Pressure inside the dead zone puts down no ink | A dead zone that still draws at the minimum width |
+
+## Things that go wrong
+
+* **Strokes end short of where the pen lifted** with smoothing on: no catch-up (Q4).
+* **A thin line beads or flickers in and out.** Pressure wobble at light pressure, or the curve applied before pressure smoothing next to a dead zone.
+* **Light strokes disappear,** or the dead zone draws anyway (Q5, Q6).
+* **Smoothing feels different on another tablet.** Per-sample smoothing depends on the report rate. Expected with this design; a time-based smoother is the alternative.
+* **Smoothing done in view pixels.** Smooth in document pixels, after the view mapping, so panning the view during a stroke does not disturb it. (An option to scale the strength with zoom, like Krita's "Scalable distance", is a separate choice.)

@@ -1,0 +1,87 @@
+// Confirms the painter's checks can fail: for each known mistake, copy the painter (and
+// the drawing reference it imports) to a temporary folder, put the mistake in, run the
+// self-test at scale 1, and expect the named check to fail.
+//   node check-faults.mjs [CHECK,CHECK]   (needs Playwright with Chromium)
+import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'fs';
+import { execFileSync } from 'child_process';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { fileURLToPath } from 'url';
+
+const guide = fileURLToPath(new URL('..', import.meta.url));
+const faults = [
+  { check: 'V1', file: 'src/view.js', what: 'screen to document inverts the wrong matrix entry',
+    edits: [['(d * vx - c * vy) / det', '(d * vx - b * vy) / det']] },
+  { check: 'V2', file: 'src/view.js', what: 'zoom and rotate about the cursor without moving the pan',
+    edits: [['this.panX += sx - q.x; this.panY += sy - q.y;', '']] },
+  { check: 'V3', file: 'src/app.js', what: 'the view drawn with zoom and pan only, ignoring rotation and flip',
+    edits: [['ctx.setTransform(...this.view.transform());', 'ctx.setTransform(this.view.zoom, 0, 0, this.view.zoom, this.view.panX, this.view.panY);']] },
+  { check: 'V4', file: 'src/view.js', what: 'pan not rounded and smoothing on at 100%',
+    edits: [['  snap() {\n', '  snap() { return;\n'], ['  smoothing() {\n', '  smoothing() { return true;\n']] },
+  { check: 'V9', file: 'src/view.js', what: 'pan not rounded and smoothing on at 100% (seen on screen)',
+    edits: [['  snap() {\n', '  snap() { return;\n'], ['  smoothing() {\n', '  smoothing() { return true;\n']] },
+  { check: 'V5', file: 'src/view.js', what: 'smoothing always on, even zoomed in',
+    edits: [['  smoothing() {\n', '  smoothing() { return true;\n']] },
+  { check: 'V6', file: 'src/view.js', what: 'tilt direction not turned by the view rotation',
+    edits: [['let a = azimuth - this.angle;', 'let a = azimuth;']] },
+  { check: 'V8', file: 'src/view.js', what: 'tilt direction not turned by the view rotation (through the app)',
+    edits: [['let a = azimuth - this.angle;', 'let a = azimuth;']] },
+  { check: 'V7', file: 'src/app.js', what: 'pen positions not mapped through the view',
+    edits: [['return this.view.screenToDoc(v.x, v.y);', 'return v;']] },
+  { check: 'T3', file: 'src/app.js', what: 'Alt does not pick a colour',
+    edits: [["this.keys.has('Alt') ? 'pick'", "false ? 'pick'"]] },
+  { check: 'L1', file: 'src/document.js', what: 'layer opacity ignored when compositing',
+    edits: [['const op = L.opacity,', 'const op = 1,']] },
+  { check: 'L2', file: 'src/document.js', what: 'the eraser paints instead of removing paint',
+    edits: [['if (s.erase) {\n            // A real eraser', 'if (false) {\n            // A real eraser']] },
+  { check: 'L3', file: 'src/document.js', what: 'stroke opacity applied twice when committing',
+    edits: [['const a = m[i] * s.opacity;\n          if (a <= 0) continue;', 'const a = m[i] * s.opacity * s.opacity;\n          if (a <= 0) continue;']] },
+  { check: 'L4', file: 'src/document.js', what: 'undo does not restore pixels',
+    edits: [['  #restoreTiles(layer, saved) {\n', '  #restoreTiles(layer, saved) { return;\n']] },
+  { check: 'L5', file: 'src/document.js', what: 'undo saves the whole layer before every stroke',
+    edits: [['const before = this.#saveTiles(layer, s.tiles);', 'const before = this.#saveTiles(layer, new Set(Array.from({ length: this.tilesX * this.tilesY }, (_, i) => i)));']] },
+  { check: 'L6', file: 'src/document.js', what: 'layer property changes not recorded for undo',
+    edits: [['if (from !== value) this.#record', 'if (false) this.#record']] },
+  { check: 'Q1', file: 'src/pressure.js', what: 'no dead zone',
+    edits: [['if (!(p > low)) return 0;', 'if (!(p > 0)) return 0;']] },
+  { check: 'Q2', file: 'src/pressure.js', what: 'smoothing strength ignored',
+    edits: [['const k = 1 - Math.min(0.98, this.strength);', 'const k = 1;']] },
+  { check: 'Q3', file: 'src/pressure.js', what: 'smoothing strength ignored (position)',
+    edits: [['const k = 1 - Math.min(0.98, this.strength);', 'const k = 1;']] },
+  { check: 'Q4', file: 'src/app.js', what: 'no catch-up when the pen lifts',
+    edits: [['for (const c of this.pipeline.catchUp()) this.brush.add(c);', '']] },
+  { check: 'Q5', file: 'src/brushes.js', what: 'no minimum width',
+    edits: [['return Math.max(st.minWidth, st.size * p * k);', 'return st.size * p * k;']] },
+  { check: 'Q6', file: 'src/brushes.js', what: 'the dead zone still draws at the minimum width',
+    edits: [['if (!(p > 0)) return 0;\n    let k = 1;', 'if (!(p >= 0)) return 0;\n    let k = 1;']] },
+  { check: 'T1', file: 'src/brushes.js', what: 'the airbrush only adds dabs when samples arrive',
+    edits: [["if (!this.active || st.kind !== 'air' || !(st.rateHz > 0)) return 0;", 'return 0;']] },
+  { check: 'T2', file: 'src/brushes.js', what: 'the pencil ignores how far the pen leans',
+    edits: [['const rx = ry * Math.min(3, 1 / Math.max(1 / 3, Math.sin(altitude)));', 'const rx = ry;']] },
+  { check: 'T4', file: 'src/app.js', what: 'export without bringing the document canvas up to date',
+    edits: [['  exportPng() {\n    this.present();\n', '  exportPng() {\n']] },
+];
+
+const only = process.argv[2] ? new Set(process.argv[2].split(',')) : null;
+let bad = 0;
+for (const f of faults.filter(f => !only || only.has(f.check))) {
+  const dir = mkdtempSync(join(tmpdir(), 'painter-fault-'));
+  cpSync(join(guide, 'reference'), join(dir, 'reference'), { recursive: true });
+  cpSync(join(guide, 'reference-painter'), join(dir, 'reference-painter'), { recursive: true });
+  const path = join(dir, 'reference-painter', f.file);
+  let src = readFileSync(path, 'utf8');
+  for (const [from, to] of f.edits) {
+    if (!src.includes(from)) throw new Error(`${f.check}: fault text not found in ${f.file}: ${from}`);
+    src = src.replace(from, to);
+  }
+  writeFileSync(path, src);
+  let out = '';
+  try { out = execFileSync('node', [join(dir, 'reference-painter', 'run-selftest.mjs'), '1'], { encoding: 'utf8' }); }
+  catch (e) { out = e.stdout ?? ''; }
+  rmSync(dir, { recursive: true, force: true });
+  const failed = [...out.matchAll(/^FAIL\s+(\S+)/gm)].map(m => m[1]);
+  const ok = failed.includes(f.check);
+  if (!ok) bad++;
+  console.log(`${ok ? 'OK  ' : 'MISS'}  ${f.check}  fault: ${f.what}  → failed: ${failed.join(', ') || 'none'}`);
+}
+process.exit(bad ? 1 : 0);
