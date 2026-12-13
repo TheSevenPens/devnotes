@@ -106,13 +106,13 @@ These are choices, not requirements. Each page says what changes if you choose d
 * **One document pixel is one device pixel.** The document is created at the canvas's device-pixel size and shown at 1:1. When the canvas grows, the document grows with it; it never shrinks. Zoom and pan are left as an extension. See [Display](3-display.md#when-the-canvas-changes-size).
 * **Dabs are spaced by distance; time is used only by the optional airbrush.** See [Brush engine](5-brush-engine.md#where-dabs-go-four-approaches).
 * **Stroke opacity, not flow, by default.** Dabs inside a stroke do not build up; flow is an option. See [Opacity, flow and build-up](5-brush-engine.md#opacity-flow-and-build-up).
-* **Nothing is drawn in an event handler.** Input is queued and drawn once per animation frame.
+* **Input is queued, and the reference draws it once per animation frame.** That keeps the work per frame bounded, but adds up to a frame of delay; drawing right after the input is handled cuts it. See [Performance](performance.md#traps).
 
 ## What no check can tell you
 
 * Whether a stroke feels right in the hand. That needs a person.
 * How a particular tablet and driver behave. Recordings show what one tablet did once. Keep collecting them.
-* Latency from pen to screen. The checks measure correctness, not speed.
+* Latency from pen to screen. The layer checks measure correctness, not speed; [Performance](performance.md) adds a speed budget and checks, but only a person with a pen can judge how it feels.
 
 ## Related
 

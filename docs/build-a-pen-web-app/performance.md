@@ -26,6 +26,22 @@ Once there is a canvas on screen ([Layer 3](3-display.md)), every layer can make
 
 The Gemini build for [devnotes #61](https://github.com/TheSevenPens/devnotes/issues/61) shows why. Every one of its correctness checks passed, at every layer. Speed was only looked at when a person drew with a real pen at the end and found it sluggish. The cause had gone in at its second stage.
 
+**Measure at high display scales, not only at 1×.** At 1× the Gemini build dropped no frames at all; at 225% it dropped more than half, and at 300% almost all. Higher scales mean more pixels per canvas, so size-related costs only show there. Run every measurement at 1×, at about 2× and at 3×, using a real device scale (`--force-device-scale-factor`, see [Verifying](7-verifying.md)).
+
+### Checks for each layer
+
+These checks put a number on the specific mistakes found so far, at the layer where each one can first appear. They are adapted from the Gemini build's proposal ([its performance issue](https://github.com/TheSevenPens/antigravity-webpendemo/issues/1)); the limits come from one machine and are starting points.
+
+| Layer | What to time | Starting limit | Catches |
+| --- | --- | --- | --- |
+| 1: Surface | 100 round dabs of 50 px, and 100 elliptical dabs about 70 × 20 px | Under 0.1 ms per round dab, 0.25 ms per elliptical dab | Dab code that loops over far more pixels than the dab covers |
+| 2: Layers | A long diagonal stroke across most of a 2048 × 1536 layer stack, then committing it | Commit under 4 ms, and nothing marked for redisplay by the commit | Committing the whole bounding box; repainting after a commit that changes nothing on screen |
+| 3: Display | Presenting a small (64 × 64) changed region, at 1× and at 3× | Under 0.5 ms at 3×, **and** the 3× time less than 2.5 times the 1× time | `willReadFrequently`, or anything else that makes a small update cost as much as the whole canvas |
+| Overlay | 200 updates of a large rotated outline at 3×, and a hover-only sweep | Under 0.5 ms per update; nothing on the drawing canvas changes while hovering; no dropped frames | Drawing a large outline through the software layers ([The overlay](2-layers.md#the-overlay)) |
+| 6: Live input | The fast stroke below, at 2× and 3×, with each brush | App work p95 under 5 ms; pen event to end of drawing p95 under 8 ms; no dropped frames with round brushes | Waiting a frame to draw, forced layout, everything together |
+
+The Layer 3 check compares two scales on purpose: a small update should cost about the same at any scale. If it grows with the size of the whole canvas, the canvas is being sent in full, which is what `willReadFrequently` does.
+
 ## Keep a log, one row per layer
 
 Record the same measurements at the end of every layer in one table, kept in the project (for example `perf-log.md`), and add a row each time. The table then shows how speed changed as the app grew, and which layer changed it. A single run only says how fast the app is now.
@@ -76,7 +92,7 @@ Re-measure on your own machine before relying on any figure, and add a row to th
 
 ## How to measure
 
-**Measure in a real, visible Chrome window, with the graphics card in use.** Headless Chrome, which automated tests usually run, draws without the graphics card. The most expensive work in a canvas app often happens there: getting the canvas's pixels to the graphics card and onto the screen. That work happens inside the browser, outside the page's JavaScript, so timing the page's own functions does not see it. In the Gemini build, the page's own code took under a millisecond per frame, measured headless, while a visible Chrome at 225% display scale was dropping more than half its frames.
+**Measure in a real, visible Chrome window, with the graphics card in use.** Headless Chrome, which automated tests usually run, may draw without the graphics card, and the most expensive work in a canvas app often happens there: getting the canvas's pixels to the graphics card and onto the screen. Whether a headless run shows it depends on the setup: the Gemini build's headless runs (Chrome 159) showed the `willReadFrequently` cost clearly, while a run of the same app in Playwright's headless Chromium 158 showed the page's own code under a millisecond per frame and no dropped frames. A visible Chrome at 225% was dropping more than half its frames. Use headless runs to catch problems early, and a visible Chrome for the numbers you log.
 
 What to record:
 
@@ -84,7 +100,14 @@ What to record:
 * **Dropped frames:** the time between successive `requestAnimationFrame` callbacks while a stroke is drawn. Gaps much longer than one frame are drops.
 * **Pen to pixel:** from the event's `timeStamp` to the frame in which its ink is drawn. This measures up to the browser handing the frame over, not to the light leaving the screen; for the last part, use the Performance panel in Chrome's DevTools, which shows what the browser does after the page.
 
-Drive the stroke the same way each time: trusted pen input through the DevTools Protocol, or Windows injection ([Testing with real input](testing-with-real-input.md)), at more than one display scale. High display scales mean more pixels and show problems first.
+Drive the stroke the same way each time: trusted pen input through the DevTools Protocol, or Windows injection ([Testing with real input](testing-with-real-input.md)), at more than one display scale. Two standard strokes:
+
+* **The log stroke:** a recorded stroke of at least 10 seconds, replayed the same way every time, for the per-layer log.
+* **The fast stroke:** a quick sweep that stresses the app, for the per-layer checks: pen events at about 180 a second, delivered in bursts of three every 16 ms, tracing a large diagonal wave across at least 60% of the canvas's width and height, ending with a zero-pressure lift. A large diagonal gives a huge bounding box, which is what exposed the pen-up stall.
+
+Run each in three ways: **hover only** (no ink: if this drops frames, the drawing code is not the cause), with a **round brush**, and with the **worst brush** (a large tilted ellipse). Record the **pen-up frame on its own**: a stall on lifting the pen disappears in an average.
+
+**When a measure fails, break it down.** Time each part of the frame separately, so the slow part shows instead of being guessed: the input handlers; the wait from the oldest event to the start of drawing; placing dabs; compositing; copying pixels to the canvas (`putImageData`); the number of pixels copied; the outline; the graph; the readouts. In the Gemini build this split is what showed the dabs and compositing were cheap and `putImageData` was not; without it, the natural guess would have been to rewrite the brush engine, which was never the problem.
 
 ## Traps
 
@@ -92,6 +115,23 @@ Drive the stroke the same way each time: trusted pen input through the DevTools 
 * **A big job at pen-up.** Committing the stroke by going over its whole bounding box when the pen lifts stalls the frame in which the stroke ends, and a long diagonal stroke has a huge, mostly empty box. In the Gemini build this stalled 36 to 42 ms at 225% and up to 107 ms at 300%, on every lift. Two fixes removed it: track which small tiles (32 × 32 pixels) the stroke touched, and commit only those; and do not mark the committed area for redisplay, because merging the stroke layer into the paint layer does not change what is on screen.
 * **Waiting for the next frame.** Drawing new input in the next `requestAnimationFrame`, as this guide's reference does, keeps work to once per frame, but adds up to a frame of delay (Gemini measured 14 to 17 ms of waiting). Two ways to cut it, both used in the Gemini build: draw the ink as soon as the input has been handled (it used `queueMicrotask` after each input event, and kept readouts and graphs to once per frame), and create the canvas with `getContext('2d', { alpha: false, desynchronized: true })`, Chrome's low-latency path, which can skip a frame of queuing. The cost is that ink may be drawn several times per frame when input arrives fast; keep each draw small. Chrome's `pointerrawupdate` events are a further option, not tried here.
 * **Large overlays.** An outline bigger than the brush, redrawn every frame, costs more than a small circle. See [The overlay](2-layers.md#the-overlay).
+* **Measuring layout right after changing the page.** Calling `getBoundingClientRect()` (or reading `offsetWidth` and similar) after writing to the page in the same frame, such as resizing a graph canvas right after updating readout text, makes the browser lay out the page again on the spot, every frame. Size canvases in a `ResizeObserver` instead. Reading the canvas's rectangle in a pointer handler, as [Layer 3](3-display.md#mapping-pointer-positions) requires, is fine: it happens before anything is written.
+
+**Why `willReadFrequently` gets turned on.** Self-tests that read pixels back with `getImageData` make Chrome print a console warning suggesting `willReadFrequently: true`. An agent that tidies up warnings will follow it. The warning is about reading speed, and the price is drawing speed. Leave it off on any canvas that is shown.
+
+## Do not optimize by guessing
+
+In the Gemini build these all measured well under a millisecond per frame at 225%, and were not the problem:
+
+| Part | Average per frame |
+| --- | --- |
+| Reading the canvas rectangle in each pointer event | 0.06 ms |
+| Placing dabs in the software surface (`Float32Array`) | 0.18 to 0.78 ms |
+| The outline preview canvas | 0.03 ms |
+| The pressure graph | 0.08 to 0.13 ms |
+| Readouts, updated once per frame | 0.10 to 0.14 ms |
+
+Keep them as the guide describes. Rewriting the surface for speed would lose the exact checks (S1 to S4, B1 to B10) for nothing, and caching the canvas rectangle would break the coordinate mapping (M2). Measure first, and change what the measurements point at.
 
 ## A worked example
 

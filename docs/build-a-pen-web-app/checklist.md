@@ -56,6 +56,8 @@ These are the mistakes found again and again in real pen apps, including this gu
 | M24 | All | Checks that cannot fail, or whose names claim more than they assert | Green tests over broken behavior | For each important check, put the fault back | The check fails ([Confirming the checks can fail](7-verifying.md#confirming-the-checks-can-fail)) |
 | M25 | All | `willReadFrequently: true` on a canvas that is shown | Ink trails the pen; frames drop at high display scales, while the page's own code looks fast | Search for `willReadFrequently` | Not set on any displayed canvas; tests read the app's own buffers ([Performance](performance.md#traps)) |
 | M26 | All | No speed budget, or speed only measured at the end | Sluggish drawing found by a person with a pen, after everything passed | Look for frame-time, dropped-frame and pen-to-pixel checks | A budget checked at each layer from Layer 3, in a visible Chrome with the graphics card ([Performance](performance.md)) |
+| M27 | Draw | Committing the stroke by its whole bounding box at pen-up, or repainting after the commit | A freeze each time the pen lifts after a long or diagonal stroke | Time the pen-up frame on its own after a long diagonal stroke | Only the touched area is committed, nothing is repainted for it, and the pen-up frame stays within budget ([Performance](performance.md#traps)) |
+| M28 | All | Reading layout (`getBoundingClientRect`, `offsetWidth`) right after writing to the page, every frame | Steady extra cost per frame; dropped frames with a busy sidebar | Look for size reads in per-frame rendering code | Canvases sized in a `ResizeObserver`; layout read only before writes ([Performance](performance.md#traps)) |
 
 ## Step 3: by layer
 
