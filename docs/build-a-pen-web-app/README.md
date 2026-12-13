@@ -27,10 +27,11 @@ Known issues outside Chromium:
 
 A stroke that looks wrong can be wrong for many reasons. A line that steps by one pixel can come from the rasterizer, from compositing, from a canvas scaled by the browser, from coordinate mapping, from the brush engine, or from the pen data itself. Debugging all of these at once goes in circles.
 
-So the app is built in layers, in this order, and each layer has checks that must pass before the next layer is started:
+So the app is built in layers, in this order, and each layer has checks that must pass before the next layer is started. Layer 0 comes before any drawing: it confirms the pen's data is reaching the browser at all.
 
 | Layer | Page | What it adds | Checks |
 | --- | --- | --- | --- |
+| 0 | [Is pen data arriving?](0-is-pen-data-arriving.md) | A page with no canvas that only shows what the pen sends: readouts and a log | Z1–Z5, and the pen itself |
 | 1 | [Surface](1-surface.md) | An off-screen pixel buffer you own, and code that draws into it exactly | S1–S4 |
 | 2 | [Layers and compositing](2-layers.md) | Paint, stroke-in-progress and overlay layers, combined into one image | C1–C4 |
 | 3 | [Display and coordinates](3-display.md) | A canvas that shows the image at one device pixel per pixel, and maps pointer positions to it | D1–D5 |
@@ -52,6 +53,7 @@ Not every pen-aware page needs all six layers. A diagnostic page that shows what
 
 | Need | Diagnostic or test page | Drawing app | Reusable painting foundation |
 | --- | --- | --- | --- |
+| Confirm pen data arrives (layer 0) | Yes | Yes | Yes |
 | Canvas sized in device pixels, exact coordinate mapping (layer 3) | Yes | Yes | Yes |
 | Input ownership, contact per sample, cancel and release handling (layer 6) | Yes | Yes | Yes |
 | Honest readouts: received rate, screen-coordinate fractions, `twist` on old Chromium | Yes | If shown | If shown |
@@ -83,6 +85,7 @@ When adding a check of your own, confirm it can fail: break the thing it checks 
 | [src/input.js](reference/src/input.js) | 6 |
 | [src/app.js](reference/src/app.js), [index.html](reference/index.html) | Wiring and a small toolbar |
 | [src/selftest.js](reference/src/selftest.js), [run-selftest.mjs](reference/run-selftest.mjs), [check-faults.mjs](reference/check-faults.mjs) | All the checks, and the proof that they can fail |
+| [reference-readout/index.html](reference-readout/index.html) | Layer 0: the readout page. A separate single file that opens straight from disk |
 
 Use it in whichever way suits the project. Copy one layer, copy all of them, or only use the checks against your own code. Serve the folder over HTTP (ES modules do not load from `file://`), open `index.html`, and draw. Open `index.html?selftest` to run the checks in the page.
 

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is pen data arriving?</title>
+<!--
+  Layer 0 of "Build a pen web app": a page with no canvas and no drawing. It only shows
+  what pointer events the browser delivers, so you can confirm pen data is arriving
+  before building anything that draws.
+
+  One file, plain script (not a module), so it works when opened straight from disk
+  (file://). Open index.html?selftest to run its checks with script-made events.
+-->
+<style>
+  :root { --line: #d0d0d8; --dim: #666; --ok: #1a7f37; --bad: #b42318; --warn: #9a6700; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px system-ui, sans-serif; color: #111; }
+  header { padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0 12px 0 0; }
+  main { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1.2fr); gap: 14px; padding: 14px; }
+  section { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); margin: 0 0 8px; }
+  table { border-collapse: collapse; width: 100%; font: 13px ui-monospace, Consolas, monospace; }
+  td { padding: 2px 6px; border-bottom: 1px solid #eee; vertical-align: top; }
+  td:first-child { color: var(--dim); white-space: nowrap; width: 1%; }
+  #pad { grid-column: 1 / -1; height: 200px; border: 2px dashed var(--line); border-radius: 6px;
+         display: flex; align-items: center; justify-content: center; color: var(--dim);
+         touch-action: none; user-select: none; }
+  #pad.active { border-color: #888; }
+  #log { height: 260px; overflow: auto; font: 12px ui-monospace, Consolas, monospace; white-space: pre; margin: 0; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+  #verdict li { margin: 3px 0; }
+  #selftest { white-space: pre; font: 12px ui-monospace, Consolas, monospace; display: none; }
+  button, label { font: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Is pen data arriving?</h1>
+  <button id="clear">Clear</button>
+  <label><input type="checkbox" id="logMoves" checked> Log moves</label>
+  <label><input type="checkbox" id="pause"> Pause log</label>
+  <button id="copy">Copy report</button>
+  <span id="copied" class="ok"></span>
+</header>
+<main>
+  <div id="pad">Hover, touch and draw here with the pen. Nothing is drawn: this page only reports.</div>
+
+  <section>
+    <h2>Latest event</h2>
+    <table id="latest"></table>
+  </section>
+
+  <section>
+    <h2>What has been seen</h2>
+    <ul id="verdict"></ul>
+    <table id="seen"></table>
+  </section>
+
+  <section>
+    <h2>Environment</h2>
+    <table id="env"></table>
+  </section>
+
+  <section>
+    <h2>Event log (newest first)</h2>
+    <pre id="log"></pre>
+  </section>
+
+  <section id="selftest" style="grid-column: 1 / -1"></section>
+</main>
+
+<script>
+'use strict';
+const pad = document.getElementById('pad');
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 3) => typeof v === 'number' ? (Number.isInteger(v) ? String(v) : v.toFixed(d)) : String(v);
+
+// ---- Button bits (Pointer Events: buttons) -----------------------------------------------
+const BITS = [[1, 'tip/left'], [2, 'barrel/right'], [4, 'middle'], [8, 'back'], [16, 'forward'], [32, 'eraser']];
+const buttonNames = b => BITS.filter(([bit]) => b & bit).map(([, n]) => n).join(' + ') || 'none';
+
+// ---- Chromium version, for the Windows twist bug (fixed in 157) ----------------------------
+function chromiumMajor() {
+  const brands = navigator.userAgentData?.brands ?? [];
+  const b = brands.find(x => /Chromium|Google Chrome|Microsoft Edge/.test(x.brand));
+  if (b) return Number(b.version);
+  const m = /Chrom(?:e|ium)\/(\d+)/.exec(navigator.userAgent);
+  return m ? Number(m[1]) : null;
+}
+const isWindows = () => (navigator.userAgentData?.platform ?? navigator.userAgent).includes('Win');
+
+// ---- State -------------------------------------------------------------------------------
+let seen, logLines, rate;
+function reset() {
+  seen = { types: {}, events: {}, pressure: { min: Infinity, max: -Infinity, values: new Set() },
+           tiltX: { min: Infinity, max: -Infinity }, tiltY: { min: Infinity, max: -Infinity },
+           twist: { min: Infinity, max: -Infinity }, tangential: { min: Infinity, max: -Infinity },
+           buttonsSeen: 0, contactSamples: 0, hoverSamples: 0, coalescedMax: 0, fractionalX: false };
+  logLines = [];
+  rate = { count: 0, since: performance.now(), perSecond: 0 };
+  $('log').textContent = '';
+  render(null);
+}
+const span = (r, v) => { if (Number.isFinite(v)) { r.min = Math.min(r.min, v); r.max = Math.max(r.max, v); } };
+const range = r => r.min === Infinity ? '—' : `${fmt(r.min)} … ${fmt(r.max)}`;
+
+// ---- Recording one event -------------------------------------------------------------------
+function onEvent(e) {
+  if (e.type === 'contextmenu') { e.preventDefault(); return; }
+  const coalesced = e.type === 'pointermove' ? (e.getCoalescedEvents?.() ?? []) : [];
+  const samples = coalesced.length ? coalesced : [e];
+  seen.types[e.pointerType] = (seen.types[e.pointerType] ?? 0) + 1;
+  seen.events[e.type] = (seen.events[e.type] ?? 0) + 1;
+  seen.coalescedMax = Math.max(seen.coalescedMax, coalesced.length);
+  for (const s of samples) {
+    span(seen.pressure, s.pressure); seen.pressure.values.add(s.pressure);
+    span(seen.tiltX, s.tiltX); span(seen.tiltY, s.tiltY); span(seen.twist, s.twist);
+    span(seen.tangential, s.tangentialPressure);
+    seen.buttonsSeen |= s.buttons;
+    if (s.pressure > 0 || (s.buttons & 1)) seen.contactSamples++; else seen.hoverSamples++;
+    if (!Number.isInteger(s.clientX)) seen.fractionalX = true;
+    rate.count++;
+  }
+  const now = performance.now();
+  if (now - rate.since >= 1000) { rate.perSecond = rate.count * 1000 / (now - rate.since); rate.count = 0; rate.since = now; }
+
+  if (!$('pause').checked && (e.type !== 'pointermove' || $('logMoves').checked)) {
+    const line = `${e.timeStamp.toFixed(1).padStart(10)} ms  ${e.type.padEnd(18)} ${e.pointerType.padEnd(5)} id ${e.pointerId}` +
+      `  p ${fmt(e.pressure)}  buttons ${e.buttons} (${buttonNames(e.buttons)})  tilt ${fmt(e.tiltX, 0)},${fmt(e.tiltY, 0)}` +
+      `  twist ${fmt(e.twist, 0)}  x ${fmt(e.clientX, 2)} y ${fmt(e.clientY, 2)}` +
+      (e.type === 'pointermove' ? `  coalesced ${coalesced.length}` : '');
+    logLines.unshift(line);
+    if (logLines.length > 300) logLines.length = 300;
+    $('log').textContent = logLines.join('\n');
+  }
+  if (e.type === 'pointerdown') { try { pad.setPointerCapture(e.pointerId); } catch { /* script-made event */ } pad.classList.add('active'); }
+  if (e.type === 'pointerup' || e.type === 'pointercancel') pad.classList.remove('active');
+  render(e, coalesced.length);
+}
+
+for (const type of ['pointerover', 'pointerenter', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel',
+                    'pointerleave', 'pointerout', 'gotpointercapture', 'lostpointercapture', 'contextmenu'])
+  pad.addEventListener(type, onEvent);
+
+// ---- Rendering -------------------------------------------------------------------------------
+function rows(table, pairs) {
+  $(table).innerHTML = pairs.map(([k, v, cls]) => `<tr><td>${k}</td><td${cls ? ` class="${cls}"` : ''}>${v}</td></tr>`).join('');
+}
+
+function render(e, coalescedCount = 0) {
+  if (e) rows('latest', [
+    ['event', e.type], ['pointerType', e.pointerType], ['pointerId', e.pointerId], ['isPrimary', e.isPrimary],
+    ['buttons', `${e.buttons} (${buttonNames(e.buttons)})`], ['button', e.button],
+    ['pressure', fmt(e.pressure, 4)], ['tangentialPressure', fmt(e.tangentialPressure, 4)],
+    ['tiltX, tiltY', `${fmt(e.tiltX, 1)}, ${fmt(e.tiltY, 1)}`],
+    ['altitudeAngle, azimuthAngle', `${fmt(e.altitudeAngle)}, ${fmt(e.azimuthAngle)}`],
+    ['twist', fmt(e.twist, 1)], ['width × height', `${fmt(e.width, 2)} × ${fmt(e.height, 2)}`],
+    ['clientX, clientY', `${fmt(e.clientX, 3)}, ${fmt(e.clientY, 3)}`],
+    ['coalesced samples', e.type === 'pointermove' ? coalescedCount : '—'],
+    ['timeStamp', `${fmt(e.timeStamp, 2)} ms`],
+  ]);
+  else rows('latest', [['', 'No events yet. Move the pen over the dashed area.']]);
+
+  const pen = seen.types.pen ?? 0;
+  const v = [];
+  const say = (cls, text) => v.push(`<li class="${cls}">${text}</li>`);
+  if (!Object.keys(seen.types).length) say('warn', 'No pointer events yet.');
+  else if (pen) say('ok', `Pen events arriving (pointerType "pen": ${pen} events).`);
+  else say('bad', `No pen events: only ${Object.keys(seen.types).join(', ')}. If you are using a pen, the driver may be sending mouse input (see the guide).`);
+  if (pen) {
+    if (seen.contactSamples === 0) say('warn', 'No contact seen yet: touch the surface with the tip.');
+    else if (seen.pressure.values.size <= 2) say('bad', `Pressure takes only ${[...seen.pressure.values].map(p => fmt(p)).join(' and ')}: no pressure data.`);
+    else say('ok', `Pressure varies: ${seen.pressure.values.size} distinct values, ${range(seen.pressure)}.`);
+    if (seen.hoverSamples > 0) say('ok', 'Hover reported (pressure 0 with the pen in range).');
+    if (seen.tiltX.max !== seen.tiltX.min || seen.tiltY.max !== seen.tiltY.min) say('ok', `Tilt reported: X ${range(seen.tiltX)}, Y ${range(seen.tiltY)}.`);
+    else say('warn', 'No tilt change seen yet (tilt the pen, or the pen may not report it).');
+    if (seen.twist.max > seen.twist.min) {
+      const v157 = chromiumMajor();
+      if (isWindows() && v157 !== null && v157 < 157) say('warn', `Twist reported, ${range(seen.twist)}. Chromium ${v157} on Windows reports 0–179 repeating, not 0–359 (fixed in 157).`);
+      else say('ok', `Twist reported: ${range(seen.twist)}.`);
+    }
+    if (seen.buttonsSeen & 2) say('ok', 'Barrel button seen.');
+    if (seen.buttonsSeen & 32) say('ok', 'Eraser seen.');
+  }
+  if (seen.types.mouse && !pen) say('warn', 'Mouse events report pressure 0.5 whenever a button is down; that is not pen pressure.');
+  $('verdict').innerHTML = v.join('');
+
+  rows('seen', [
+    ['pointer types', Object.entries(seen.types).map(([k, n]) => `${k} ${n}`).join(', ') || '—'],
+    ['event types', Object.entries(seen.events).map(([k, n]) => `${k} ${n}`).join(', ') || '—'],
+    ['pressure', range(seen.pressure)], ['distinct pressure values', seen.pressure.values.size],
+    ['tiltX', range(seen.tiltX)], ['tiltY', range(seen.tiltY)], ['twist', range(seen.twist)],
+    ['tangentialPressure', range(seen.tangential)],
+    ['buttons seen', `${seen.buttonsSeen} (${buttonNames(seen.buttonsSeen)})`],
+    ['samples touching / hovering', `${seen.contactSamples} / ${seen.hoverSamples}`],
+    ['most coalesced in one move', seen.coalescedMax],
+    ['samples received per second', rate.perSecond ? rate.perSecond.toFixed(0) + ' (browser delivery, not the tablet\'s report rate)' : '—'],
+    ['fractional positions', seen.fractionalX ? 'yes: from display scaling, not extra pen precision' : 'not yet'],
+  ]);
+}
+
+function renderEnv() {
+  const major = chromiumMajor();
+  rows('env', [
+    ['browser', navigator.userAgentData?.brands?.map(b => `${b.brand} ${b.version}`).join(', ') ?? navigator.userAgent],
+    ['platform', navigator.userAgentData?.platform ?? navigator.platform],
+    ['Chromium major', major ?? 'not Chromium', major === null ? 'warn' : ''],
+    ['devicePixelRatio', devicePixelRatio],
+    ['maxTouchPoints', navigator.maxTouchPoints],
+    ['getCoalescedEvents', typeof PointerEvent.prototype.getCoalescedEvents === 'function' ? 'supported' : 'not supported',
+      typeof PointerEvent.prototype.getCoalescedEvents === 'function' ? '' : 'warn'],
+    ['page URL scheme', location.protocol],
+  ]);
+}
+
+// ---- Buttons ---------------------------------------------------------------------------------
+$('clear').onclick = reset;
+$('copy').onclick = async () => {
+  const text = ['Is pen data arriving? report', `Date: ${new Date().toISOString()}`, '',
+    ...[...$('verdict').querySelectorAll('li')].map(li => '- ' + li.textContent), '',
+    ...[...$('seen').rows, ...$('env').rows].map(r => `${r.cells[0].textContent}: ${r.cells[1].textContent}`)].join('\n');
+  try { await navigator.clipboard.writeText(text); $('copied').textContent = 'Copied.'; }
+  catch { $('copied').textContent = 'Copy failed; select the page text instead.'; }
+  setTimeout(() => $('copied').textContent = '', 2000);
+};
+
+reset();
+renderEnv();
+
+// ---- Self-test (index.html?selftest): script-made events, checked against the readouts --------
+if (new URLSearchParams(location.search).has('selftest')) {
+  const results = [];
+  const check = (id, name, pass, detail = '') => results.push({ id, name, pass: !!pass, detail: String(detail) });
+  const r = pad.getBoundingClientRect();
+  const send = (type, o = {}) => pad.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 5, pointerType: 'pen', isPrimary: true,
+    clientX: r.left + 40, clientY: r.top + 40, pressure: 0, buttons: 0, ...o }));
+
+  send('pointermove', { clientX: r.left + 30.5 });                                // hover
+  send('pointerdown', { pressure: 0.3, buttons: 1 });
+  for (let i = 1; i <= 10; i++) send('pointermove', { pressure: 0.3 + i * 0.05, buttons: 1, tiltX: i, tiltY: -i, twist: i * 30, clientX: r.left + 40 + i });
+  send('pointermove', { pressure: 0, buttons: 2 });                              // barrel while hovering
+  send('pointerup', { pressure: 0, buttons: 0 });
+  pad.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: r.left + 5, clientY: r.top + 5 }));
+
+  const latest = $('latest').textContent, verdict = $('verdict').textContent, seenText = $('seen').textContent;
+  check('Z1', 'events reach the readout and the log', seen.events.pointermove >= 11 && logLines.length >= 13 && latest.includes('mouse'),
+    `${seen.events.pointermove} moves, ${logLines.length} log lines`);
+  check('Z2', 'pen is recognized, with varying pressure, hover and contact', verdict.includes('Pen events arriving') && verdict.includes('Pressure varies') &&
+    seen.contactSamples === 11 && seen.hoverSamples >= 2, `${seen.contactSamples} touching, ${seen.hoverSamples} hovering`);
+  check('Z3', 'tilt, twist and the barrel button are reported', verdict.includes('Tilt reported') && verdict.includes('Barrel button seen') &&
+    seen.twist.max === 300, `twist ${range(seen.twist)}, buttons ${seen.buttonsSeen}`);
+  check('Z4', 'fractional positions are explained as display scaling', seenText.includes('display scaling'), '');
+  reset();
+  pad.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: r.left + 5, clientY: r.top + 5 }));
+  check('Z5', 'mouse-only input is reported as no pen', $('verdict').textContent.includes('No pen events'), $('verdict').textContent);
+  reset();
+
+  const box = $('selftest');
+  box.style.display = 'block';
+  box.textContent = results.map(x => `${x.pass ? 'PASS' : 'FAIL'}  ${x.id}  ${x.name}  ${x.detail}`).join('\n');
+  window.__selftest = results;
+  console.log('SELFTEST ' + JSON.stringify(results));
+}
+</script>
+</body>
+</html>

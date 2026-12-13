@@ -28,6 +28,7 @@ These are the mistakes found again and again in real pen apps, including this gu
 
 | # | Tag | Mistake | Symptom | How to check | Pass |
 | --- | --- | --- | --- | --- | --- |
+| M0 | All | Never confirmed that pen data arrives, or what it looks like | Hours spent debugging drawing code when the pen was reaching the browser as a mouse, or without pressure | Open the [readout page](0-is-pen-data-arriving.md) with the pen | `pointerType` pen, pressure varying, hover and contact reported ([Layer 0](0-is-pen-data-arriving.md)) |
 | M1 | All | Canvas backing store sized in CSS pixels, or not resized | Blurred or blocky lines at display scales above 1 | Read the sizing code; at a scale above 1, compare `canvas.width` with the CSS width × `devicePixelRatio` | Sized from `device-pixel-content-box`, or the multiplied estimate, and updated on resize ([D1, D4](3-display.md#checks)) |
 | M2 | All | Mapping pointer positions with `devicePixelRatio` and a cached rectangle | Strokes offset from the pen after scrolling, zooming or resizing | Read the mapping code | Uses the canvas's current `getBoundingClientRect()` and `canvas.width / rect.width` on every event ([D3](3-display.md#checks)) |
 | M3 | All | Rounding `clientX`, `clientY` or mapped positions | Faceted slow diagonal strokes | Search for `Math.round`, `Math.floor`, `\| 0` on positions | No rounding before drawing ([Display](3-display.md#things-that-go-wrong)) |
