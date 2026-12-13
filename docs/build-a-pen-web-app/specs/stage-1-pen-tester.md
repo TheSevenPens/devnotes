@@ -94,6 +94,13 @@ A small live graph of recent pressure, plotted by **sample**, not by the clock, 
 
 Layers, undo, zoom and pan, saving or loading files, colour pickers, settings panels, accounts. Keep it a tester.
 
+## Known limitations
+
+* It is a tester, not a drawing app: no layers, undo, zoom, saving or colours.
+* The eraser end draws in red; it does not erase.
+* Touch does nothing.
+* Chrome (Chromium) on Windows and macOS only; other browsers may show different values.
+
 ## How it is checked
 
 1. **Automated checks**, written and run by the builder: the guide's Layer 0 to 6 checks that apply, script-made events and trusted DevTools Protocol input, at display scales 1, 1.25, 1.5, 2, 2.25 and 3. For each important check, show it fails when the thing it guards is broken.

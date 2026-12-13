@@ -39,6 +39,16 @@ Stage 1 drew into a float buffer the size of the window. Stage 2 cannot: a float
 * **Carries straight over:** `shared/input/` (pointer events, contact, coalesced samples), `shared/display/` (canvas sizing, mapping), `shared/replay/` (recordings) and `shared/brush/` (dab placement and spacing).
 * **New beside it:** an 8-bit premultiplied document of several layers, with a separate float mask for the stroke in progress and tiles for bookkeeping ([Layers, eraser and undo](../painter/2-layers-and-undo.md)). Put it in `shared/document/`. Stage 1 keeps its float surface; there is no need to rewrite stage 1 to use the new document.
 
+## Known limitations
+
+What an artist will miss after stage 2, and where it is planned. 2A and 2B each list their own.
+
+* **No saving.** Export makes a flat PNG; layers and history are lost when the tab closes (2B warns before leaving). A later stage.
+* **Layers combine only as "normal", at an opacity.** No blend modes, groups, clipping or masks: stage 3A.
+* **Brushes only add or remove paint.** No smudge, dynamics beyond pressure, tips or stabiliser: stage 3B.
+* **No selections or transforms**, and no fill bucket: stage 3C.
+* **Touch does nothing.** A later stage.
+
 ## Left out of both parts
 
 Touch (ignored entirely; [devnotes #71](https://github.com/TheSevenPens/devnotes/issues/71)), selections, masks and transforms, layer groups and blend modes other than normal, flood fill, smudge, saving and loading a layered file, autosave, custom brush tips and presets, user mapping of pen buttons, a live pressure graph (that is a diagnostic, and belongs in stage 1).

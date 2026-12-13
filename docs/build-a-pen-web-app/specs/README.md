@@ -17,6 +17,10 @@ They are written for the agent-build tests (an AI agent given a brief and the gu
 | [Stage 2: painter](stage-2-painter.md), in two parts: | A small painting app | Use a real app to find what the guide is missing. Its feature list is large on purpose |
 | ↳ [2A: painter engine](stage-2a-painter-engine.md) | The engine on a 4000 × 3000 document, with plain controls | Prove the view, layers, undo and pressure before any app is built on them |
 | ↳ [2B: painting app](stage-2b-painting-app.md) | The full app on that engine | Find what the *Painting app UI* pages and the brush pages are missing |
+| [Stage 3: a painter's depth](stage-3-painter-depth.md) (**draft**), in three parts: | Compositing, brushes that move paint, selections | The depth artists expect from Krita, Clip Studio Paint or Procreate |
+| ↳ [3A: compositing](stage-3a-compositing.md) | Blend modes, groups, clipping, masks, adjustment layers | |
+| ↳ [3B: brushes that move paint](stage-3b-brushes-that-move-paint.md) | Smudge and mixing, dynamics, tips and textures, stabiliser, symmetry | |
+| ↳ [3C: selections and transforms](stage-3c-selections-and-transforms.md) | Selecting, painting inside a selection, transforms, fill | |
 
 A brief (a GitHub issue) gives the background, links the specs, says how the work will be judged, and asks for a review of the guide at the end. Briefs are made from the [brief template](brief-template.md). The spec is the requirement. If the brief and the spec disagree, ask.
 
@@ -60,6 +64,7 @@ README.md              what this is, how to run it, how to run the checks
 
 * its number and name, and a link to the app;
 * its status: automated checks passed or not; real-pen test passed, failed or pending;
+* its known limitations, from its spec ([below](#known-limitations));
 * links to its self-test and its checks report;
 * the tag it ended at;
 * **where it came from:** the brief it was built from (a link to the issue), its spec, every guide page used (linked), and the **devnotes commit** the agent worked from, with the guide links pointing at that commit. The guide keeps changing; this way the exact text that produced each build can always be found.
@@ -88,6 +93,12 @@ Two rules make this work:
 * **A stage folder holds only that stage's UI and the wiring** between shared modules.
 
 A change made for a later stage that breaks an earlier one then shows up when the earlier stage's checks run again, which they must at the end of every stage.
+
+### Known limitations
+
+Every stage builds only part of a painting app, and an artist trying it brings expectations from the apps they use. So **every spec has a section called *Known limitations***: what someone used to Krita, Clip Studio Paint, Photoshop or Procreate will find missing or different at the end of that stage, and which later stage (if any) is planned to deal with it.
+
+The app shows them too: the launcher's entry for each stage lists them, and each stage's page has a short note or *About* panel saying the same. A tester should never have to discover a limitation by losing work.
 
 ### Every page
 
