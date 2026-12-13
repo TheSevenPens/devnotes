@@ -87,7 +87,7 @@ Cancellation is not a release: never draw to a cancel or capture-loss position, 
 
 ## A still pen sends nothing
 
-A native Windows app reading the pen keeps receiving reports while the pen rests on the surface, around 200 a second, even when nothing moves. **A web page does not.** In Chrome on Windows, a pen pressed down and held still produced no events at all, and changing only the pressure, without moving, did not produce any either: events came again only when the pen moved to a new position. (Measured by hand on 12 December 2026, with Windows' built-in pen support and no vendor driver. The Pointer Events specification says a change of pressure alone should fire `pointermove`; this setup did not.)
+A native Windows app reading the pen keeps receiving reports while the pen rests on the surface, around 200 a second, even when nothing moves. **A web page does not.** In Chrome 159 on Windows, a pen pressed down and held still produced no events at all, and changing only the pressure, without moving, did not produce any either: events came again only when the pen moved to a new position. (Measured by hand on 12 December 2026, with Windows' built-in pen support and no vendor driver. The Pointer Events specification says a change of pressure alone should fire `pointermove`; this setup did not.)
 
 What follows for an app:
 
