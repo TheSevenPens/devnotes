@@ -66,9 +66,13 @@ export class BrushEngine {
     return this.bounds;
   }
 
+  // Release policy: the release sample is drawn only if it still has pressure. A
+  // zero-pressure release (the normal case for a pen lifting) is where the pointer was
+  // when contact was lost, not a point it drew; drawing to it paints a tail beyond the
+  // last real contact. The stroke ends at the last sample with pressure.
   end(s = null) {
     if (!this.active) return Rect.empty();
-    if (s) this.add(s);
+    if (s && s.pressure > 0) this.add(s);
     this.active = false;
     this.layers.commitStroke(this.bounds);
     return this.bounds;
@@ -86,10 +90,12 @@ export class BrushEngine {
 
   // Draw a whole recorded stroke. No clock, no DOM: just the samples in order.
   playStroke(samples) {
-    const down = samples.filter(s => s.phase !== 'h');
+    const down = samples.filter(s => s.phase !== 'h' && s.phase !== 'x');
     if (!down.length) return Rect.empty();
     this.begin(down[0]);
-    for (let i = 1; i < down.length; i++) this.add(down[i]);
-    return this.end();
+    const last = down[down.length - 1];
+    for (let i = 1; i < down.length - 1; i++) this.add(down[i]);
+    // The last sample goes through end(), so the release policy applies to it.
+    return down.length > 1 ? this.end(last) : this.end();
   }
 }

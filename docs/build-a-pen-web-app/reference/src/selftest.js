@@ -340,8 +340,10 @@ export async function runSelfTest(app) {
     send('pointerdown', 22, 'mouse', 60, 90, { button: 2, buttons: 2 });           // right button
     send('pointerup', 22, 'mouse', 60, 90, { button: 2, buttons: 0 });
     let got = stop();
-    check('I4', 'touch and the right mouse button start no stroke and move no preview',
-      got.length === 0 && ink() === 0, `${got.length} samples, ink ${ink().toFixed(2)}`);
+    const touchSamples = got.filter(s => s.pointerType === 'touch').length;
+    const strokes = got.filter(s => s.phase === 'd').length;
+    check('I4', 'touch produces no samples at all; the right mouse button starts no stroke',
+      touchSamples === 0 && strokes === 0 && ink() === 0, `${touchSamples} touch samples, ${strokes} stroke starts, ink ${ink().toFixed(2)}`);
 
     // Pen first, then a touch and a second pen during the stroke: only the first pen counts.
     reset();
@@ -392,6 +394,60 @@ export async function runSelfTest(app) {
     check('I7', 'losing pointer capture mid-stroke cancels it; input is not left stuck',
       afterLoss === 0 && got.filter(s => s.phase === 'c').length === 1 && L.paint.get(100, 140)[3] > 0.9 && app.input.activePointer === null,
       `ink after loss ${afterLoss}, cancels ${got.filter(s => s.phase === 'c').length}, next stroke ink ${L.paint.get(100, 140)[3].toFixed(2)}`);
+
+    // Contact is decided per sample. One pointerdown/pointerup pair, with the barrel
+    // button held throughout (buttons = 2):
+    //   x  50.. 90  hovering, pressure 0           → no ink
+    //   x  92..140  touching, pressure 0.5         → ink   (tip with only the barrel bit)
+    //   x 142..180  lifted, pressure 0             → no ink
+    //   x 182..230  touching again, no pointerdown → ink
+    reset();
+    stop = watch();
+    send('pointerdown', 61, 'pen', 50, 100, { buttons: 2, pressure: 0, button: 2 });
+    for (let x = 52; x <= 230; x += 2) {
+      const touching = (x >= 92 && x <= 140) || (x >= 182);
+      send('pointermove', 61, 'pen', x, 100, { buttons: 2, pressure: touching ? 0.5 : 0 });
+    }
+    send('pointerup', 61, 'pen', 230, 100, { buttons: 0, pressure: 0, button: 2 });
+    got = stop();
+    const inkAt = x => L.paint.get(x, 100)[3];
+    const pattern = [70, 115, 160, 205].map(x => inkAt(x) > 0.5 ? 1 : 0).join('');
+    check('I8', 'a stroke starts, ends and restarts with contact, not with pointerdown/pointerup (barrel held)',
+      pattern === '0101' && got.filter(s => s.phase === 'd').length === 2,
+      `ink at x=70,115,160,205: ${pattern} (expected 0101); ${got.filter(s => s.phase === 'd').length} stroke starts`);
+
+    // Release endpoint: the tip touches up to x=40, then the pointer reports its release
+    // at x=100 with pressure 0. Nothing may be painted beyond the last contact.
+    reset();
+    send('pointerdown', 71, 'pen', 10, 100, { pressure: 0.6 });
+    for (let x = 12; x <= 40; x += 2) send('pointermove', 71, 'pen', x, 100, { pressure: 0.6 });
+    send('pointerup', 71, 'pen', 100, 100, { buttons: 0, pressure: 0 });
+    app.drain();
+    const tail = Math.max(inkAt(60), inkAt(80));
+    check('I9', 'a zero-pressure release does not paint a tail beyond the last contact',
+      inkAt(30) > 0.9 && tail === 0, `ink at x=30 ${inkAt(30).toFixed(2)}, largest ink at x=60/80 ${tail.toFixed(2)}`);
+
+    // Clear in the middle of a stroke: the rest of that stroke must not come back.
+    reset();
+    send('pointerdown', 81, 'pen', 50, 100);
+    for (let x = 52; x <= 100; x += 2) send('pointermove', 81, 'pen', x, 100);
+    app.clear();
+    for (let x = 102; x <= 150; x += 2) send('pointermove', 81, 'pen', x, 100);
+    send('pointerup', 81, 'pen', 150, 100, { buttons: 0, pressure: 0 });
+    app.drain();
+    check('I10', 'Clear during a stroke discards it; later moves and the release add nothing',
+      ink() === 0 && L.stroke.get(75, 100)[3] === 0, `ink after release ${ink().toFixed(2)}`);
+
+    // Hovering then leaving the canvas removes the brush preview.
+    reset();
+    for (let x = 200; x <= 240; x += 4) send('pointermove', 91, 'pen', x, 60, { buttons: 0, pressure: 0 });
+    app.drain();
+    const ovInk = () => { let a = 0; for (let i = 3; i < L.overlay.px.length; i += 4) a += L.overlay.px[i]; return a; };
+    const shown = ovInk();
+    send('pointerleave', 91, 'pen', 240, 60, { buttons: 0, pressure: 0 });
+    app.drain();
+    check('I11', 'the brush preview appears while hovering and is removed when the pen leaves',
+      shown > 1 && ovInk() === 0, `preview coverage while hovering ${shown.toFixed(1)}, after leaving ${ovInk().toFixed(1)}`);
     reset();
   }
 

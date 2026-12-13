@@ -26,9 +26,13 @@ Replaying the same recording through each curve is how to see what a pressure cu
 
 The engine ignores `timeUs`. Spacing is by distance; pressure is interpolated by distance. This makes it immune to the slow second point and to uneven event timing. If you add something that uses time (velocity-based width, a smoothing filter with a time constant, an airbrush that deposits per millisecond), check B4 against recordings with uneven timing before trusting it.
 
+## Where a stroke ends
+
+`end(s)` draws the release sample only if its pressure is above 0. A pen's release is normally reported with pressure 0 at the position where contact was lost, which is not a point it drew; drawing to it paints a tail. See [Live pen input](6-live-input.md#where-a-stroke-ends). `playStroke` applies the same rule to a recording's last sample.
+
 ## Smoothing
 
-The reference draws straight between samples, with no smoothing. Klecks, for comparison, draws dabs along a cubic Bézier through the samples, one sample behind the pen (see [Other pen-aware web apps](related-projects.md#kleki-and-klecks)). If you add smoothing, put it between layer 4 and the engine, as a function from samples to samples, so it can be tested on its own. [Position smoothing](../processing-pen-data/position-smoothing.md) compares the techniques.
+The reference draws straight between samples, with no smoothing. Klecks, for comparison, draws dabs along a cubic Bézier through the samples, one sample behind the pen (see [Other pen-aware web apps](related-projects.md#kleki-and-klecks)). If you add smoothing, put it between layer 4 and the engine, as a function from samples to samples, so it can be tested on its own. A filter that works per sample (an exponential moving average, for example) gives different results for different sample streams, so feed it every coalesced sample, and the same samples in every view that uses it. [Position smoothing](../processing-pen-data/position-smoothing.md) compares the techniques.
 
 ## Checks
 
