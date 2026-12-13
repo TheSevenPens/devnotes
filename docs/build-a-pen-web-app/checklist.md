@@ -97,6 +97,6 @@ Post or return:
 1. **What the app is for**, and which tags applied.
 2. **Results**: each applicable item as pass, fail or not applicable, with evidence.
 3. **Problems**, most serious first. For each: the item number, where it is (file and line), why it matters for this app's purpose, and the size of the fix (small, medium, large).
-4. **What you could not check**: usually anything needing a real pen, a real display-scale change, or another browser.
+4. **What you could not check**: usually anything needing a real pen, a real display-scale change, or another browser. For a real pen, point the owner to the [real-pen acceptance test](6-live-input.md#real-pen-acceptance-test-required) and say which steps matter most for this app. Do not report the app as working on simulated input alone.
 
 If something in the app is right and this guide is wrong or missing it, say so too. This checklist was built from findings like that ([devnotes #39](https://github.com/TheSevenPens/devnotes/issues/39), [#41](https://github.com/TheSevenPens/devnotes/issues/41)).

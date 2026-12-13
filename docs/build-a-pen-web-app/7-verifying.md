@@ -87,7 +87,7 @@ So: if a display check fails only under an emulated scale, test at a real one be
 
 * Firefox and Safari. They are not targets; see the known issues in the [README](README.md#target-browser-chromium). The page runs there by hand (`index.html?selftest`), but results are not tracked.
 * A display-scale change in an open page. Every run uses a fresh page per scale.
-* A real pen. See [Live pen input](6-live-input.md#what-only-a-real-pen-can-test).
+* A real pen. That is what the [real-pen acceptance test](6-live-input.md#real-pen-acceptance-test-required) is for, and it is required.
 * Whether a stroke looks good. The checks show the stroke is where the data says it is, at the width the data says, for the inputs they use. Whether that is a nice stroke is for a person.
 
 ## Adding checks

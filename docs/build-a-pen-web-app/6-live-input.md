@@ -1,5 +1,5 @@
 ---
-description: Layer 6. Pointer events from a real pen, connected last. Coalesced events, pointer capture, gestures to switch off, and recording live strokes.
+description: Layer 6. Pointer events from a real pen, connected last. Contact, ownership, coalesced events, cancellation, and the required real-pen acceptance test.
 ---
 
 # Layer 6: Live pen input
@@ -157,6 +157,33 @@ Three things differ from a real pen: there are no coalesced events (hence the fa
 | I10 | Clear in the middle of a stroke, then more moves and a release: no ink | The abandoned stroke committed after Clear |
 | I11 | The brush preview appears while hovering and is gone after `pointerleave` | Preview left on screen after the pen leaves |
 | I12 | A mouse hovers over the canvas, then a pen arrives and draws, with no `pointerleave` for the mouse: the pen draws | Ownership locked by a hovering pointer, so the pen is ignored |
+
+## Real-pen acceptance test (required)
+
+**Layer 6 is not done until a person has run this with a real pen.** The automated checks use script-made events, and they only test what someone thought to simulate. The first time the reference met a real pen, every check passed and the pen drew nothing: a mouse resting over the canvas had kept control of the input, a sequence no check had tried (see I12). Five minutes with a pen would have found it.
+
+An agent cannot run this test. When layer 6 is built, an agent should stop, ask the person to run it, and record the results. Do not report the app as working until it has passed.
+
+Use the browser and display the app is meant for, and write down: tablet and pen model, driver and version, operating system, browser and version, and display scale.
+
+| # | Do this | Expect |
+| --- | --- | --- |
+| P1 | Rest the mouse over the canvas. Leave it there, pick up the pen, and draw | The pen draws |
+| P2 | Draw slow and fast strokes, curves and straight lines | Continuous ink, no gaps, no faceting, on the pen tip |
+| P3 | Hover without touching, then move off the canvas | The outline follows the pen with no ink, then disappears |
+| P4 | Hold the barrel button and move while hovering | No ink |
+| P5 | Keep holding the barrel button and touch down; lift and touch again, still holding it | Ink while touching, none while lifted, a new stroke on each touch |
+| P6 | Make quick flicks | The stroke ends where the tip left the surface, with no tail |
+| P7 | Draw with very light pressure, then press harder along a stroke | A thin unbroken line; width follows pressure smoothly |
+| P8 | Press the barrel button over the canvas | No context menu, no Windows press-and-hold ring |
+| P9 | Draw off the edge of the canvas and back | The stroke continues |
+| P10 | Rest a palm or finger on a touch screen while drawing, if you have one | No effect on the stroke |
+| P11 | Use the eraser end, if the pen has one | Reported with buttons 32 |
+| P12 | Rotate the pen while drawing, if it reports barrel rotation | `twist` covers 0 to 359 (0 to 179 twice per turn on Windows Chromium before 157) |
+| P13 | Move the window to a monitor with a different scale, or zoom the page | Still sharp; the pen still lands under the tip |
+| P14 | Save the last stroke and replay it | The replay looks like the live stroke |
+
+Any failure is a bug in the app or a gap in the guide. Save the stroke that shows it, add it to the recordings, and add an automated check that reproduces it before fixing it, as I12 was.
 
 ## What only a real pen can test
 

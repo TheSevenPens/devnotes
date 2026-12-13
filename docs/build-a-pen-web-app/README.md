@@ -44,6 +44,8 @@ So the app is built in layers, in this order, and each layer has checks that mus
 
 **Live pen input comes last on purpose.** Agents tend to connect the pen early, because it feels like the core of the app. Then every problem has to be debugged with a person drawing, and hand-drawn strokes are never the same twice. Recorded pen data is the same every time, needs no person, and can hold the strange things real tablets do. By the time the pen is connected, everything below it has passed its checks. That narrows the search, but does not rule the lower layers out: they can still fail on inputs the checks never tried. When a live stroke looks wrong, save it and replay it. If the replay looks wrong too, the problem is below the input layer.
 
+**And it is not finished until it has been tested with a real pen.** Every automated check here uses script-made events. They cannot replace one person drawing with one real pen for five minutes: the first real-pen test of the reference failed while all 36 checks passed. Layer 6 ends with a [real-pen acceptance test](6-live-input.md#real-pen-acceptance-test-required). An agent building this app must stop there and ask the person to run it.
+
 ## If you are building a test page, not a drawing app
 
 Not every pen-aware page needs all six layers. A diagnostic page that shows what a tablet reports, or a tool that compares pressure curves, can draw directly with canvas 2D. Use this table to decide what applies:
@@ -84,7 +86,7 @@ When adding a check of your own, confirm it can fail: break the thing it checks 
 
 Use it in whichever way suits the project. Copy one layer, copy all of them, or only use the checks against your own code. Serve the folder over HTTP (ES modules do not load from `file://`), open `index.html`, and draw. Open `index.html?selftest` to run the checks in the page.
 
-All 37 checks pass in headless Chromium at display scales 1, 1.25, 1.5, 1.75, 2 and 3, with the canvas on and off the CSS pixel grid. [check-faults.mjs](reference/check-faults.mjs) puts 17 known faults back into the code one at a time and confirms the matching check fails for each. The live pen path has been tested with script-made pointer events, not with a real pen.
+All 37 checks pass in headless Chromium at display scales 1, 1.25, 1.5, 1.75, 2 and 3, with the canvas on and off the CSS pixel grid. [check-faults.mjs](reference/check-faults.mjs) puts 17 known faults back into the code one at a time and confirms the matching check fails for each. The live pen path is tested with script-made pointer events, and drawing with a real Wacom pen in Chrome on Windows has been confirmed. The rest of the real-pen acceptance test has not yet been run.
 
 ## Design choices in the reference
 
