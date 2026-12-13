@@ -4,7 +4,7 @@ description: Draft. The spec for stage 3C of the agent-build exercise - selectio
 
 # Stage 3C: selections and transforms
 
-> **Draft, not ready for a run.** It depends on guide pages 11 to 13 of Part 3, which are not written yet ([Stage 3](stage-3-painter-depth.md#guide-pages-needed)).
+> **Draft.** Its guide pages are written ([Part 3](../painter-depth/README.md), pages 11 to 13). Review them, and this spec, before briefing an agent.
 
 **Folder:** `stage-3c/` · **Starts from:** your own `stage-3b-done` tag · **Ends with:** `stage-3c-done` · **Overview:** [Stage 3](stage-3-painter-depth.md)
 
@@ -14,6 +14,13 @@ Artists constantly fix proportions after the fact: select a head that came out t
 
 **The workflow it must support:** on the inked drawing, lasso the head with the pen, scale it to 90% and rotate it a little, apply; flip the whole layer to check the drawing, flip it back; with the magic wand, select the inside of a shape on the ink layer; on a layer under the ink, fill the selection with flat colour, with gap closing so a small break in the line does not leak; paint shadows that stay inside the selection.
 
+## Read first
+
+1. [11. Selections](../painter-depth/11-selections.md).
+2. [12. Transforms](../painter-depth/12-transforms.md).
+3. [13. Fill](../painter-depth/13-fill.md).
+4. [Selection and transform tools](../../painting-app-ui/selection-and-transform-tools.md), for the tools and the transform box.
+
 ## Every element
 
 ### Selection tools
@@ -21,7 +28,7 @@ Artists constantly fix proportions after the fact: select a head that came out t
 | Tool | What it does |
 | --- | --- |
 | Rectangle, ellipse | Drag to select. A modifier keeps it square or round, another draws from the centre |
-| Lasso | Draw the outline with the pen; lifting closes it. A self-crossing outline is filled as the guide page says |
+| Lasso | Draw the outline with the pen; lifting closes it. A self-crossing outline, or one drawn twice round, selects everything it encloses (the non-zero rule) |
 | Polygon | Tap corners; tap the first point (or double-tap) to close |
 | Magic wand | Tap to select pixels of similar colour. Settings: tolerance; **contiguous** (only the area connected to where you tapped) or not (every matching pixel on the layer); sample the current layer or all layers |
 | Mode | New, add, subtract, intersect: as buttons on the tool bar, **and** as keyboard modifiers. A pen has no Shift key: the buttons must work alone |
@@ -76,7 +83,7 @@ As well as stage 3's [known limitations](stage-3-painter-depth.md#known-limitati
 
 ## How it is checked
 
-1. **The guide's checks** for Part 3 pages 11 to 13, at six display scales, script-made and trusted input; fault proofs; **every earlier part's checks again**, since every brush now respects selections.
+1. **The guide's checks** for Part 3 pages 11 to 13 (SE1–SE5, TR1–TR4, FL1–FL4), at six display scales, script-made and trusted input; fault proofs; **every earlier part's checks again**, since every brush now respects selections.
 2. **Tests that combine features:**
    * **Shapes:** a rectangle, an ellipse and a self-crossing lasso each select exactly the pixels the geometry says, with anti-aliased edges partly selected; add, subtract and intersect give the expected unions.
    * **Inside only:** with a selection, a stroke of every brush (including Smudge), the eraser, clear and fill change no pixel outside it.

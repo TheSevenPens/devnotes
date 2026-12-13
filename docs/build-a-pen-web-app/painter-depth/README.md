@@ -1,5 +1,5 @@
 ---
-description: Part 3 of the guide. The depth a painting app needs beyond Part 2 - compositing (blend modes, groups, clipping, masks, adjustments) and brushes that move paint (smudge, dynamics, tips, stabiliser, symmetry) - with tested references. Selections follow.
+description: Part 3 of the guide. The depth a painting app needs beyond Part 2 - compositing (blend modes, groups, clipping, masks, adjustments), brushes that move paint (smudge, dynamics, tips, stabiliser, symmetry), and selections, transforms and fill - with tested references.
 ---
 
 # Part 3: a painter's depth
@@ -16,9 +16,11 @@ description: Part 3 of the guide. The depth a painting app needs beyond Part 2 -
 | [8. Smudge and mixing](8-smudge-and-mixing.md) | Brushes that move paint: carry, put down, pick up; strength and length; sampling one layer or all; why they work on the layer directly | 3B |
 | [9. Brush dynamics, tips and textures](9-dynamics-tips-and-textures.md) | Any pen input driving any setting through a curve; speed and randomness done right; image tips; textures fixed to the document | 3B |
 | [10. Stabilisers and symmetry](10-stabilisers-and-symmetry.md) | The string stabiliser against smoothing; mirrored and radial copies of every dab | 3B |
-| 11 to 13 (to come) | Selections; transforms; fill | 3C |
+| [11. Selections](11-selections.md) | Selections as masks; shapes and lassos, the two fill rules; combining, feathering; the magic wand; marching ants | 3C |
+| [12. Transforms](12-transforms.md) | Lift, float, apply; previews from the original; nearest, bilinear, bicubic; exact quarter turns; the canvas edge | 3C |
+| [13. Fill](13-fill.md) | The fill bucket for flats: reference layers, tolerance, gap closing, expand, no recursion | 3C |
 
-The pages for 3C are outlined in the [stage 3 overview](../specs/stage-3-painter-depth.md#guide-pages-needed). How apps lay out many brush settings is in [Brush settings](../../painting-app-ui/brush-settings.md).
+How apps lay out many brush settings is in [Brush settings](../../painting-app-ui/brush-settings.md); the selection, transform and fill tools are in [Selection and transform tools](../../painting-app-ui/selection-and-transform-tools.md).
 
 ## The references and their checks
 
@@ -40,8 +42,18 @@ The [brushes reference](../reference-brushes/README.md) implements pages 8 to 10
 | DY1–DY4 | [9. Brush dynamics, tips and textures](9-dynamics-tips-and-textures.md#checks) |
 | ST1–ST2, SY1–SY2 | [10. Stabilisers and symmetry](10-stabilisers-and-symmetry.md#checks) |
 
-`node test.mjs` runs all 13; `node check-faults.mjs` puts 13 known mistakes back, and each makes its check fail. The images on all these pages are drawn by the references themselves (`node generate-images.mjs` in each).
+`node test.mjs` runs all 13; `node check-faults.mjs` puts 13 known mistakes back, and each makes its check fail.
 
-**The references are engines, not an app.** They have no panels and no screen. They are not yet part of the [painter reference](../reference-painter/README.md); building them in, at full size with the painter's tiles and speed checks, is what stages 3A and 3B ask an agent to do. **Nothing here has been tried with a real pen.**
+The [selections reference](../reference-selections/README.md) implements pages 11 to 13: selections as masks, the magic wand, transforms with resampling, and the fill bucket.
+
+| Checks | Page |
+| --- | --- |
+| SE1–SE5 | [11. Selections](11-selections.md#checks) |
+| TR1–TR4 | [12. Transforms](12-transforms.md#checks) |
+| FL1–FL4 | [13. Fill](13-fill.md#checks) |
+
+`node test.mjs` runs all 13; `node check-faults.mjs` puts 12 known mistakes back, and each makes its check fail. The images on all these pages are drawn by the references themselves (`node generate-images.mjs` in each).
+
+**The references are engines, not an app.** They have no panels and no screen. They are not yet part of the [painter reference](../reference-painter/README.md); building them in, at full size with the painter's tiles and speed checks, is what stages 3A, 3B and 3C ask an agent to do. **Nothing here has been tried with a real pen.**
 
 **Do not copy the references.** As in Parts 1 and 2, they exist so the claims on these pages are checked against running code. Build your own, and use their checks as a list of what to test.
