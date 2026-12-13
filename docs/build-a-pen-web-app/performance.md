@@ -26,6 +26,24 @@ Once there is a canvas on screen ([Layer 3](3-display.md)), every layer can make
 
 The Gemini build for [devnotes #61](https://github.com/TheSevenPens/devnotes/issues/61) shows why. Every one of its correctness checks passed, at every layer. Speed was only looked at when a person drew with a real pen at the end and found it sluggish. The cause had gone in at its second stage.
 
+## Keep a log, one row per layer
+
+Record the same measurements at the end of every layer in one table, kept in the project (for example `perf-log.md`), and add a row each time. The table then shows how speed changed as the app grew, and which layer changed it. A single run only says how fast the app is now.
+
+| Layer | Date | App work per frame (median / worst) | Dropped frames | Pen to pixel (median / worst) | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 3: Display | | | | | |
+| 4: Recordings | | | | | |
+| 5: Brush engine | | | | | |
+| 6: Live input | | | | | |
+
+Rules that keep the rows comparable:
+
+* **Same conditions every time:** the same recorded stroke, the same machine, the same display scale (and ideally a second, higher one), a visible Chrome, and its version. Write them at the top of the log. A row measured differently is not comparable, so start a new log instead.
+* **Few measures.** The three above, each as a median and a worst case. A table of 50 numbers hides the one that moved. Add a measure only when a problem needs it, and keep it from then on.
+* **Compare each row with the budget and with the row before.** A layer that goes over budget fails, like a broken test. A large jump from the previous row is worth a note even within budget: it says which layer made things slower.
+* **Never edit old rows.** If a later fix makes an earlier layer faster, that shows as a better new row.
+
 ## How to measure
 
 **Measure in a real, visible Chrome window, with the graphics card in use.** Headless Chrome, which automated tests usually run, draws without the graphics card. The most expensive work in a canvas app often happens there: getting the canvas's pixels to the graphics card and onto the screen. That work happens inside the browser, outside the page's JavaScript, so timing the page's own functions does not see it. In the Gemini build, the page's own code took under a millisecond per frame, measured headless, while a visible Chrome at 225% display scale was dropping more than half its frames.
