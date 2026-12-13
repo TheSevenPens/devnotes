@@ -1,5 +1,5 @@
 ---
-description: Part 3 of the guide. The depth a painting app needs beyond Part 2 - so far, compositing - blend modes, groups, clipping, masks and adjustment layers - with a tested reference. Brushes that move paint, and selections, follow.
+description: Part 3 of the guide. The depth a painting app needs beyond Part 2 - compositing (blend modes, groups, clipping, masks, adjustments) and brushes that move paint (smudge, dynamics, tips, stabiliser, symmetry) - with tested references. Selections follow.
 ---
 
 # Part 3: a painter's depth
@@ -13,12 +13,14 @@ description: Part 3 of the guide. The depth a painting app needs beyond Part 2 -
 | [5. Blend modes and colour](5-blend-modes-and-colour.md) | Every blend mode, with worked values; how they work with 8-bit premultiplied layers; sRGB and linear light | 3A |
 | [6. Groups, clipping and masks in the engine](6-groups-clipping-and-masks.md) | Isolated and pass-through groups, clipping, masks; the live stroke right on every kind of layer; caching the picture below the painted layer | 3A |
 | [7. Adjustment layers](7-adjustment-layers.md) | Invert, hue/saturation/lightness and levels; what "below" means; what they cost | 3A |
-| 8 to 10 (to come) | Smudge and mixing; brush dynamics, tips and textures; stabilisers and symmetry | 3B |
+| [8. Smudge and mixing](8-smudge-and-mixing.md) | Brushes that move paint: carry, put down, pick up; strength and length; sampling one layer or all; why they work on the layer directly | 3B |
+| [9. Brush dynamics, tips and textures](9-dynamics-tips-and-textures.md) | Any pen input driving any setting through a curve; speed and randomness done right; image tips; textures fixed to the document | 3B |
+| [10. Stabilisers and symmetry](10-stabilisers-and-symmetry.md) | The string stabiliser against smoothing; mirrored and radial copies of every dab | 3B |
 | 11 to 13 (to come) | Selections; transforms; fill | 3C |
 
-The pages for 3B and 3C are outlined in the [stage 3 overview](../specs/stage-3-painter-depth.md#guide-pages-needed).
+The pages for 3C are outlined in the [stage 3 overview](../specs/stage-3-painter-depth.md#guide-pages-needed). How apps lay out many brush settings is in [Brush settings](../../painting-app-ui/brush-settings.md).
 
-## The reference and its checks
+## The references and their checks
 
 The [compositing reference](../reference-compositing/README.md) implements pages 5 to 7: an engine for a layer tree at 8 bits per channel, premultiplied, with every blend mode, both kinds of group, clipping, masks, adjustments, the stroke in progress and the cache. It runs in Node, with no browser:
 
@@ -28,8 +30,18 @@ The [compositing reference](../reference-compositing/README.md) implements pages
 | GM1–GM6 | [6. Groups, clipping and masks](6-groups-clipping-and-masks.md#checks) |
 | AJ1–AJ3 | [7. Adjustment layers](7-adjustment-layers.md#checks) |
 
-`node test.mjs` runs all 13; `node check-faults.mjs` puts 15 known mistakes back one at a time, and each makes its check fail. The images on these pages are drawn by the reference itself (`node generate-images.mjs`).
+`node test.mjs` runs all 13; `node check-faults.mjs` puts 15 known mistakes back one at a time, and each makes its check fail.
 
-**The reference is an engine, not an app.** It has no panel, no brushes beyond a round dab for its checks, and no screen. It is not yet part of the [painter reference](../reference-painter/README.md); building it in, at full size with the painter's tiles and speed checks, is what stage 3A asks an agent to do. **Nothing here has been tried with a real pen.**
+The [brushes reference](../reference-brushes/README.md) implements pages 8 to 10: smudge and blender brushes, dynamics, tips and textures, the stabiliser and symmetry.
 
-**Do not copy the reference.** As in Parts 1 and 2, it exists so the claims on these pages are checked against running code. Build your own, and use its checks as a list of what to test.
+| Checks | Page |
+| --- | --- |
+| SM1–SM5 | [8. Smudge and mixing](8-smudge-and-mixing.md#checks) |
+| DY1–DY4 | [9. Brush dynamics, tips and textures](9-dynamics-tips-and-textures.md#checks) |
+| ST1–ST2, SY1–SY2 | [10. Stabilisers and symmetry](10-stabilisers-and-symmetry.md#checks) |
+
+`node test.mjs` runs all 13; `node check-faults.mjs` puts 13 known mistakes back, and each makes its check fail. The images on all these pages are drawn by the references themselves (`node generate-images.mjs` in each).
+
+**The references are engines, not an app.** They have no panels and no screen. They are not yet part of the [painter reference](../reference-painter/README.md); building them in, at full size with the painter's tiles and speed checks, is what stages 3A and 3B ask an agent to do. **Nothing here has been tried with a real pen.**
+
+**Do not copy the references.** As in Parts 1 and 2, they exist so the claims on these pages are checked against running code. Build your own, and use their checks as a list of what to test.
