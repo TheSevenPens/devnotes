@@ -37,7 +37,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 It is natural to start a stroke on `pointerdown` and end it on `pointerup`. For a pen that is wrong, because of how [chorded buttons](https://www.w3.org/TR/pointerevents/#chorded-button-interactions) work: `pointerdown` means the pointer's *first button* went down, and `pointerup` means its *last* one came up. The pen tip is only one of those buttons.
 
-* **Barrel button while hovering.** Pressing the barrel button with the pen in the air fires `pointerdown` with pressure 0. An app that starts a stroke there draws without the pen touching anything. (The reference did this until the review in [devnotes #41](https://github.com/TheSevenPens/devnotes/issues/41).)
+* **Barrel button while hovering.** Pressing the barrel button with the pen in the air can fire `pointerdown` with pressure 0. (A Wacom pen in Chrome on Windows sends nothing at all; see [What a real pen does](what-a-real-pen-does.md).) An app that starts a stroke there draws without the pen touching anything. (The reference did this until the review in [devnotes #41](https://github.com/TheSevenPens/devnotes/issues/41).)
 * **Touching with the barrel already held.** The tip touching is then just a `pointermove`: no new `pointerdown`. An app that only starts strokes on `pointerdown` draws nothing.
 * **Tip bit missing.** With a Wacom pen in Chromium, contact with the barrel held was measured as `buttons = 2` (barrel only) with pressure above 0: the tip bit was not set. This is documented in [WebTabletTester](https://github.com/TheSevenPens/WebTabletTester/blob/2bd8a1b5af5358b0bf849e90de802c0fbe4bd4ca/src/lib/pointer_input.ts#L6-L16).
 * **Lift and touch again with the barrel held.** No `pointerup` or `pointerdown` in between.
@@ -192,7 +192,7 @@ Three things differ from a real pen: there are no coalesced events (hence the fa
 
 **Layer 6 is not done until a person has run this with a real pen.** The automated checks use script-made events, and they only test what someone thought to simulate. The first time the reference met a real pen, every check passed and the pen drew nothing: a mouse resting over the canvas had kept control of the input, a sequence no check had tried (see I12). Five minutes with a pen would have found it.
 
-**Results so far** (Wacom pen, Chrome on Windows, 12 December 2026): drawing works (after the fix for I12); P4 and P5 pass, with both barrel buttons: hovering with a barrel button held draws nothing, and touching with it held draws. P11 passes: the eraser end draws red, its width follows pressure (so the eraser is pressure-sensitive on this pen), and pressing the barrel buttons while erasing does not interrupt the stroke. The other steps have not been run yet.
+**Results so far** (Wacom pen, Chrome on Windows, 12 December 2026): drawing works (after the fix for I12); P4 and P5 pass, with both barrel buttons: hovering with a barrel button held draws nothing, and touching with it held draws. P11 passes: the eraser end draws red, its width follows pressure (so the eraser is pressure-sensitive on this pen), and pressing the barrel buttons while erasing does not interrupt the stroke. Pressing a barrel button during a tip stroke does not interrupt it either. P8 (partly): Windows shows its barrel ring under the pen, which a page cannot prevent. What the buttons report at each step is in [What a real pen does](what-a-real-pen-does.md). The other steps have not been run yet.
 
 An agent cannot run this test. When layer 6 is built, an agent should stop, ask the person to run it, and record the results. Do not report the app as working until it has passed.
 
@@ -207,7 +207,7 @@ Use the browser and display the app is meant for, and write down: tablet and pen
 | P5 | Keep holding the barrel button and touch down; lift and touch again, still holding it | Ink while touching, none while lifted, a new stroke on each touch |
 | P6 | Make quick flicks | The stroke ends where the tip left the surface, with no tail |
 | P7 | Draw with very light pressure, then press harder along a stroke | A thin unbroken line; width follows pressure smoothly |
-| P8 | Press the barrel button over the canvas | No context menu, no Windows press-and-hold ring |
+| P8 | Press the barrel button over the canvas | No context menu. On Windows a small ring may appear under the pen: Windows draws it and a page cannot stop it ([What a real pen does](what-a-real-pen-does.md)) |
 | P9 | Draw off the edge of the canvas and back | The stroke continues |
 | P10 | Rest a palm or finger on a touch screen while drawing, if you have one | No effect on the stroke |
 | P11 | Use the eraser end, if the pen has one | The stroke is drawn **red**, and the readout bar shows "eraser" (buttons 32) |
