@@ -54,6 +54,7 @@
     * [Stage 2: painter](build-a-pen-web-app/specs/stage-2-painter.md)
       * [Stage 2A: painter engine](build-a-pen-web-app/specs/stage-2a-painter-engine.md)
       * [Stage 2B: painting app](build-a-pen-web-app/specs/stage-2b-painting-app.md)
+    * [Brief template](build-a-pen-web-app/specs/brief-template.md)
   * [Performance](build-a-pen-web-app/performance.md)
   * [Testing with real input](build-a-pen-web-app/testing-with-real-input.md)
   * [Evaluation checklist](build-a-pen-web-app/checklist.md)
