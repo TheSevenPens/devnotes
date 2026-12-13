@@ -47,6 +47,9 @@ The endpoints move **left and right only**, and `low` stays below `high` (the ed
 
 ### Editing the curve
 
+More on curves, including other kinds (ranges, S-curves, points, Bezier), how real apps present them and a tested editor: [Pressure curves](../../processing-pen-data/pressure-curves/README.md).
+
+
 How artists expect to edit a curve:
 
 * **A square plot.** Input across, output up, both on the same scale, so a straight line runs at 45°. A wide, shallow plot makes every curve look flat.
