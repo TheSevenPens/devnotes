@@ -8,6 +8,19 @@ The Pointer Events specification says what a browser *may* send. A real pen, dri
 
 Add to it whenever a new pen, driver, browser or operating system is tested. Each entry says what was used.
 
+## In short
+
+The barrel buttons are where setups differ most, because **the driver decides what a barrel button is**. The page only sees what the driver turned it into.
+
+| Barrel button set to | Seen while hovering | Contact with it held | Windows ring |
+| --- | --- | --- | --- |
+| OpenTabletDriver, default action | nothing (`buttons` 0) | `buttons` 2, pressure above 0 | yes |
+| Wacom driver, **right-click** (the lower button's default) | `buttons` 2 | draws | yes |
+| Wacom driver, **double-click** (the upper button's default) | `buttons` **1** | draws | no |
+| Wacom driver, **click** | `buttons` **1**, and apps **draw in the air** | draws | no |
+
+A button set to click or double-click arrives with the tip's bit (1) while the pen is in the air. The drawing reference, Kleki and Magma all treat that as contact and draw while hovering. See [the Wacom driver section](#wacom-ptk-470-with-wacoms-driver).
+
 ## Wacom PTH-660 with OpenTabletDriver, Chrome on Windows
 
 Measured by hand on 12 December 2026, using the [readout page](0-is-pen-data-arriving.md), the [drawing reference](reference/index.html) and [WebTabletTesterBasic](https://github.com/TheSevenPens/WebTabletTesterBasic):
@@ -16,7 +29,7 @@ Measured by hand on 12 December 2026, using the [readout page](0-is-pen-data-arr
 * **Driver:** [OpenTabletDriver](https://opentabletdriver.net/), **not Wacom's driver**, with its Windows Ink plugin. Both barrel buttons are set to the default action, so what they do is left to Windows and the app.
 * **Browser:** Chrome on Windows.
 
-Everything below is what this setup does. With Wacom's own driver the buttons may behave differently; that has not been measured yet.
+Everything below is what this setup does. Wacom's own driver behaves differently; see [the next section](#wacom-ptk-470-with-wacoms-driver).
 
 ### Buttons
 
@@ -32,7 +45,7 @@ Everything below is what this setup does. With Wacom's own driver the buttons ma
 
 What follows for an app:
 
-* **Do not build features on the barrel button.** With this setup a page sees it only when it was held before the tip touched, and cannot tell which of the two buttons it was. A barrel press while hovering, or during a stroke, never reaches the page.
+* **Do not build features on the barrel button.** With this setup a page sees it only when it was held before the tip touched, and cannot tell which of the two buttons it was. A barrel press while hovering, or during a stroke, never reaches the page. With Wacom's driver the button becomes whatever it is mapped to, including a left click ([below](#wacom-ptk-470-with-wacoms-driver)), so an app cannot rely on what it sends either.
 * **Do not start or end a stroke on `pointerdown` and `pointerup`.** Contact with the barrel held arrives as `buttons` 2. An app that requires the tip bit draws nothing in that case; this was a real bug in WebTabletTesterBasic.
 * **Over the canvas, neither barrel button opened a context menu**, in the drawing reference or in WebTabletTesterBasic. Both suppress `contextmenu` on the canvas.
 * **Other setups differ.** The specification allows a barrel press in mid-air to send `pointerdown` with pressure 0, and some pens and drivers do. Handle both: deciding contact per sample does.
@@ -46,7 +59,7 @@ What follows for an app:
 
 Pressing either barrel button while hovering makes Windows draw a small ring under the pen, beneath the page's cursor. It appears in every page and app; it is not drawn by the browser or the page.
 
-It is Windows' barrel-button feedback ([The circle that appears when a pen button is pressed](../pen-input-on-windows/windows-pen-behaviors/disable-press-and-hold-right-click/README.md#the-circle-that-appears-when-a-pen-button-is-pressed)). A native app can turn it off for its own window. **A web page cannot**: the switch belongs to the window, which is the browser's. Nobody wants it in a drawing app, but it is outside the page's control. Whether a Windows setting or a driver setting removes it has not been checked.
+It is Windows' barrel-button feedback ([The circle that appears when a pen button is pressed](../pen-input-on-windows/windows-pen-behaviors/disable-press-and-hold-right-click/README.md#the-circle-that-appears-when-a-pen-button-is-pressed)). A native app can turn it off for its own window. **A web page cannot**: the switch belongs to the window, which is the browser's. Nobody wants it in a drawing app, but it is outside the page's control. With Wacom's driver the ring appeared only when the button was mapped to right-click, not to click or double-click ([below](#the-ring-depends-on-the-mapping)). Why Windows draws it, and whether it can be turned off another way, is still to be investigated.
 
 ### What still works
 
@@ -56,3 +69,43 @@ With all of the above, these behave correctly in the drawing reference and (afte
 * Touching down with either barrel button held draws.
 * Pressing a barrel button during a stroke does not interrupt it.
 * The eraser end is detected and its pressure varies.
+
+## Wacom PTK-470 with Wacom's driver
+
+Measured by hand on 12 December 2026 on a second machine, with the [readout page](0-is-pen-data-arriving.md), the [drawing reference](reference/index.html), [Kleki](https://kleki.com) and Magma:
+
+* **Tablet:** Wacom PTK-470 (Intuos Pro, 2025, small), with a **Pro Pen 2**.
+* **Driver:** Wacom's own driver, Windows.
+* **Barrel buttons by default:** lower button **right-click**, upper button **double-click**. One test changed the lower button to **click**.
+
+### Buttons
+
+| What the pen is doing | `buttons` | Notes |
+| --- | --- | --- |
+| Hovering | **0** | |
+| Tip touching | **1** | |
+| Hovering, pressing the lower button (right-click) | **2** | Reported while hovering, unlike OpenTabletDriver |
+| Hovering, pressing the upper button (double-click) | **1** | The tip's bit, with the pen in the air |
+| Lower button held while hovering, then the tip touches | draws | |
+| Upper button held while hovering, then the tip touches | draws | |
+| Hovering, pressing the lower button set to **click** | **1** | The drawing reference **draws while the pen is in the air** |
+
+Not measured on this setup: pressing a barrel button during a stroke, and the eraser.
+
+### Drawing in the air
+
+With a barrel button mapped to click, the driver sends a left click while the pen hovers, and the browser reports `buttons` 1, the same bit as the tip. The page cannot tell it from the tip touching except by pressure, which is 0.
+
+It is not just the reference. **Kleki and Magma also draw in the air**, with the button set to click and with it set to double-click. So it is how pen web apps generally behave with this mapping, and it is the driver doing what it was told: the button is a click.
+
+Not decided: whether an app should require pressure above 0 before treating `buttons` 1 as contact for a pen. That would stop drawing in the air, but a pen or driver that reports pressure 0 while touching would then not draw at all.
+
+### The ring depends on the mapping
+
+With Wacom's driver, in Kleki and Magma:
+
+* lower button set to **right-click**: the Windows ring appears;
+* set to **click** or **double-click**: no ring.
+
+So the ring comes with a right-click from the pen, not with the barrel button as such. OpenTabletDriver's default action produced the ring too, which fits if it also reaches Windows as a right-click; that has not been checked. Why Windows draws the ring, and whether it can be turned off in some other way, is still to be investigated.
+

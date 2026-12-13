@@ -41,6 +41,7 @@ It is natural to start a stroke on `pointerdown` and end it on `pointerup`. For 
 * **Touching with the barrel already held.** The tip touching is then just a `pointermove`: no new `pointerdown`. An app that only starts strokes on `pointerdown` draws nothing.
 * **Tip bit missing.** With a Wacom pen in Chromium, contact with the barrel held was measured as `buttons = 2` (barrel only) with pressure above 0: the tip bit was not set. It was measured again with a Wacom PTH-660 and OpenTabletDriver ([What a real pen does](what-a-real-pen-does.md)), and is documented in [WebTabletTester](https://github.com/TheSevenPens/WebTabletTester/blob/2bd8a1b5af5358b0bf849e90de802c0fbe4bd4ca/src/lib/pointer_input.ts#L6-L16).
 * **Lift and touch again with the barrel held.** No `pointerup` or `pointerdown` in between.
+* **A barrel button mapped to click.** Wacom's driver can map a barrel button to click or double-click. Pressed while hovering, it reports `buttons` 1, the tip's bit, with pressure 0, and the reference draws in the air. So do Kleki and Magma. See [What a real pen does](what-a-real-pen-does.md#drawing-in-the-air).
 
 So decide contact **on every sample**, including each coalesced sample in order, and start, end and restart strokes when it changes:
 
