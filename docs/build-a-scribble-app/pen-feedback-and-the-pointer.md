@@ -1,20 +1,20 @@
-# Pen feedback, gestures and the pointer
+# Build a Scribble app: pen feedback, gestures and the pointer
 
 ## Overview
 
 A canvas that draws correctly can still show things the application did not draw. Windows adds a ring, a right click and a circle around a pen, and replaces the arrow with its own pointer. None of it is a stroke fault, none of it is covered by the checks on [Diagnosing a bad stroke](diagnosing-a-bad-stroke.md), and a person at the screen is the only way to see it.
 
-This page covers what Windows adds, how a window tells Windows it does not want it, how to show that the answer is being given, and what was found about when each thing appears. Read it after the canvas draws. The mechanism is explained once, in [Windows pen behaviors](../pen-input-on-windows/windows-pen-behaviors/); this page is how it applies to a Scribble app.
+This page covers what Windows adds, how a window tells Windows it does not want it, how to show that the answer is being given, and what was found about when each thing appears. Read it after the canvas draws. The mechanism is explained once, in [Windows pen behaviors](../pen-input-on-windows/windows-pen-behaviors/README.md); this page is how it applies to a Scribble app.
 
 > **What was and was not checked.** Everything observed here comes from one machine (Windows 11, build 10.0.26300) and one tablet. The circle and the answer to Windows' question were observed in PenDynamicsLab, an Avalonia application. The Scribble apps answer the same question; the answer was checked without a pen in WPF, WinForms and Avalonia, and the other five apps were not built and run on that machine. Each claim below says which kind of evidence it rests on.
 
 ## 1. What Windows adds
 
-| what you see               | when                                                | switched off by                             |
-| -------------------------- | --------------------------------------------------- | ------------------------------------------- |
-| a ring, then a right click | the pen is held still, then lifted (press and hold) | `TABLET_DISABLE_PRESSANDHOLD` (`0x1`)       |
-| a small circle at the pen  | a barrel button goes down                           | `TABLET_DISABLE_PENBARRELFEEDBACK` (`0x10`) |
-| a wave                     | the pen lifts (pen up)                              | `TABLET_DISABLE_PENTAPFEEDBACK` (`0x8`)     |
+| what you see | when | switched off by |
+| --- | --- | --- |
+| a ring, then a right click | the pen is held still, then lifted (press and hold) | `TABLET_DISABLE_PRESSANDHOLD` (`0x1`) |
+| a small circle at the pen | a barrel button goes down | `TABLET_DISABLE_PENBARRELFEEDBACK` (`0x10`) |
+| a wave | the pen lifts (pen up) | `TABLET_DISABLE_PENTAPFEEDBACK` (`0x8`) |
 
 The values and the descriptions are from Microsoft's page for `WM_TABLET_QUERYSYSTEMGESTURESTATUS`. A window that does not answer receives all three.
 
@@ -52,16 +52,16 @@ protected override void WndProc(ref Message m)
 
 Where each Scribble app answers, and what was checked:
 
-| app                  | where                                                                            | checked                                                                                     |
-| -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Scribble.Wpf         | `HwndSource` hook                                                                | built; `--selftest` and `--replay` pass                                                     |
-| Scribble.WinForms    | `WndProc` override                                                               | built; `--selftest` and `--replay` pass                                                     |
-| Scribble.Avalonia    | `Win32Properties.AddWndProcHookCallback` (in `Avalonia.Controls` in Avalonia 12) | built; `--selftest` and `--replay` pass                                                     |
-| Scribble.WinUI       | `SetWindowSubclass` on the window handle                                         | the subclass code ran in a separate test program; the app was not built                     |
-| Scribble.Win32       | its window procedure                                                             | compiled with another compiler; not run                                                     |
-| Scribble.Rust        | `SetWindowSubclass` through FFI                                                  | the crate compiles; the subclass was tested on a real window; the app was not linked or run |
-| Scribble.WinUINative | `SetWindowSubclass`                                                              | not compiled                                                                                |
-| Scribble.Qt          | `nativeEvent`                                                                    | not compiled                                                                                |
+| app | where | checked |
+| --- | --- | --- |
+| Scribble.Wpf | `HwndSource` hook | built; `--selftest` and `--replay` pass |
+| Scribble.WinForms | `WndProc` override | built; `--selftest` and `--replay` pass |
+| Scribble.Avalonia | `Win32Properties.AddWndProcHookCallback` (in `Avalonia.Controls` in Avalonia 12) | built; `--selftest` and `--replay` pass |
+| Scribble.WinUI | `SetWindowSubclass` on the window handle | the subclass code ran in a separate test program; the app was not built |
+| Scribble.Win32 | its window procedure | compiled with another compiler; not run |
+| Scribble.Rust | `SetWindowSubclass` through FFI | the crate compiles; the subclass was tested on a real window; the app was not linked or run |
+| Scribble.WinUINative | `SetWindowSubclass` | not compiled |
+| Scribble.Qt | `nativeEvent` | not compiled |
 
 The code for each is in the [WinPenKit repository](https://github.com/TheSevenPens/WinPenKit); `Docs/SCRIBBLE-APPS.md` has the section "Pen feedback and gestures".
 
@@ -93,13 +93,13 @@ This check adds one to the level 0 count. The counts on the other pages (for exa
 
 Run each action twice, once at the baseline answer (`0`) and once at the default (`0x19`). Write down what appears.
 
-| action                                                          | what to look for            |
-| --------------------------------------------------------------- | --------------------------- |
+| action | what to look for |
+| --- | --- |
 | hold the pen still on the canvas for several seconds, then lift | a ring, then a context menu |
-| press a barrel button while the pen hovers                      | a circle under the pen      |
-| press a barrel button while the pen touches the canvas          | a circle under the pen      |
-| lift the pen                                                    | a wave                      |
-| any of the above with the eraser end                            | the same four things        |
+| press a barrel button while the pen hovers | a circle under the pen |
+| press a barrel button while the pen touches the canvas | a circle under the pen |
+| lift the pen | a wave |
+| any of the above with the eraser end | the same four things |
 
 A thing that appears at `0` and not at the default is a thing the answer switched off. A thing that appears at both is not switched off by this window's answer: look at the Pen and Touch settings and at the pen path.
 
@@ -107,10 +107,10 @@ A thing that appears at `0` and not at the default is a thing the answer switche
 
 Observed in PenDynamicsLab, on one machine, with the barrel button pressed:
 
-| how the pen reached Windows                                   | answer `0` | answer `0x10` |
-| ------------------------------------------------------------- | ---------- | ------------- |
-| a virtual HID pen digitizer (a device Windows lists as a pen) | circle     | no circle     |
-| a pen injected with `InjectSyntheticPointerInput`             | no circle  | no circle     |
+| how the pen reached Windows | answer `0` | answer `0x10` |
+| --- | --- | --- |
+| a virtual HID pen digitizer (a device Windows lists as a pen) | circle | no circle |
+| a pen injected with `InjectSyntheticPointerInput` | no circle | no circle |
 
 The query count rose on every pen contact in both.
 
@@ -134,13 +134,13 @@ An application can set its own cursor over its window. [Hide the cursor during a
 
 ## 7. What no check covers
 
-* **Whether Windows draws anything at all** depends on the Pen and Touch settings and on how the pen arrives. The checks above show only that the window answers.
-* **Touch.** This page was checked with a pen only. Touch contacts were not tested.
-* **`0x1` and `0x8`.** The ring and right click for press and hold, and the wave, were not observed to change on the test machine, with or without the answer.
-* **Other machines, other Windows builds and other tablets.**
+- **Whether Windows draws anything at all** depends on the Pen and Touch settings and on how the pen arrives. The checks above show only that the window answers.
+- **Touch.** This page was checked with a pen only. Touch contacts were not tested.
+- **`0x1` and `0x8`.** The ring and right click for press and hold, and the wave, were not observed to change on the test machine, with or without the answer.
+- **Other machines, other Windows builds and other tablets.**
 
 ## Sources
 
-* Microsoft: [`WM_TABLET_QUERYSYSTEMGESTURESTATUS`](https://learn.microsoft.com/windows/win32/tablet/wm-tablet-querysystemgesturestatus-message) and [System events and mouse messages](https://learn.microsoft.com/windows/win32/tablet/system-events-and-mouse-messages).
-* [Disable press-and-hold right-click](../pen-input-on-windows/windows-pen-behaviors/disable-press-and-hold-right-click/) and [Disable pen and touch feedback](../pen-input-on-windows/windows-pen-behaviors/disable-pen-and-touch-feedback.md), for the mechanism and the other route, `SetWindowFeedbackSetting`.
-* WinPenKit pull request 148 (the Scribble apps) and PenDynamicsLab pull request 93.
+- Microsoft: [`WM_TABLET_QUERYSYSTEMGESTURESTATUS`](https://learn.microsoft.com/windows/win32/tablet/wm-tablet-querysystemgesturestatus-message) and [System events and mouse messages](https://learn.microsoft.com/windows/win32/tablet/system-events-and-mouse-messages).
+- [Disable press-and-hold right-click](../pen-input-on-windows/windows-pen-behaviors/disable-press-and-hold-right-click/README.md) and [Disable pen and touch feedback](../pen-input-on-windows/windows-pen-behaviors/disable-pen-and-touch-feedback.md), for the mechanism and the other route, `SetWindowFeedbackSetting`.
+- WinPenKit pull request 148 (the Scribble apps) and PenDynamicsLab pull request 93.

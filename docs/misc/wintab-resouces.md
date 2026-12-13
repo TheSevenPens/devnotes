@@ -12,7 +12,10 @@
 
 ## **Windows**
 
-* [https://github.com/perlfu/WintabEmulator](https://github.com/perlfu/WintabEmulator) - Drop-in replacement for `WINTAB.DLL` that emulates the WinTab API but uses Windows Ink under the covers.
+* [https://github.com/perlfu/WintabEmulator](https://github.com/perlfu/WintabEmulator) - Drop-in replacement for `wintab32.dll` that emulates the WinTab API using the Windows pointer API.
+* [https://github.com/devil-tamachan/WINTAB32Safe](https://github.com/devil-tamachan/WINTAB32Safe) - A 32-bit wrapper around `wintab32.dll` that works around bugs in specific applications.
+* [Wine `dlls/wintab32`](https://github.com/wine-mirror/wine/tree/master/dlls/wintab32) - Wine's complete WinTab implementation. A readable reference for how every function behaves.
+* See [Injecting Wintab input](../pen-input-on-windows/pointer-injection/wintab.md) for how these replacement DLLs work.
 
 ## **Rust**
 

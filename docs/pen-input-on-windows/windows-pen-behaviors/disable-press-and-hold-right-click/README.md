@@ -1,7 +1,5 @@
 ---
-description: >-
-  Prevent the Windows press-and-hold gesture and the pen feedback rings for a
-  single window.
+description: Prevent the Windows press-and-hold gesture and the pen feedback rings for a single window.
 ---
 
 # Disable press-and-hold right-click
@@ -138,15 +136,15 @@ This is useful where a framework does not let you reach the window procedure. It
 
 ### What has been checked
 
-| Claim                                                                          | Status                                        |
-| ------------------------------------------------------------------------------ | --------------------------------------------- |
-| Message value, flag names, values and the comments on `0x1`, `0x8`, `0x10`     | Microsoft's documentation                     |
-| `FEEDBACK_TYPE` values, `SetWindowFeedbackSetting` signature                   | Microsoft's documentation                     |
-| Avalonia 12.1.2 hook class, namespace and callback signature                   | Read from the assembly, then compiled and run |
-| Query arrives on every pen contact                                             | Tested once (see above)                       |
-| `0x10` removes the barrel-button circle                                        | Tested once (see above)                       |
-| `0x1` ends the press-and-hold ring and right-click; `0x8` removes the tap wave | Not tested                                    |
-| Raw Win32, WinForms and WPF snippets; the `SetProp` route                      | Not compiled or run                           |
+| Claim | Status |
+| --- | --- |
+| Message value, flag names, values and the comments on `0x1`, `0x8`, `0x10` | Microsoft's documentation |
+| `FEEDBACK_TYPE` values, `SetWindowFeedbackSetting` signature | Microsoft's documentation |
+| Avalonia 12.1.2 hook class, namespace and callback signature | Read from the assembly, then compiled and run |
+| Query arrives on every pen contact | Tested once (see above) |
+| `0x10` removes the barrel-button circle | Tested once (see above) |
+| `0x1` ends the press-and-hold ring and right-click; `0x8` removes the tap wave | Not tested |
+| Raw Win32, WinForms and WPF snippets; the `SetProp` route | Not compiled or run |
 
 ### Used in the Scribble apps
 

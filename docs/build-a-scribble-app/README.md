@@ -16,12 +16,12 @@ So diagnostics are **step one of the build**, not a troubleshooting appendix. Th
 
 Two, either sufficient on its own. They build the same app with the same diagnostics and the same acceptance checklist.
 
-|                      | [Native / C++](canonical-native.md) | [WinForms](canonical-winforms.md)          |
-| -------------------- | ----------------------------------- | ------------------------------------------ |
-| **Best for**         | understanding the pipeline          | getting to a working app fastest           |
-| **Coordinates**      | you write the conversion yourself   | the framework offers one (and it is wrong) |
-| **Setup cost**       | Visual Studio C++ workload          | `dotnet new`                               |
-| **What you give up** | time                                | seeing the raw pipeline                    |
+| | [Native / C++](canonical-native.md) | [WinForms](canonical-winforms.md) |
+| --- | --- | --- |
+| **Best for** | understanding the pipeline | getting to a working app fastest |
+| **Coordinates** | you write the conversion yourself | the framework offers one (and it is wrong) |
+| **Setup cost** | Visual Studio C++ workload | `dotnet new` |
+| **What you give up** | time | seeing the raw pipeline |
 
 The C++ path is canonical because **nothing is hidden**: you type the `POINT` struct yourself, so the central trap of pen input is self-evident rather than asserted. The WinForms path exists because a working app today beats a deeper model next week, and it links to the concept page for the parts it wraps.
 
@@ -42,22 +42,22 @@ That is not only pedagogy, it is diagnostic isolation. Go straight from C++ to W
 
 It also teaches the single most important lesson three times, with the concealment increasing one notch each time:
 
-| step     | the type                               | how hidden                                   |
-| -------- | -------------------------------------- | -------------------------------------------- |
-| C++      | `POINT { LONG x, y }`                  | not hidden at all — you write the conversion |
-| WinForms | `System.Drawing.Point { int X, Y }`    | still obviously integer, now behind a method |
-| WPF      | `System.Windows.Point { double X, Y }` | **looks safe, is not**                       |
+| step | the type | how hidden |
+| --- | --- | --- |
+| C++ | `POINT { LONG x, y }` | not hidden at all — you write the conversion |
+| WinForms | `System.Drawing.Point { int X, Y }` | still obviously integer, now behind a method |
+| WPF | `System.Windows.Point { double X, Y }` | **looks safe, is not** |
 
 By the time the parameter type gives no sign of the limit at all, the reader already knows what to suspect.
 
 ## The pages
 
-* [**Native / C++**](canonical-native.md) — canonical entry point, nothing hidden
-* [**WinForms**](canonical-winforms.md) — canonical entry point, fastest to working
-* [**WPF**](hard-mode-wpf.md) — all three traps at once: truncation, DIP-sized surfaces, fractional alignment
-* [**Framework deltas**](framework-deltas.md) — Avalonia, WinUI, Rust
-* [**Pen feedback, gestures and the pointer**](pen-feedback-and-the-pointer.md) — the ring, the right click and the circle Windows adds around a pen, how a window switches them off, and the cursor and hover pointer
-* [**Diagnosing a bad stroke**](diagnosing-a-bad-stroke.md) — the decision tree, framework-agnostic
+- **[Native / C++](canonical-native.md)** — canonical entry point, nothing hidden
+- **[WinForms](canonical-winforms.md)** — canonical entry point, fastest to working
+- **[WPF](hard-mode-wpf.md)** — all three traps at once: truncation, DIP-sized surfaces, fractional alignment
+- **[Framework deltas](framework-deltas.md)** — Avalonia, WinUI, Rust
+- **[Pen feedback, gestures and the pointer](pen-feedback-and-the-pointer.md)** — the ring, the right click and the circle Windows adds around a pen, how a window switches them off, and the cursor and hover pointer
+- **[Diagnosing a bad stroke](diagnosing-a-bad-stroke.md)** — the decision tree, framework-agnostic
 
 Background lives elsewhere and is linked rather than repeated — chiefly [Framework Coordinate Conversion](../pen-input-on-windows/pipeline/5-desktop-to-canvas.md), which carries the rule every one of these pages depends on.
 
@@ -65,7 +65,7 @@ Background lives elsewhere and is linked rather than repeated — chiefly [Frame
 
 Stated here so a green acceptance run is never mistaken for a finished app:
 
-* **Wintab needs a tablet.** Synthetic pen injection does not reach the driver.
-* **The session is not covered by replay.** A recording holds what the session produced, so replaying it tests everything downstream and nothing inside.
-* **Whether a stroke feels right is not machine-checkable.** Deliberately not automated.
-* **What Windows draws around the pen depends on how the pen reaches Windows.** A run with an injected pen can show no circle on a button press while a pen delivered by a driver does. See [Pen feedback, gestures and the pointer](pen-feedback-and-the-pointer.md).
+- **Wintab needs a tablet.** Synthetic pen injection does not reach the driver.
+- **The session is not covered by replay.** A recording holds what the session produced, so replaying it tests everything downstream and nothing inside.
+- **Whether a stroke feels right is not machine-checkable.** Deliberately not automated.
+- **What Windows draws around the pen depends on how the pen reaches Windows.** A run with an injected pen can show no circle on a button press while a pen delivered by a driver does. See [Pen feedback, gestures and the pointer](pen-feedback-and-the-pointer.md).

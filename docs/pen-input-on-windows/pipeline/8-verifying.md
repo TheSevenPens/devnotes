@@ -4,30 +4,30 @@ This page lists, for each stage of the pipeline, what can go wrong, which check 
 
 ## In short
 
-* Run every Scribble app with `--selftest` (no tablet needed) and fix the first failing check, because each level assumes the levels above it pass.
-* Record a hand-drawn stroke from the session under test with `--record`, then run `--replay` on it to test sub-pixel delivery and the app's own canvas conversion.
-* Run the mapping wizard's quick check on each new Wintab driver and after display changes.
-* No automated check reaches Wintab, pressure, buttons, the eraser or how the stroke looks, so test those by hand with a pen.
-* Before trusting a check, put the fault back and confirm the check fails.
+- Run every Scribble app with `--selftest` (no tablet needed) and fix the first failing check, because each level assumes the levels above it pass.
+- Record a hand-drawn stroke from the session under test with `--record`, then run `--replay` on it to test sub-pixel delivery and the app's own canvas conversion.
+- Run the mapping wizard's quick check on each new Wintab driver and after display changes.
+- No automated check reaches Wintab, pressure, buttons, the eraser or how the stroke looks, so test those by hand with a pen.
+- Before trusting a check, put the fault back and confirm the check fails.
 
 For working from a symptom ("the stroke looks wrong") back to a cause, use [Diagnosing a bad stroke](../../build-a-scribble-app/diagnosing-a-bad-stroke.md). This page is organised the other way round, by stage.
 
 ## The tools
 
-| tool                                                                                                                                         | what it is                                                                                | needs a tablet?     |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------- |
-| `--selftest` on every Scribble app                                                                                                           | levels 0 and 1: environment and drawing surface                                           | no                  |
-| `--replay [path]` on every Scribble app                                                                                                      | the above, plus levels 2 and 3: a recorded stroke pushed through the app's own conversion | no                  |
-| `--record <path>` on every Scribble app                                                                                                      | writes the live session's stream in the format `--replay` reads                           | yes                 |
-| [`SelfTest`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/Diagnostics/SelfTest.cs)                                          | the shared check runner and report format                                                 | no                  |
-| [`StrokeReplay`, `SelfTestReplay`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/Diagnostics/StrokeReplay.cs)                | loads recordings, `MeanTurnAngle`, `CheckReplay`, `CheckOriginTracksWindow`               | no                  |
-| [`StrokeRecorder`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/Diagnostics/StrokeRecorder.cs)                              | the writer behind `--record`                                                              | yes                 |
-| [`PresentationProbe`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/Diagnostics/PresentationProbe.cs)                        | `L1.presentation-sampling`: finds two drawn markers on screen                             | no                  |
-| [`WintabMappingProbe`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/Diagnostics/WintabMappingProbe.cs)                      | Wintab position against the cursor, per mode and monitor                                  | yes                 |
-| [`WinPenKit.MappingWizard`](https://github.com/TheSevenPens/WinPenKit/blob/main/Docs/MAPPING-WIZARD.md)                                      | every pen API against the cursor across scaling, resolution and tablet-mapping setups     | yes                 |
-| [`WintabDiagnostics`, `WintabContextTable`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/Diagnostics/WintabContextTable.cs) | what the Wintab driver reports about itself                                               | no (needs a driver) |
-| [`IPacketCounts`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/Diagnostics/IPacketCounts.cs)                                | packets received, dropped by region, and delivered                                        | yes                 |
-| [`WinPenKit.TestConsole`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit.TestConsole/Program.cs)                              | a live readout of any backend, and the clock and Wintab probes                            | depends on the flag |
+| tool | what it is | needs a tablet? |
+| --- | --- | --- |
+| `--selftest` on every Scribble app | levels 0 and 1: environment and drawing surface | no |
+| `--replay [path]` on every Scribble app | the above, plus levels 2 and 3: a recorded stroke pushed through the app's own conversion | no |
+| `--record <path>` on every Scribble app | writes the live session's stream in the format `--replay` reads | yes |
+| [`SelfTest`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/Diagnostics/SelfTest.cs) | the shared check runner and report format | no |
+| [`StrokeReplay`, `SelfTestReplay`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/Diagnostics/StrokeReplay.cs) | loads recordings, `MeanTurnAngle`, `CheckReplay`, `CheckOriginTracksWindow` | no |
+| [`StrokeRecorder`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/Diagnostics/StrokeRecorder.cs) | the writer behind `--record` | yes |
+| [`PresentationProbe`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/Diagnostics/PresentationProbe.cs) | `L1.presentation-sampling`: finds two drawn markers on screen | no |
+| [`WintabMappingProbe`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/Diagnostics/WintabMappingProbe.cs) | Wintab position against the cursor, per mode and monitor | yes |
+| [`WinPenKit.MappingWizard`](https://github.com/TheSevenPens/WinPenKit/blob/main/Docs/MAPPING-WIZARD.md) | every pen API against the cursor across scaling, resolution and tablet-mapping setups | yes |
+| [`WintabDiagnostics`, `WintabContextTable`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/Diagnostics/WintabContextTable.cs) | what the Wintab driver reports about itself | no (needs a driver) |
+| [`IPacketCounts`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/Diagnostics/IPacketCounts.cs) | packets received, dropped by region, and delivered | yes |
+| [`WinPenKit.TestConsole`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit.TestConsole/Program.cs) | a live readout of any backend, and the clock and Wintab probes | depends on the flag |
 
 `--selftest` and `--replay` print one line per check and exit 0 only when every check passes, so a script can branch on the exit code. `SelfTest.Emit` attaches to the parent's console, because a GUI-subsystem process has none of its own; if nothing can be printed, it writes the report to `%TEMP%\selftest-<AppName>.txt` and sends the path to the debugger output and to `ReportPath`. PowerShell does not wait for a GUI-subsystem binary, so `$LASTEXITCODE` comes back empty unless you wait for the process (for example with `Start-Process -Wait -PassThru`).
 
@@ -44,7 +44,7 @@ The checks run in pipeline order and the first failure is the one to fix: each l
 * `WintabDiagnostics.DeviceName()`, `DriverScreen()` (the default system context's `lcSys`, `lcOut` and `lcIn` extents) and `ContextTable()` answer without opening a context. A failed open appends the context counts to its error message. `WintabContextTable.AboveStatedMaximum` is true when the driver reports more contexts open than its stated maximum. On a Wacom driver stating 32, opens kept succeeding up to 334, so this is not a capacity check.
 * `WintabDiagnostics.LogPath` names the per-process log, `%TEMP%\WinPenKit.<pid>.log`, which records the context before and after each open. The native DLL logs to `WintabSessionCpp.log`.
 
-**Needs a person.** Every Wintab check. Synthetic pen injection does not reach the Wintab driver, so no automated check exercises any Wintab path.
+**Needs a person.** Every Wintab check. Synthetic pen injection does not reach the Wintab driver, so no automated check exercises any Wintab path. [Injecting Wintab input](../pointer-injection/wintab.md) describes a replacement `wintab32.dll` that would make these checks automatable.
 
 ## Stage 2: Delivery
 
@@ -111,7 +111,7 @@ def mean_turn_angle(points):
     return sum(angles) / len(angles)
 ```
 
-Reference values: a path quantized to a grid turns by `atan(1/5)` = 11.31°, `atan(1/3)` = 18.43° or 45°. A clean high-res stream on a slow curve measures 2 to 4°; the same stroke quantized measures 17 to 22°. The default recording, `testdata/reference-stroke.csv` (synthetic, \~1.6 px sampling, no high-frequency noise), measures 0.74° clean and 18.71° quantized; real hardware measured 17.51° before the WPF fix. Lossless results:
+Reference values: a path quantized to a grid turns by `atan(1/5)` = 11.31°, `atan(1/3)` = 18.43° or 45°. A clean high-res stream on a slow curve measures 2 to 4°; the same stroke quantized measures 17 to 22°. The default recording, `testdata/reference-stroke.csv` (synthetic, ~1.6 px sampling, no high-frequency noise), measures 0.74° clean and 18.71° quantized; real hardware measured 17.51° before the WPF fix. Lossless results:
 
 ```
 Wintab high-res   in 2.69°   out 2.69°   passes
@@ -160,5 +160,5 @@ Before trusting any check, confirm it can fail: put the fault back and see the n
 ## Further reading
 
 * [Diagnosing a bad stroke](../../build-a-scribble-app/diagnosing-a-bad-stroke.md) and [Generating the symptom images](../../build-a-scribble-app/generating-symptom-images.md).
-* [The pipeline at a glance](./), and stages [1](1-source.md), [2](2-delivery.md), [3](3-timing.md), [4](4-device-to-desktop.md), [5](5-desktop-to-canvas.md), [6](6-values.md), [7](7-output.md).
+* [The pipeline at a glance](README.md), and stages [1](1-source.md), [2](2-delivery.md), [3](3-timing.md), [4](4-device-to-desktop.md), [5](5-desktop-to-canvas.md), [6](6-values.md), [7](7-output.md).
 * WinPenKit: [SELF-TEST.md](https://github.com/TheSevenPens/WinPenKit/blob/main/Docs/SELF-TEST.md), [MAPPING-WIZARD.md](https://github.com/TheSevenPens/WinPenKit/blob/main/Docs/MAPPING-WIZARD.md).
