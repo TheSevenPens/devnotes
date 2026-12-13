@@ -16,10 +16,10 @@ The barrel buttons are where setups differ most, because **the driver decides wh
 | --- | --- | --- | --- |
 | OpenTabletDriver, default action | nothing (`buttons` 0) | `buttons` 2, pressure above 0 | yes |
 | Wacom driver, **right-click** (the lower button's default) | `buttons` 2 | draws | yes |
-| Wacom driver, **double-click** (the upper button's default) | `buttons` **1** | draws | no |
-| Wacom driver, **click** | `buttons` **1**, and apps **draw in the air** | draws | no |
+| Wacom driver, **double-click** (the upper button's default) | `buttons` **1**, pressure **1** | draws | no |
+| Wacom driver, **click** | `buttons` **1**, pressure **1**, and apps **draw in the air** | draws | no |
 
-A button set to click or double-click arrives with the tip's bit (1) while the pen is in the air. The drawing reference, Kleki and Magma all treat that as contact and draw while hovering. See [the Wacom driver section](#wacom-ptk-470-with-wacoms-driver).
+A button set to click or double-click arrives as the tip's bit (1) with full pressure (1) while the pen is in the air, so a page cannot tell it from the tip. The drawing reference, Kleki and Magma all treat that as contact and draw while hovering. See [the Wacom driver section](#wacom-ptk-470-with-wacoms-driver).
 
 ## Wacom PTH-660 with OpenTabletDriver, Chrome on Windows
 
@@ -85,20 +85,20 @@ Measured by hand on 12 December 2026 on a second machine, with the [readout page
 | Hovering | **0** | |
 | Tip touching | **1** | |
 | Hovering, pressing the lower button (right-click) | **2** | Reported while hovering, unlike OpenTabletDriver |
-| Hovering, pressing the upper button (double-click) | **1** | The tip's bit, with the pen in the air |
+| Hovering, pressing the upper button (double-click) | **1** | The tip's bit, with the pen in the air, and pressure **1** |
 | Lower button held while hovering, then the tip touches | draws | |
 | Upper button held while hovering, then the tip touches | draws | |
-| Hovering, pressing the lower button set to **click** | **1** | The drawing reference **draws while the pen is in the air** |
+| Hovering, pressing the lower button set to **click** | **1** | Pressure **1**. The drawing reference **draws while the pen is in the air** |
 
 Not measured on this setup: pressing a barrel button during a stroke, and the eraser.
 
 ### Drawing in the air
 
-With a barrel button mapped to click, the driver sends a left click while the pen hovers, and the browser reports `buttons` 1, the same bit as the tip. The page cannot tell it from the tip touching except by pressure, which is 0.
+With a barrel button mapped to click, the driver sends a left click while the pen hovers, and the browser reports `buttons` 1, the same bit as the tip. And the pressure goes straight to **1**, full pressure, while the pen is in the air (seen on the readout page and in WebTabletTesterBasic). So the page cannot tell it from the tip pressed hard on the surface, and requiring pressure does not help.
 
 It is not just the reference. **Kleki and Magma also draw in the air**, with the button set to click and with it set to double-click. So it is how pen web apps generally behave with this mapping, and it is the driver doing what it was told: the button is a click.
 
-Not decided: whether an app should require pressure above 0 before treating `buttons` 1 as contact for a pen. That would stop drawing in the air, but a pen or driver that reports pressure 0 while touching would then not draw at all.
+An app cannot prevent it. It can tell its users: a barrel button set to click or double-click draws when pressed in the air. See [Layer 6](6-live-input.md#a-barrel-button-mapped-to-click-draws-in-the-air).
 
 ### The ring depends on the mapping
 
