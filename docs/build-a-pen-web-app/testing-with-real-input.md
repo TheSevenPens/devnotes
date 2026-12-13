@@ -21,6 +21,8 @@ There are three ways to get closer to a real pen without a person. Each one goes
 
 Use all of them for what each is good at. The real-pen test ([Layer 6](6-live-input.md#real-pen-acceptance-test-required)) is still required: only it shows what a particular pen and driver send ([What a real pen does](what-a-real-pen-does.md)).
 
+**A test only catches bugs in the layers it passes through.** The barrel rotation bug is the example. Chrome on Windows before version 157 reported `twist` as 0 to 179, twice per turn ([the twist bug](6-live-input.md#known-chromium-bug-twist-on-windows-before-157)). The bug was in Chrome's conversion of the pen data it gets from Windows. Script-made events and the DevTools Protocol both enter the browser after that conversion, so they hand the page whatever rotation the test chose, and a test of rotation passes even on a Chrome that has the bug. Only input that comes through Windows, injected or from a real pen that reports rotation, can show it. When the Gemini build for [devnotes #61](https://github.com/TheSevenPens/devnotes/issues/61) tested its rotation brush, every check passed; it was on Chrome 159, which has the fix, and its tests could not have seen the bug either way. So when a check passes, ask which layers its input went through.
+
 ## Chrome DevTools Protocol
 
 [`Input.dispatchMouseEvent`](https://chromedevtools.github.io/devtools-protocol/tot/Input/#method-dispatchMouseEvent) with `pointerType: "pen"` sends input into the browser as if it came from a pen. The page receives trusted pen events, and pointer capture works.
