@@ -20,8 +20,8 @@ Agents also know a lot already. That is useful, and it is also a trap: an agent 
 2. **Make an empty folder or repository for the app.** Give it a name that does not resemble an existing app, so the agent is not tempted to go looking for code to copy.
 3. **Open that folder in the agent's tool**, so that the agent works inside it.
 4. **Make sure the agent can read the guide.** A link to the guide's web pages is usually enough: [docs.sevenpens.com/devnotes/build-a-pen-web-app](https://docs.sevenpens.com/devnotes/build-a-pen-web-app). If it cannot open web pages, clone the [devnotes repository](https://github.com/TheSevenPens/devnotes) and point it at `docs/build-a-pen-web-app/`.
-5. **Have Chrome installed.** The guide targets Chrome. The agent will also want Node.js to run its checks; it can usually install what else it needs.
-6. **Give the agent access to GitHub**, if it is to push code or post its reports to an issue. Agent tools often cannot do either out of the box. The simplest way is GitHub's command-line tool, `gh`: install it (on Windows, `winget install --id GitHub.cli`), open a new terminal so the system finds it, and run `gh auth login` once. The login is for your user account, so any folder will do. Without this, Gemini in Antigravity wrote its first report to a file on disk and asked how to post it.
+5. **Have Chrome installed.** The guide targets Chrome. The agent will usually want Node.js to run its checks, but any language that can make web requests and open a WebSocket (Python, .NET and others) can drive Chrome through the DevTools Protocol; on a machine without Node, Gemini wrote its tests in .NET.
+6. **Give the agent access to GitHub**, if it is to push code or post its reports to an issue. Agent tools often cannot do either out of the box. The simplest way is GitHub's command-line tool, `gh`: install it (on Windows, `winget install --id GitHub.cli`), open a new terminal so the system finds it, and run `gh auth login` and then `gh auth setup-git` once. The second makes `git push` use the same login; without it, a `git` that came with another tool (such as GitHub Desktop) may still refuse with "Password authentication is not supported". The login is for your user account, so any folder will do. Without this, Gemini in Antigravity wrote its first report to a file on disk and asked how to post it.
 
 ## Write a short brief
 
@@ -44,6 +44,7 @@ Whatever you put in the brief, say these things explicitly. Agents skip what is 
 * **Start from the guide, not from what you already know.** When the guide is missing something or seems wrong, say so, then continue.
 * **Do not copy the reference apps.** The guide's folder has working examples. They are there to learn from. If the agent copies them, you learn nothing about whether it understood.
 * **Report after each stage**: what was built, what was checked and how, and anything the guide got wrong or left out.
+* **Check speed at every layer from Layer 3 on**, at a high display scale (2× to 3×), against the [performance budget](performance.md), and record the results before starting the next layer. An app can pass every correctness check and still feel sluggish.
 * **Stop before calling it done**, and ask you to test it with a real pen.
 
 ## Do a dry run first

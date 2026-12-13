@@ -28,6 +28,10 @@ Both rules give the same numbers in every browser, so checks can compare exact v
 
 If you need canvas 2D or WebGL for speed or for brush textures, keep the checks that do not depend on exact antialiasing (S3 and S4 below are tolerance-based), and replace S1 and S2 with checks on regions far from edges.
 
+## Speed
+
+A dab should cost little: well under a tenth of a millisecond for a 50-pixel dab. Loop only over the pixels the dab can reach (its bounding box), and skip the square root for pixels that are clearly outside or fully inside it. Check it with PF1 ([Checks for each layer](performance.md#checks-for-each-layer)).
+
 ## Checks
 
 | Id | Check | Catches |

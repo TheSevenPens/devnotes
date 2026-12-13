@@ -32,32 +32,35 @@ The Gemini build for [devnotes #61](https://github.com/TheSevenPens/devnotes/iss
 
 These checks put a number on the specific mistakes found so far, at the layer where each one can first appear. They are adapted from the Gemini build's proposal ([its performance issue](https://github.com/TheSevenPens/antigravity-webpendemo/issues/1)); the limits come from one machine and are starting points.
 
-| Layer | What to time | Starting limit | Catches |
-| --- | --- | --- | --- |
-| 1: Surface | 100 round dabs of 50 px, and 100 elliptical dabs about 70 × 20 px | Under 0.1 ms per round dab, 0.25 ms per elliptical dab | Dab code that loops over far more pixels than the dab covers |
-| 2: Layers | A long diagonal stroke across most of a 2048 × 1536 layer stack, then committing it | Commit under 4 ms, and nothing marked for redisplay by the commit | Committing the whole bounding box; repainting after a commit that changes nothing on screen |
-| 3: Display | Presenting a small (64 × 64) changed region, at 1× and at 3× | Under 0.5 ms at 3×, **and** the 3× time less than 2.5 times the 1× time | `willReadFrequently`, or anything else that makes a small update cost as much as the whole canvas |
-| Overlay | 200 updates of a large rotated outline at 3×, and a hover-only sweep | Under 0.5 ms per update; nothing on the drawing canvas changes while hovering; no dropped frames | Drawing a large outline through the software layers ([The overlay](2-layers.md#the-overlay)) |
-| 6: Live input | The fast stroke below, at 2× and 3×, with each brush | App work p95 under 5 ms; pen event to end of drawing p95 under 8 ms; no dropped frames with round brushes | Waiting a frame to draw, forced layout, everything together |
+| Id | Layer | What to time | Starting limit | Catches |
+| --- | --- | --- | --- | --- |
+| PF1 | 1: Surface | 100 round dabs of 50 px, and 100 elliptical dabs about 70 × 20 px | Under 0.1 ms per round dab, 0.25 ms per elliptical dab | Dab code that loops over far more pixels than the dab covers |
+| PF2 | 2: Layers | A long diagonal stroke across most of a 2048 × 1536 layer stack, then committing it | Commit under 4 ms, and nothing marked for redisplay by the commit | Committing the whole bounding box; repainting after a commit that changes nothing on screen |
+| PF3 | 3: Display | Presenting a small (64 × 64) changed region, at 1× and at 3× | Under 0.5 ms at 3×, **and** the 3× time less than 2.5 times the 1× time | `willReadFrequently`, or anything else that makes a small update cost as much as the whole canvas |
+| PF4 | Overlay | 200 updates of a large rotated outline at 3×, and a hover-only sweep | Under 0.5 ms per update; nothing on the drawing canvas changes while hovering; no dropped frames | Drawing a large outline through the software layers ([The overlay](2-layers.md#the-overlay)) |
+| PF5 | 6: Live input | The fast stroke below, at 2× and 3×, with each brush | App work p95 under 5 ms; pen event to end of drawing p95 under 8 ms; no dropped frames with round brushes | Waiting a frame to draw, forced layout, everything together |
 
-The Layer 3 check compares two scales on purpose: a small update should cost about the same at any scale. If it grows with the size of the whole canvas, the canvas is being sent in full, which is what `willReadFrequently` does.
+PF3 compares two scales on purpose: a small update should cost about the same at any scale. If it grows with the size of the whole canvas, the canvas is being sent in full, which is what `willReadFrequently` does.
+
+The Ids start with PF so they do not clash with the real-pen steps P1 to P14. Report them like the other checks: id, name, pass or fail, and the measured numbers. **The reference does not implement PF1 to PF5 yet**, so unlike the correctness checks, they have not been shown to fail when the fault they target is put back ([Confirming the checks can fail](7-verifying.md#confirming-the-checks-can-fail)). When you implement them, do that: for example, adding `willReadFrequently: true` should fail PF3, and marking the stroke area dirty in the commit should fail PF2.
 
 ## Keep a log, one row per layer
 
-Record the same measurements at the end of every layer in one table, kept in the project (for example `perf-log.md`), and add a row each time. The table then shows how speed changed as the app grew, and which layer changed it. A single run only says how fast the app is now.
+Record the same measurements at the end of every layer in one table, kept in the project (for example `perf-log.md`), and add a row each time. Use the **fast stroke** (below) for these rows, so each layer's run takes seconds, not minutes. The table then shows how speed changed as the app grew, and which layer changed it. A single run only says how fast the app is now.
 
-| Layer | Date | App work per frame (median / p95 / p99) | Dropped frames | Pen to pixel (median / p95 / p99) | Notes |
+| Layer | Date | App work per frame (median / p95) | Dropped frames | Pen to pixel (median / p95) | Notes |
 | --- | --- | --- | --- | --- | --- |
 | 3: Display | | | | | |
 | 4: Recordings | | | | | |
 | 5: Brush engine | | | | | |
 | 6: Live input | | | | | |
+| End: 10-second run | | median / p95 / p99 | | median / p95 / p99 | |
 
 Rules that keep the rows comparable:
 
 * **Same conditions every time:** the same recorded stroke, the same machine, the same display scale (and ideally a second, higher one), a visible Chrome, and its version. Write them at the top of the log. A row measured differently is not comparable, so start a new log instead.
 * **Few measures.** The three above. A table of 50 numbers hides the one that moved. Add a measure only when a problem needs it, and keep it from then on.
-* **The right statistics.** For times, record the **median** (the typical frame), the **95th percentile** (p95: the slowest frame in 20, the stutter a person notices) and the **99th percentile** (p99: the slowest in 100, the occasional hitch). Write the **maximum** in the notes but do not judge by it: one garbage-collection pause or a window switch sets it. Leave out the minimum; the best case says nothing about how the app feels. Dropped frames is a count. Percentiles need enough frames: p99 of a 2-second stroke (120 frames) rests on one frame. Use a recorded stroke of **at least 10 seconds** (600 frames), so p99 rests on the slowest six.
+* **The right statistics.** For times, record the **median** (the typical frame), the **95th percentile** (p95: the slowest frame in 20, the stutter a person notices) and the **99th percentile** (p99: the slowest in 100, the occasional hitch). Write the **maximum** in the notes but do not judge by it: one garbage-collection pause or a window switch sets it. Leave out the minimum; the best case says nothing about how the app feels. Dropped frames is a count. Percentiles need enough frames: p95 of the fast stroke (about 70 to 120 frames) rests on a few frames, which is enough to catch a problem; p99 of it rests on one frame, so leave p99 out of the per-layer rows. Measure p99 **once, at the end**, with a recorded stroke of **at least 10 seconds** (600 frames), so it rests on the slowest six. Running the 10-second stroke at every layer, scale and brush would take many minutes per layer, and an agent would end up skipping it.
 * **Compare each row with the budget and with the row before.** A layer that goes over budget fails, like a broken test. A large jump from the previous row is worth a note even within budget: it says which layer made things slower.
 * **Never edit old rows.** If a later fix makes an earlier layer faster, that shows as a better new row.
 
@@ -97,15 +100,44 @@ Re-measure on your own machine before relying on any figure, and add a row to th
 What to record:
 
 * **App work per frame:** `performance.now()` around the page's per-frame work.
-* **Dropped frames:** the time between successive `requestAnimationFrame` callbacks while a stroke is drawn. Gaps much longer than one frame are drops.
+* **Dropped frames:** the time between successive `requestAnimationFrame` callbacks while a stroke is drawn. Gaps much longer than one frame are drops. **Always measure this in a `requestAnimationFrame` callback, even if the app draws its ink elsewhere** (for example right after each input). The gap between ink draws is the gap between input events, about 5 ms for a fast pen, and says nothing about frames.
 * **Pen to pixel:** from the event's `timeStamp` to the frame in which its ink is drawn. This measures up to the browser handing the frame over, not to the light leaving the screen; for the last part, use the Performance panel in Chrome's DevTools, which shows what the browser does after the page.
 
 Drive the stroke the same way each time: trusted pen input through the DevTools Protocol, or Windows injection ([Testing with real input](testing-with-real-input.md)), at more than one display scale. Two standard strokes:
 
-* **The log stroke:** a recorded stroke of at least 10 seconds, replayed the same way every time, for the per-layer log.
-* **The fast stroke:** a quick sweep that stresses the app, for the per-layer checks: pen events at about 180 a second, delivered in bursts of three every 16 ms, tracing a large diagonal wave across at least 60% of the canvas's width and height, ending with a zero-pressure lift. A large diagonal gives a huge bounding box, which is what exposed the pen-up stall.
+* **The fast stroke:** a quick sweep that stresses the app, for the per-layer checks and the per-layer log rows: pen events at about 180 a second, delivered in bursts of three every 16 ms, tracing a large diagonal wave across at least 60% of the canvas's width and height, ending with a zero-pressure lift. A large diagonal gives a huge bounding box, which is what exposed the pen-up stall.
 
-Run each in three ways: **hover only** (no ink: if this drops frames, the drawing code is not the cause), with a **round brush**, and with the **worst brush** (a large tilted ellipse). Record the **pen-up frame on its own**: a stall on lifting the pen disappears in an average.
+* **The 10-second stroke:** a recorded stroke of at least 10 seconds, replayed the same way, run once at the end for the p99 figures.
+
+Run the fast stroke in three ways: **hover only** (no ink: if this drops frames, the drawing code is not the cause), with a **round brush**, and with the **worst brush** (a large tilted ellipse). Record the **pen-up frame on its own**: a stall on lifting the pen disappears in an average.
+
+A minimal harness, which works whether ink is drawn once per frame or right after input:
+
+```js
+const perf = { frames: [], flushes: [] };
+let lastRaf = 0;
+function onRaf(now) {                       // frame pacing: always from requestAnimationFrame
+  if (lastRaf) perf.frames.push(now - lastRaf);
+  lastRaf = now;
+  requestAnimationFrame(onRaf);
+}
+requestAnimationFrame(onRaf);
+
+function flushInk(pending) {                // wherever the app draws its ink
+  const start = performance.now();
+  const oldest = pending[0].timeStamp;      // the event's time, same clock as performance.now()
+  drawSamples(pending);                     // the app's own work
+  const end = performance.now();
+  perf.flushes.push({
+    waitMs: Math.max(0, start - oldest),    // time the input waited before drawing started
+    workMs: end - start,                    // app work for this flush
+    penToDrawnMs: Math.max(0, end - oldest),
+    penUp: pending.some(s => s.phase === 'up'),   // keep the pen-up flush visible on its own
+  });
+}
+// After the stroke: dropped frames = perf.frames.filter(ms => ms > 22).length;
+// report the median and p95 of workMs and penToDrawnMs, and the pen-up flush separately.
+```
 
 **When a measure fails, break it down.** Time each part of the frame separately, so the slow part shows instead of being guessed: the input handlers; the wait from the oldest event to the start of drawing; placing dabs; compositing; copying pixels to the canvas (`putImageData`); the number of pixels copied; the outline; the graph; the readouts. In the Gemini build this split is what showed the dabs and compositing were cheap and `putImageData` was not; without it, the natural guess would have been to rewrite the brush engine, which was never the problem.
 
@@ -113,7 +145,7 @@ Run each in three ways: **hover only** (no ink: if this drops frames, the drawin
 
 * **`willReadFrequently` on the canvas you display.** `canvas.getContext('2d', { willReadFrequently: true })` tells Chrome the page will read the canvas's pixels back often. Chrome then keeps the canvas in ordinary memory and draws it without the graphics card, and every frame the changed canvas has to be sent to the graphics card to be shown. It is easy to turn on for a good reason (self-tests that read pixels back) and hard to notice, because the cost is inside the browser. In the Gemini build, at 225% display scale in a visible Chrome, `putImageData` onto such a canvas took 4.5 ms per frame and 40 to 49 of 72 frames were dropped; at 300%, 7.4 ms and 66 of 72. The cost grew with the size of the whole canvas, not with the region drawn: Chrome sent the entire canvas to the graphics card after every update. Removing the option took `putImageData` from 4.45 ms to 0.04 ms and dropped frames to 0. Do not set it on a canvas that is shown. If tests need to read pixels, read them from the app's own buffers (this guide's layers are already arrays), or from a separate canvas used only by the tests.
 * **A big job at pen-up.** Committing the stroke by going over its whole bounding box when the pen lifts stalls the frame in which the stroke ends, and a long diagonal stroke has a huge, mostly empty box. In the Gemini build this stalled 36 to 42 ms at 225% and up to 107 ms at 300%, on every lift. Two fixes removed it: track which small tiles (32 × 32 pixels) the stroke touched, and commit only those; and do not mark the committed area for redisplay, because merging the stroke layer into the paint layer does not change what is on screen.
-* **Waiting for the next frame.** Drawing new input in the next `requestAnimationFrame`, as this guide's reference does, keeps work to once per frame, but adds up to a frame of delay (Gemini measured 14 to 17 ms of waiting). Two ways to cut it, both used in the Gemini build: draw the ink as soon as the input has been handled (it used `queueMicrotask` after each input event, and kept readouts and graphs to once per frame), and create the canvas with `getContext('2d', { alpha: false, desynchronized: true })`, Chrome's low-latency path, which can skip a frame of queuing. The cost is that ink may be drawn several times per frame when input arrives fast; keep each draw small. Chrome's `pointerrawupdate` events are a further option, not tried here.
+* **Waiting for the next frame.** Drawing new input in the next `requestAnimationFrame`, as this guide's reference does, keeps work to once per frame, but adds up to a frame of delay (Gemini measured 14 to 17 ms of waiting). Two ways to cut it, both used in the Gemini build: draw the ink as soon as the input has been handled (it used `queueMicrotask` after each input event, and kept readouts and graphs to once per frame), and create the canvas with `getContext('2d', { alpha: false, desynchronized: true })`, Chrome's low-latency path, which can skip a frame of queuing. The cost is that ink may be drawn several times per frame when input arrives fast; keep each draw small. Chrome's `pointerrawupdate` events are a further option, not tried here. If you use `desynchronized: true`: check that Chrome granted it, with `ctx.getContextAttributes().desynchronized` (it can silently be `false`); run D4 again afterwards, so the canvas is still one device pixel per pixel; and look at it with a real pen if another canvas is stacked over it, such as an outline overlay. Whether the two can flicker or draw out of step was not checked; look for it.
 * **Large overlays.** An outline bigger than the brush, redrawn every frame, costs more than a small circle. See [The overlay](2-layers.md#the-overlay).
 * **Measuring layout right after changing the page.** Calling `getBoundingClientRect()` (or reading `offsetWidth` and similar) after writing to the page in the same frame, such as resizing a graph canvas right after updating readout text, makes the browser lay out the page again on the spot, every frame. Size canvases in a `ResizeObserver` instead. Reading the canvas's rectangle in a pointer handler, as [Layer 3](3-display.md#mapping-pointer-positions) requires, is fine: it happens before anything is written.
 
@@ -142,7 +174,7 @@ The Gemini build ([its performance issue](https://github.com/TheSevenPens/antigr
 | `putImageData` per frame | 4.45 ms | 0.02 ms |
 | Dropped frames | 40 of 72 | 0 of 73 |
 | App work per frame (average / p95) | 5.5 / 6.4 ms | 0.31 / 0.9 ms |
-| Pen-up stall | 26 to 42 ms | 0 |
+| Pen-up frame | Up to 42 ms (a 26 to 30 ms recomposite and upload, plus 10 to 12 ms committing the bounding box) | No recomposite; 1 to 3 ms committing only the touched tiles |
 | Pen event to the end of drawing (average / p95) | 22 / 34 ms | 0.75 / 3.1 ms |
 
 What it ruled out was as useful as what it found. Each of these cost well under a millisecond per frame and was not the problem: the pointer handlers, the outline preview canvas, the pressure graph, the readouts, placing dabs, and compositing the changed region.
