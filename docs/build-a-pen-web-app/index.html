@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pen web app: reference apps</title>
+<!--
+  Launcher for the reference apps of "Build a pen web app". Open this page once (with
+  Live Server, or any local web server pointed at this folder) and click an app.
+  The list of apps and what each proves is also in reference-apps.md.
+-->
+<style>
+  body { margin: 0; font: 15px system-ui, sans-serif; color: #111; background: #fafafa; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 20px 40px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.lead { color: #555; margin: 0 0 20px; }
+  .app { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px 18px; margin: 0 0 14px; }
+  .app h2 { font-size: 17px; margin: 0 0 4px; }
+  .app h2 a { color: #9d1c74; text-decoration: none; }
+  .app h2 a:hover { text-decoration: underline; }
+  .layer { font-size: 12px; color: #777; text-transform: uppercase; letter-spacing: .04em; }
+  .app p { margin: 6px 0; }
+  .app ul { margin: 6px 0 6px 20px; padding: 0; }
+  .links a { margin-right: 14px; font-size: 14px; }
+  .note { background: #fff7e0; border: 1px solid #f0d58c; border-radius: 6px; padding: 10px 12px; margin: 0 0 18px; display: none; }
+  code { font: 13px ui-monospace, Consolas, monospace; background: #f1f1f4; padding: 1px 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pen web app: reference apps</h1>
+  <p class="lead">Each app proves one thing. Start at the top and move down only when the one above works with your pen.
+    Target browser: Chromium (Chrome, Edge).</p>
+
+  <div class="note" id="fileNote">
+    This page was opened from disk (<code>file://</code>). The readout page works that way, but the drawing reference
+    uses JavaScript modules, which browsers block on <code>file://</code>. Open this folder with Live Server, or run
+    <code>python -m http.server</code> here and visit <code>http://localhost:8000/</code>.
+  </div>
+
+  <section class="app">
+    <div class="layer">Layer 0</div>
+    <h2><a href="reference-readout/index.html">Is pen data arriving?</a></h2>
+    <p><strong>Proves:</strong> the browser is receiving pen input, and shows exactly what it sends.</p>
+    <ul>
+      <li>The pen is reported as <code>pen</code>, not <code>mouse</code>, and pressure varies.</li>
+      <li>Hover and contact, tilt, twist, barrel buttons and the eraser are reported (tip or eraser shown per event).</li>
+      <li>How many samples arrive per second, and how many are coalesced into each move.</li>
+    </ul>
+    <p><strong>Does not prove:</strong> anything about drawing. It has no canvas. Works opened straight from disk.</p>
+    <p class="links"><a href="reference-readout/index.html">Open</a><a href="reference-readout/index.html?selftest">Self-test (Z1–Z5)</a></p>
+  </section>
+
+  <section class="app">
+    <div class="layer">Layers 1 to 6</div>
+    <h2><a href="reference/index.html" data-needs-server>Drawing reference</a></h2>
+    <p><strong>Proves:</strong> pen input can be turned into correct, sharp strokes, layer by layer.</p>
+    <ul>
+      <li>The canvas is one device pixel per pixel at any display scale, and the pen lands under the tip.</li>
+      <li>Strokes follow pressure, are evenly spaced, stop where the tip lifted, and do not darken where they overlap.</li>
+      <li>Contact is decided per sample: barrel-button hover does not draw, barrel-held contact does, touch is ignored, the eraser draws red.</li>
+      <li>Recorded strokes replay; a live stroke can be saved and replayed. A readout bar shows the pen's values.</li>
+    </ul>
+    <p><strong>Does not prove:</strong> a full painting program (no real eraser, undo, zoom or files), or anything about
+      browsers other than Chromium. Needs a local web server.</p>
+    <p class="links"><a href="reference/index.html" data-needs-server>Open</a><a href="reference/index.html?selftest" data-needs-server>Self-test (38 checks)</a></p>
+  </section>
+
+  <p>Guide: <a href="https://docs.sevenpens.com/devnotes/build-a-pen-web-app">Build a pen web app</a> ·
+     what each app proves, in detail: <a href="https://docs.sevenpens.com/devnotes/build-a-pen-web-app/reference-apps">Reference apps</a></p>
+</main>
+<script>
+  if (location.protocol === 'file:') {
+    document.getElementById('fileNote').style.display = 'block';
+    for (const a of document.querySelectorAll('[data-needs-server]')) a.title = 'Needs a local web server (see the note above)';
+  }
+</script>
+</body>
+</html>

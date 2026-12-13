@@ -44,6 +44,7 @@
   * [Layer 6: Live pen input](build-a-pen-web-app/6-live-input.md)
   * [Verifying](build-a-pen-web-app/7-verifying.md)
   * [Evaluation checklist](build-a-pen-web-app/checklist.md)
+  * [Reference apps](build-a-pen-web-app/reference-apps.md)
   * [Other pen-aware web apps](build-a-pen-web-app/related-projects.md)
 * [Processing pen data](processing-pen-data/README.md)
   * [Pressure Quantization](processing-pen-data/pressure-quantization.md)
