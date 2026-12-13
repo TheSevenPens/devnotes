@@ -22,7 +22,7 @@ Known issues outside Chromium:
 
 * **Safari: canvas sizing after a display-scale change.** Safari has no `device-pixel-content-box`, so the reference falls back to the CSS size × `devicePixelRatio`. That fallback is computed when the canvas's CSS size changes. A change of display scale alone (moving the window to another monitor, or zooming) does not change the CSS size, so an open page keeps its old backing size and is drawn slightly blurred until the canvas is resized. See [Display](3-display.md#sizing-the-backing-store). Not fixed, and not tested in Safari itself.
 * **Windows draws a ring when a barrel button is pressed**, and hides the cursor while the pen touches. A page cannot prevent either. See [What a real pen does](what-a-real-pen-does.md).
-* **Pressure is coarse, and in Safari on macOS missing.** A page gets steps of 1/1024 on Windows and 1/255 in Chrome on macOS. Safari on macOS reports a tablet pen as a mouse with pressure 0.5. See [Pressure levels](6-live-input.md#pressure-levels).
+* **Pressure is coarse, and in Safari on macOS missing.** A page gets steps of 1/1024 on Windows and 1/255 in Chrome and Firefox on macOS. Safari on macOS reports a tablet pen as a mouse with pressure 0.5. See [Pressure levels](6-live-input.md#pressure-levels).
 * **Firefox and Safari: everything else is untested.** Pointer event support, coalesced events, pressure and tilt all differ between engines and versions.
 
 ## The rule: build bottom-up, and check each layer before adding the next

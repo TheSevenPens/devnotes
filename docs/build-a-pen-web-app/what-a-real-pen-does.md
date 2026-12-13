@@ -119,7 +119,7 @@ Measured on 12 December 2026 with [How many pressure levels arrive?](reference-p
 | Windows (Wacom PTK-470, Pro Pen 2) | Wacom | Chrome | 1/1024 | 1025 |
 | macOS | Wacom | Chrome | **1/255** | **256** |
 | macOS | Wacom | Safari | none: reported as a **mouse**, pressure 0.5 | **1** |
-| macOS | Wacom | Firefox | not measured; Kleki showed varying pressure | ? |
+| macOS | Wacom | Firefox | **1/255** | **256** |
 
 Kleki in Safari also got only 0.5, so Safari's result is not specific to this page. See [Pressure levels](6-live-input.md#pressure-levels).
 

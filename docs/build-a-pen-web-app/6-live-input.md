@@ -122,14 +122,13 @@ Tablets sense thousands of pressure levels, commonly 8192. A web page gets fewer
 Measured on 12 December 2026 with the page below.
 
 * **Windows:** browsers receive pen input through `WM_POINTER`, whose pressure is a whole number from 0 to 1024. Chromium divides it by 1024 ([pen_event_processor.cc](https://chromium.googlesource.com/chromium/src.git/+/f9c550d54b09ac3acee08b876568eb9b6442ec5b/ui/views/win/pen_event_processor.cc), at an older revision). So a page sees at most **1025 values**, in steps of 1/1024, whatever the tablet senses. The value arrives as a fraction, so the page never sees the whole number. Measured: steps of exactly 1/1024 in Chrome, with Wacom's driver and with OpenTabletDriver. Wintab carries the full resolution, but browsers do not use Wintab.
-* **macOS, Chrome:** steps of **1/255**, so at most **256 values**, a quarter of what Windows gives. Measured with Wacom's driver. Whether macOS or Chrome reduces it to that has not been found out.
-* **macOS, Safari:** **no pen pressure at all.** Safari reported the tablet pen as `pointerType` **mouse**, with pressure **0.5** while pressing and 0 otherwise: the stand-in value for a device without pressure. Kleki in Safari showed the same single level, so it is not just this page. A web app that wants pressure from a tablet in Safari on macOS needs special handling, if it can get it at all; how is still to be investigated.
-* **macOS, Firefox:** pressure varies (seen in Kleki). Not yet measured with this page.
+* **macOS, Chrome and Firefox:** steps of **1/255**, so at most **256 values**, a quarter of what Windows gives. Measured with Wacom's driver. Two browser engines giving the same steps suggests the reduction happens in macOS or the driver rather than in either browser; that has not been confirmed.
+* **macOS, Safari:** **no pen pressure at all.** Safari reported the tablet pen as `pointerType` **mouse**, with pressure **0.5** while pressing and 0 otherwise: the stand-in value for a device without pressure. Kleki in Safari showed the same single level, so it is not just this page. Pressure from a tablet in Safari on macOS has been reported working elsewhere, so it may depend on versions or need special handling; it is being investigated separately.
 * **Other systems and browsers:** not measured.
 
 To measure it on a machine, use [How many pressure levels arrive?](reference-pressure/index.html): sweep the pressure slowly, and it reports how many distinct values arrived and the finest grid they lie on.
 
-Do not build anything that depends on finer pressure than 1/1024 if the app has to work on Windows, or finer than 1/255 for Chrome on macOS.
+Do not build anything that depends on finer pressure than 1/1024 if the app has to work on Windows, or finer than 1/255 on macOS.
 
 ### Known Chromium bug: twist on Windows before 157
 
