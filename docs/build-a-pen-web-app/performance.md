@@ -88,10 +88,26 @@ Drive the stroke the same way each time: trusted pen input through the DevTools 
 
 ## Traps
 
-* **`willReadFrequently` on the canvas you display.** `canvas.getContext('2d', { willReadFrequently: true })` tells Chrome the page will read the canvas's pixels back often. Chrome then keeps the canvas in ordinary memory and draws it without the graphics card, and every frame the changed canvas has to be sent to the graphics card to be shown. It is easy to turn on for a good reason (self-tests that read pixels back) and hard to notice, because the cost is inside the browser. In the Gemini build, copying pixels onto such a canvas took 4 to 6 ms per frame, and 40 to 59 of 72 frames were dropped. Do not set it on a canvas that is shown. If tests need to read pixels, read them from the app's own buffers (this guide's layers are already arrays), or from a separate canvas used only by the tests.
-* **A big job at pen-up.** Committing the whole stroke at once, by recompositing its entire bounding box when the pen lifts, stalls the frame in which the stroke ends. Long strokes make it worse. Commit in small pieces as the stroke grows, or spread the work over frames.
-* **Waiting for the next frame.** Drawing new input in the next `requestAnimationFrame`, as this guide's reference does, keeps work to once per frame, but adds up to a frame of delay. That is usually the right trade. If ink must follow more closely, Chrome offers a low-latency canvas (`getContext('2d', { desynchronized: true })`) and `pointerrawupdate` events; neither has been measured for this guide.
+* **`willReadFrequently` on the canvas you display.** `canvas.getContext('2d', { willReadFrequently: true })` tells Chrome the page will read the canvas's pixels back often. Chrome then keeps the canvas in ordinary memory and draws it without the graphics card, and every frame the changed canvas has to be sent to the graphics card to be shown. It is easy to turn on for a good reason (self-tests that read pixels back) and hard to notice, because the cost is inside the browser. In the Gemini build, at 225% display scale in a visible Chrome, `putImageData` onto such a canvas took 4.5 ms per frame and 40 to 49 of 72 frames were dropped; at 300%, 7.4 ms and 66 of 72. The cost grew with the size of the whole canvas, not with the region drawn: Chrome sent the entire canvas to the graphics card after every update. Removing the option took `putImageData` from 4.45 ms to 0.04 ms and dropped frames to 0. Do not set it on a canvas that is shown. If tests need to read pixels, read them from the app's own buffers (this guide's layers are already arrays), or from a separate canvas used only by the tests.
+* **A big job at pen-up.** Committing the stroke by going over its whole bounding box when the pen lifts stalls the frame in which the stroke ends, and a long diagonal stroke has a huge, mostly empty box. In the Gemini build this stalled 36 to 42 ms at 225% and up to 107 ms at 300%, on every lift. Two fixes removed it: track which small tiles (32 × 32 pixels) the stroke touched, and commit only those; and do not mark the committed area for redisplay, because merging the stroke layer into the paint layer does not change what is on screen.
+* **Waiting for the next frame.** Drawing new input in the next `requestAnimationFrame`, as this guide's reference does, keeps work to once per frame, but adds up to a frame of delay (Gemini measured 14 to 17 ms of waiting). Two ways to cut it, both used in the Gemini build: draw the ink as soon as the input has been handled (it used `queueMicrotask` after each input event, and kept readouts and graphs to once per frame), and create the canvas with `getContext('2d', { alpha: false, desynchronized: true })`, Chrome's low-latency path, which can skip a frame of queuing. The cost is that ink may be drawn several times per frame when input arrives fast; keep each draw small. Chrome's `pointerrawupdate` events are a further option, not tried here.
 * **Large overlays.** An outline bigger than the brush, redrawn every frame, costs more than a small circle. See [The overlay](2-layers.md#the-overlay).
+
+## A worked example
+
+The Gemini build ([its performance issue](https://github.com/TheSevenPens/antigravity-webpendemo/issues/1)) measured before and after, at 225% display scale in a visible Chrome with the graphics card, with a fast pen stroke sent through the DevTools Protocol:
+
+| Measure | Before | After |
+| --- | --- | --- |
+| `putImageData` per frame | 4.45 ms | 0.02 ms |
+| Dropped frames | 40 of 72 | 0 of 73 |
+| App work per frame (average / p95) | 5.5 / 6.4 ms | 0.31 / 0.9 ms |
+| Pen-up stall | 26 to 42 ms | 0 |
+| Pen event to the end of drawing (average / p95) | 22 / 34 ms | 0.75 / 3.1 ms |
+
+What it ruled out was as useful as what it found. Each of these cost well under a millisecond per frame and was not the problem: the pointer handlers, the outline preview canvas, the pressure graph, the readouts, placing dabs, and compositing the changed region.
+
+The last row stops where the page finishes drawing, not where light leaves the screen; the browser and the display add their own time after that. And the "before" figure includes the wait for the next frame, which the fix removed, so the two rows measure slightly different things. A person with a real pen is still the final judge.
 
 ## The hardware cursor always leads
 
