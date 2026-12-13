@@ -7,7 +7,7 @@ The working app for [Part 2: a painter's core](../painter/README.md). Plain ES m
 * **Self-test in the page:** `index.html?selftest&doc=1200x900`.
 * **Self-test headless at several display scales:** `node run-selftest.mjs` (needs Node and Playwright with Chromium). It also screenshots the page and checks that, at 100%, a 300 × 200 picture covers exactly 300 × 200 device pixels (V9).
 * **Trusted pen input:** `node run-pen-cdp.mjs` draws through a zoomed, rotated, flipped view with Chrome DevTools Protocol pen events, which use pointer capture and coalesced events like a real pen.
-* **Confirm the checks can fail:** `node check-faults.mjs` puts 29 known mistakes back one at a time and expects the matching check to fail.
+* **Confirm the checks can fail:** `node check-faults.mjs` puts 33 known mistakes back one at a time and expects the matching check to fail.
 * **Target browser:** Chromium (Chrome, Edge).
 
 | File | Contents |

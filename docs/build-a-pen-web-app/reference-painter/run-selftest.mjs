@@ -54,6 +54,7 @@ process.exit(failures ? 1 : 0);
 async function exactOnScreen(page, dpr) {
   const expected = await page.evaluate(() => {
     const app = window.app, d = app.doc, L = d.layers[0];
+    document.getElementById('results').style.display = 'none';   // it sits over the canvas
     L.px.fill(0);
     let seed = 11; const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
     const want = [];

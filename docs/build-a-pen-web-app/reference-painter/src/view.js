@@ -7,7 +7,7 @@
 // The view maps document pixels to view pixels in this order: flip (mirror left to
 // right), scale by the zoom, rotate, then move by the pan:
 //
-//   view = pan + R(angle) * zoom * F * doc         F = mirror in x when flipped
+//   view = pan + R(angle) * zoom * F * doc         F = mirror in x (flipped), in y (flippedV)
 //
 // "Zoom 1" (100%) means one document pixel per DEVICE pixel, not per CSS pixel. At a
 // 225% display scale, a 300 x 200 picture at 100% covers 300 x 200 device pixels.
@@ -19,7 +19,8 @@ export class View {
   constructor() {
     this.zoom = 1;
     this.angle = 0;        // radians, clockwise on screen (canvas y points down)
-    this.flipped = false;
+    this.flipped = false;  // mirrored left to right
+    this.flippedV = false; // mirrored top to bottom
     this.panX = 0; this.panY = 0;
   }
 
@@ -27,8 +28,8 @@ export class View {
   //   vx = a * dx + c * dy,  vy = b * dx + d * dy
   // which is the order canvas setTransform(a, b, c, d, e, f) uses.
   linear() {
-    const cos = Math.cos(this.angle), sin = Math.sin(this.angle), f = this.flipped ? -1 : 1;
-    return [cos * this.zoom * f, sin * this.zoom * f, -sin * this.zoom, cos * this.zoom];
+    const cos = Math.cos(this.angle), sin = Math.sin(this.angle), fx = this.flipped ? -1 : 1, fy = this.flippedV ? -1 : 1;
+    return [cos * this.zoom * fx, sin * this.zoom * fx, -sin * this.zoom * fy, cos * this.zoom * fy];
   }
 
   // The rotation is "square" when it is a whole number of quarter turns. Only then
@@ -59,9 +60,9 @@ export class View {
   // Change zoom, angle or flip while keeping the document point under (sx, sy) where
   // it is. Zooming and rotating "about the cursor" is this, and it is where a pan
   // computed the obvious way drifts.
-  setAbout(sx, sy, { zoom = this.zoom, angle = this.angle, flipped = this.flipped }) {
+  setAbout(sx, sy, { zoom = this.zoom, angle = this.angle, flipped = this.flipped, flippedV = this.flippedV }) {
     const p = this.screenToDoc(sx, sy);
-    this.zoom = zoom; this.angle = angle; this.flipped = flipped;
+    this.zoom = zoom; this.angle = angle; this.flipped = flipped; this.flippedV = flippedV;
     const q = this.docToScreen(p.x, p.y);
     this.panX += sx - q.x; this.panY += sy - q.y;
     this.snap();
@@ -103,15 +104,15 @@ export class View {
   // is unchanged.
   screenAngleToDoc(azimuth) {
     let a = azimuth - this.angle;
-    if (this.flipped) a = Math.PI - a;
+    if (this.flipped) a = Math.PI - a;      // mirrored left to right
+    if (this.flippedV) a = -a;              // mirrored top to bottom
     return Math.atan2(Math.sin(a), Math.cos(a));
   }
 
-  // Barrel rotation (twist) is an angle on screen too, in degrees clockwise. Same rule.
+  // Barrel rotation (twist) is an angle on screen too, in degrees clockwise: the same rule.
   screenTwistToDoc(twistDeg) {
-    let t = twistDeg - this.angle * 180 / Math.PI;
-    if (this.flipped) t = -t;
-    return ((t % 360) + 360) % 360;
+    const a = this.screenAngleToDoc(twistDeg * Math.PI / 180) * 180 / Math.PI;
+    return ((a % 360) + 360) % 360;
   }
 }
 

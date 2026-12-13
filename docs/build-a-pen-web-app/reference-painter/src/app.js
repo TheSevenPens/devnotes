@@ -49,6 +49,14 @@ export class PainterApp {
       this.display.onResize = (w, h) => {
         overlay.width = w; overlay.height = h;
         if (!this.sized) { this.sized = true; this.fit(); resolve(); }
+        else if (this.lastSize) {
+          // The view changed size (a panel hidden or shown, the window resized). Keep the
+          // document point that was at the centre at the centre, rather than letting the
+          // picture slide.
+          const c = this.view.screenToDoc(this.lastSize.w / 2, this.lastSize.h / 2), n = this.view.docToScreen(c.x, c.y);
+          this.view.panBy(w / 2 - n.x, h / 2 - n.y);
+        }
+        this.lastSize = { w, h };
         this.viewDirty = true;
       };
     });
@@ -79,7 +87,7 @@ export class PainterApp {
   fit() {
     const W = this.viewCanvas.width, H = this.viewCanvas.height;
     const z = Math.min(1, 0.95 * Math.min(W / this.doc.width, H / this.doc.height));
-    this.view.zoom = z; this.view.angle = 0; this.view.flipped = false;
+    this.view.zoom = z; this.view.angle = 0; this.view.flipped = false; this.view.flippedV = false;
     this.view.panX = (W - this.doc.width * z) / 2; this.view.panY = (H - this.doc.height * z) / 2;
     this.view.snap();
     this.viewDirty = true;
@@ -94,6 +102,7 @@ export class PainterApp {
   }
 
   rotateTo(deg, sx = this.viewCanvas.width / 2, sy = this.viewCanvas.height / 2) {
+    deg = ((deg + 180) % 360 + 360) % 360 - 180;           // keep it between -180° and 180°
     this.view.setAbout(sx, sy, { angle: deg * Math.PI / 180 });
     this.viewDirty = true;
   }
@@ -102,6 +111,23 @@ export class PainterApp {
     this.view.setAbout(sx, sy, { flipped: !this.view.flipped });
     this.viewDirty = true;
   }
+
+  flipVertical(sx = this.viewCanvas.width / 2, sy = this.viewCanvas.height / 2) {
+    this.view.setAbout(sx, sy, { flippedV: !this.view.flippedV });
+    this.viewDirty = true;
+  }
+
+  // Zoom in steps. A fixed ladder that always includes exactly 100%, so stepping in from
+  // any zoom lands on round numbers and passes through 100% rather than near it.
+  static ZOOM_STEPS = [1 / 32, 1 / 16, 1 / 12, 1 / 8, 1 / 6, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 64];
+  zoomStep(direction, sx = this.viewCanvas.width / 2, sy = this.viewCanvas.height / 2) {
+    const z = this.view.zoom, steps = PainterApp.ZOOM_STEPS, eps = 1e-9;
+    const next = direction > 0 ? steps.find(s => s > z + eps) : [...steps].reverse().find(s => s < z - eps);
+    if (next !== undefined) { this.view.setAbout(sx, sy, { zoom: next }); this.viewDirty = true; }
+  }
+
+  // Rotate by a step (15° by default) about the centre; rotateTo(0) resets.
+  rotateBy(deg) { this.rotateTo(Math.round((this.view.angle * 180 / Math.PI + deg) * 1e6) / 1e6); }
 
   zoomTo100(sx = this.viewCanvas.width / 2, sy = this.viewCanvas.height / 2) {
     this.view.setAbout(sx, sy, { zoom: 1 });

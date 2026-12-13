@@ -2,6 +2,8 @@
 // run-selftest.mjs. Each check names the mistake it catches; check-faults.mjs puts
 // each mistake back and expects its check to fail.
 import { View, tiltToAzimuthAltitude } from './view.js';
+import { PainterApp } from './app.js';
+const PainterAppSteps = PainterApp.ZOOM_STEPS;
 import { PaintDocument, TILE } from './document.js';
 import { BrushEngine, BRUSHES, stampPencil } from './brushes.js';
 import { applyCurve, Ema, PositionSmoother, SamplePipeline } from './pressure.js';
@@ -126,6 +128,61 @@ export async function runSelfTest(app) {
     check('V6', 'tilt direction is turned into document space (rotation and flip)',
       near(a, -Math.PI / 2, 1e-9) && near(Math.abs(b), Math.PI, 1e-9) && near(c, -Math.PI / 2, 1e-9),
       `rot 90°: ${(a * 180 / Math.PI).toFixed(1)}°, flipped: ${(b * 180 / Math.PI).toFixed(1)}°, both: ${(c * 180 / Math.PI).toFixed(1)}°`);
+  }
+
+  // ---- View management ------------------------------------------------------------------
+  {
+    // Zoom steps from Fit: stepping in passes through exactly 100%, and back out returns
+    // to a step (not to Fit's odd zoom).
+    app.fit();
+    const start = app.view.zoom, seen = [];
+    for (let k = 0; k < 12 && app.view.zoom < 4; k++) { app.zoomStep(+1); seen.push(app.view.zoom); }
+    const hit100 = seen.includes(1) || start === 1;
+    app.zoomStep(-1); const back = app.view.zoom;
+    check('V10', 'zoom steps go through exactly 100%, and only land on round steps', hit100 && seen.every(z => PainterAppSteps.includes(z)) && PainterAppSteps.includes(back),
+      `from Fit (${(start * 100).toFixed(0)}%) stepping in: ${seen.map(z => (z * 100).toFixed(z < 0.1 ? 1 : 0) + '%').join(', ')}; one step out: ${(back * 100).toFixed(0)}%`);
+  }
+  {
+    app.fit();
+    app.rotateBy(15); app.rotateBy(15); app.rotateBy(-15); app.rotateBy(15);
+    const at30 = app.view.angle * 180 / Math.PI;
+    for (let k = 0; k < 24; k++) app.rotateBy(15);
+    const wrapped = app.view.angle * 180 / Math.PI;
+    app.rotateTo(0);
+    check('V11', 'rotation in 15° steps lands on whole steps, stays between −180° and 180°, and reset returns to 0°', near(at30, 30, 1e-9) && near(wrapped, 30, 1e-9) && app.view.angle === 0,
+      `after +15 +15 −15 +15: ${at30}°; after 24 more steps: ${wrapped}°; after reset: ${app.view.angle}`);
+  }
+  {
+    // Mirrored top to bottom: the mapping still inverts exactly, a mark lands where the
+    // mapping says, and a pen leaning up on screen leans down in the document.
+    const view = Object.assign(new View(), { zoom: 2.2, angle: 0.4, flipped: true, flippedV: true, panX: 37.5, panY: 81.25 });
+    const s = view.docToScreen(321.5, 123.25), d = view.screenToDoc(s.x, s.y);
+    const inv = Math.hypot(d.x - 321.5, d.y - 123.25);
+    const v = new View(); v.flippedV = true;
+    const up = v.screenAngleToDoc(-Math.PI / 2), right = v.screenAngleToDoc(0);
+    layer.px.fill(0);
+    for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) setPx(400 + dx, 300 + dy, 255, 0, 0);
+    Object.assign(app.view, { zoom: 4, angle: 0, flipped: false, flippedV: true, panX: 0, panY: 0 });
+    const c0 = app.view.docToScreen(401.5, 301.5); app.view.panBy(Math.round(W / 2 - c0.x), Math.round(H / 2 - c0.y)); show({});
+    const sp = app.view.docToScreen(401.5, 301.5), got = viewPx(sp.x, sp.y);
+    // Really mirrored: a point lower in the document is higher on screen.
+    const upsideDown = app.view.docToScreen(401.5, 321.5).y < sp.y;
+    app.view.flippedV = false;
+    check('V12', 'mirrored top to bottom: exact inverse, marks land where mapped, tilt mirrored', inv < 1e-9 && near(up, Math.PI / 2, 1e-9) && near(right, 0, 1e-9) && got[0] > 240 && got[1] < 16 && upsideDown,
+      `round trip ${inv.toExponential(1)} px; screen-up tilt becomes ${(up * 180 / Math.PI).toFixed(0)}° in the document; mark colour ${got}; lower in the document is higher on screen: ${upsideDown}`);
+  }
+  {
+    // Hiding the panels widens the view. The document point at the centre must stay at
+    // the centre.
+    Object.assign(app.view, { zoom: 0.7, angle: 0.3, flipped: false, flippedV: false }); app.view.panX = 100; app.view.panY = 50; show({});
+    const before = app.view.screenToDoc(app.viewCanvas.width / 2, app.viewCanvas.height / 2), w0 = app.viewCanvas.width;
+    document.body.classList.add('canvasOnly');
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50))));
+    const after = app.view.screenToDoc(app.viewCanvas.width / 2, app.viewCanvas.height / 2), w1 = app.viewCanvas.width;
+    document.body.classList.remove('canvasOnly');
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50))));
+    const moved = Math.hypot(after.x - before.x, after.y - before.y) * app.view.zoom;
+    check('V13', 'hiding the panels keeps the picture\'s centre where it was', w1 > w0 && moved <= 1, `view ${w0} → ${w1} device px wide; centre moved ${moved.toFixed(2)} device px`);
   }
 
   // ---- End to end: pen events through the view into the document ---------------------

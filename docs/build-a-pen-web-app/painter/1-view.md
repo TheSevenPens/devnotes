@@ -4,7 +4,7 @@ description: Pan, zoom, rotate and flip a painting, keep pen positions and tilt 
 
 # 1. The view
 
-In Part 1 the picture filled the window, and one picture pixel was one screen pixel. A painting app lets the artist move the picture around: zoom in to fix detail, zoom out to see the whole, turn the canvas to draw a comfortable curve, and flip it to check proportions. This page adds that, which is called the **view**.
+In Part 1 the picture filled the window, and one picture pixel was one screen pixel. A painting app lets the artist move the picture around: zoom in to fix detail, zoom out to see the whole, turn the canvas to draw a comfortable curve, and flip it to check proportions. This page adds that, which is called the **view**. It covers the mechanics; [View management](../../painting-app-ui/view-management.md) covers the controls artists expect (zoom steps, fit and 1:1, rotation steps, mirroring both ways).
 
 ## Two kinds of pixels
 
@@ -118,6 +118,7 @@ Part 1 copied pixels straight to the screen with `putImageData`. That cannot zoo
 | V7 | A pen stroke (script-made events) through a 250%, rotated, flipped view lands on the right document pixels | Pen positions not mapped through the view |
 | V8 | A tilted pen stroke through a view turned 90° gives a mark stretched along the document's y axis | Tilt not turned with the view, end to end |
 | V9 | On the real screen (a screenshot), a 300 × 200 picture at 100% covers exactly 300 × 200 device pixels, unchanged | Anything between the canvas and the screen that scales it |
+| V10–V13 | Zoom steps through 100%, rotation steps, mirroring top to bottom, keeping the centre when panels hide | See [View management](../../painting-app-ui/view-management.md#checks) |
 
 `run-pen-cdp.mjs` repeats V7 with trusted pen input (Chrome DevTools Protocol), which uses pointer capture and coalesced events: the pen leaves the canvas mid-stroke, and the stroke carries on and is committed as one undo step when the pen lifts.
 
