@@ -21,6 +21,9 @@ They are written for the agent-build tests (an AI agent given a brief and the gu
 | ↳ [3A: compositing](stage-3a-compositing.md) | Blend modes, groups, clipping, masks, adjustment layers | |
 | ↳ [3B: brushes that move paint](stage-3b-brushes-that-move-paint.md) | Smudge and mixing, dynamics, tips and textures, stabiliser, symmetry | |
 | ↳ [3C: selections and transforms](stage-3c-selections-and-transforms.md) | Selecting, painting inside a selection, transforms, fill | |
+| [Stage 4: documents](stage-4-documents.md) (**draft**), in two parts: | Several documents, and a file format | Make the app somewhere work can live |
+| ↳ [4A: documents and tabs](stage-4a-documents-and-tabs.md) | New documents in pixels, tabs, unsaved changes, reference images | |
+| ↳ [4B: saving and opening](stage-4b-saving-and-opening.md) | The app's format as OpenRaster; Save, Open, recent; autosave and recovery | |
 
 A brief (a GitHub issue) gives the background, links the specs, says how the work will be judged, and asks for a review of the guide at the end. Briefs are made from the [brief template](brief-template.md). The spec is the requirement. If the brief and the spec disagree, ask.
 
