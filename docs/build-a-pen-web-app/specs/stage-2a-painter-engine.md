@@ -21,6 +21,7 @@ In this order. Each Part 2 page says which Part 1 pages it builds on:
 5. From [4. Brushes and tools](../painter/4-brushes-and-tools.md): the round brush, [Each brush keeps its own settings](../painter/4-brushes-and-tools.md#each-brush-keeps-its-own-settings), the eraser in [Three ways to erase](../painter/4-brushes-and-tools.md#three-ways-to-erase), and [Speed](../painter/4-brushes-and-tools.md#speed).
 6. [Performance](../performance.md), especially [Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size) and [Once per frame](../performance.md#part-2-draw-once-per-frame).
 7. [The app shell](../../painting-app-ui/app-shell.md): the layout you build now and every later stage fills in, and the keys artists expect.
+8. [Architecture](../architecture.md): the three layers (document model, interaction model, presentation). Put the first two in `shared/` from now on, keep keys and widgets in the presentation, and add check AR2 (no platform below the top layer) to your checks.
 
 ## The screen
 

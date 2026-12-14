@@ -92,6 +92,8 @@ What it gives, at once:
 * **Clashes are found at startup**: two commands with the same key in overlapping conditions. Make that a check.
 * **Help → Keyboard shortcuts** lists them all, searchable, from the registry. Read-only for now; the same registry is what letting artists change shortcuts would build on, later.
 
+The registry belongs to the interaction model, not to the shell ([Architecture](../build-a-pen-web-app/architecture.md)): the shell only maps keys to commands, so a second user interface, such as the [tablet app](../build-a-pen-web-app/specs/tablet-app-13.md), maps its buttons to the same commands. Keys that are held (Space, Alt, E held) hold a **modifier** in the interaction model, from the source "that key", rather than being read as keyboard state.
+
 Shortcuts are ignored while the artist is typing, and only then: in text-entry inputs, `textarea` and `select`, not in sliders, checkboxes or buttons ([Verifying](../build-a-pen-web-app/7-verifying.md#other-things-the-test-runs-found)).
 
 ## Keys artists expect

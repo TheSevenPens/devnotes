@@ -27,6 +27,7 @@ They are written for the agent-build tests (an AI agent given a brief and the gu
 | [Stage 5: vector layers](stage-5-vector-layers.md) (**draft**), in two parts: | Vector layers as in Clip Studio Paint | Inking: lines that stay lines |
 | ↳ [5A: vector layers and the vector eraser](stage-5a-vector-layers-and-erasers.md) | Vector strokes with every brush, the eraser's three modes, saving as strokes | |
 | ↳ [5B: editing vector strokes](stage-5b-editing-vector-strokes.md) | Shapes, object and control point tools, Connect, Simplify, fill up to the vector path | |
+| [The tablet app, 13-inch](tablet-app-13.md) (**draft**) | A second, separate app on the same core, for a 13-inch pen and touch display | Prove the user interface is separate from the core ([Architecture](../architecture.md)) |
 
 A brief (a GitHub issue) gives the background, links the specs, says how the work will be judged, and asks for a review of the guide at the end. Briefs are made from the [brief template](brief-template.md). The spec is the requirement. If the brief and the spec disagree, ask.
 
