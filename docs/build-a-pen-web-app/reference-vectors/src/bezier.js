@@ -34,20 +34,32 @@ export function slice(c, t0, t1) {
   return s;
 }
 
-// Arc length from 0 to t by 16-point Gauss–Legendre quadrature: accurate to far below a
-// pixel for any cubic a pen draws, and consistent between a curve and its halves, so dabs
-// placed by distance land in the same places after a split.
+// Arc length from 0 to t by 16-point Gauss–Legendre quadrature, made adaptive: a piece is
+// halved until its two halves add up to the whole to within 1e-10 of its length. On an
+// ordinary curve the first test already passes, so this costs three quadratures, not one.
+// Without it, a curve that slows down sharply (close to a cusp, which a fitted handle can
+// make) is measured wrong by up to about 1%: two pixels on a 190 px curve, so dabs bunch and
+// gape there, and a curve and its halves no longer agree. Checked against brute force (VS11).
 const GL = [[0.0950125098376374, 0.1894506104550685], [0.2816035507792589, 0.1826034150449236],
   [0.4580167776572274, 0.1691565193950025], [0.6178762444026438, 0.1495959888165767],
   [0.7554044083550030, 0.1246289712555339], [0.8656312023878318, 0.0951585116824928],
   [0.9445750230732326, 0.0622535239386479], [0.9894009349916499, 0.0271524594117541]];
-export function length(c, t = 1) {
+function gl(c, a, b) {
   let s = 0;
   for (const [x, w] of GL) for (const sx of [-x, x]) {
-    const d = derivative(c, (t / 2) * (sx + 1));
+    const d = derivative(c, a + (b - a) * (sx + 1) / 2);
     s += w * Math.hypot(d[0], d[1]);
   }
-  return (s * t) / 2;
+  return (s * (b - a)) / 2;
+}
+function adaptive(c, a, b, whole, depth) {
+  const m = (a + b) / 2, l = gl(c, a, m), r = gl(c, m, b);
+  if (depth >= 16 || Math.abs(l + r - whole) <= 1e-10 * Math.max(1, l + r)) return l + r;
+  return adaptive(c, a, m, l, depth + 1) + adaptive(c, m, b, r, depth + 1);
+}
+export function length(c, t = 1) {
+  if (t <= 0) return 0;
+  return adaptive(c, 0, t, gl(c, 0, t), 0);
 }
 // The t at which the length from 0 reaches `want` (Newton's method, kept inside [0, 1]).
 export function atLength(c, want, total = length(c)) {

@@ -159,7 +159,13 @@ export function fitStroke(samples, { tolerance = 0.5, pressureTolerance = 0.05, 
     if (pts.length && Math.hypot(s.x - pts.at(-1)[0], s.y - pts.at(-1)[1]) < 0.01) continue;
     pts.push([s.x, s.y]); pr.push(s.p ?? 1);
   }
-  if (pts.length < 2) throw new Error('a stroke needs two distinct points');
+  // A tap, or a pen that never moved: a dot. Two anchors at the same place, which draw as
+  // one dab at the firmest pressure of the tap. No samples at all: no stroke.
+  if (!pts.length) return null;
+  if (pts.length < 2) {
+    const p = Math.max(...samples.map(s => s.p ?? 1)), [x, y] = pts[0];
+    return makeStroke([0, 1].map(() => ({ x, y, ix: 0, iy: 0, ox: 0, oy: 0, corner: true, p })), props);
+  }
   const cut = [0, ...corners(pts, { reach: Math.max(4, 3 * quantum) }), pts.length - 1], pieces = [];
   const isCorner = new Set(cut.slice(1, -1));
   for (let k = 0; k + 1 < cut.length; k++) {

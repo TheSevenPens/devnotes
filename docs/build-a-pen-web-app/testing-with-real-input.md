@@ -32,6 +32,10 @@ Use all of them for what each is good at. The real-pen test ([Layer 6](6-live-in
 
 So, besides recordings from Stroke Corpus, make test strokes the way a pen would: round positions to the CSS pixels of the view they are drawn in, draw slowly and at light pressure as well as fast, send samples at pen rates in coalesced events, and mix sizes. And go to a real pen early, not only at the end.
 
+**Every bug a real pen finds becomes a check.** Give it an id and a name that says what broke, and keep the pen input that showed it, **at full precision**, as test data. JSON written from JavaScript numbers is exact. A log or CSV rounded to two decimals is not, and a rounded case may not fail any more: Skia stores such cases as exact float bits, and Paper.js's crossing tests say "the exact values matter here" (devnotes #106). Keep recorded strokes for good, as perfect-freehand keeps its `hey`, `waves`, `corners` and `scribble`.
+
+The apps closest to the guide's vector layers, OpenToonz and Tahoma2D, have no automated tests at all: volunteers try each build by hand (devnotes #106). That is not a model to copy, but it shows that in this kind of software, testing with a pen is the test that matters, and the checks are there to keep what the pen found from coming back.
+
 ## Chrome DevTools Protocol
 
 [`Input.dispatchMouseEvent`](https://chromedevtools.github.io/devtools-protocol/tot/Input/#method-dispatchMouseEvent) with `pointerType: "pen"` sends input into the browser as if it came from a pen. The page receives trusted pen events, and pointer capture works.
