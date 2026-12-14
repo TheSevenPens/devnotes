@@ -32,6 +32,7 @@ Settled with Seven on 13 December 2026 ([#72](https://github.com/TheSevenPens/de
 | A swipe that cuts lines and then meets them again? | Worked out from **the strokes at pen-down**, documented with a picture |
 | Highlight what the eraser would remove, on hover? | **Not at first**: as Clip Studio Paint, nothing before the pen touches. Highlighting is equally valid and a candidate for later |
 | Which editing tools first? | Object select, move, restyle; control points (move, add, delete, corner, width); Simplify; **Connect, both by gesture and by choosing the two ends** (essential: the gesture picks wrong ends in dense linework). Pinch and Redraw later |
+| Showing the paths? | Clip Studio Paint's path display: each stroke's centre line over the ink, in a colour the artist can change; anchors as squares once they are about 12 screen pixels apart (and always with the control point tool); **the current layer's paths only, with an option for all vector layers**, as Clip Studio Paint does |
 | Converting layers? | **Rasterize** (vector to pixels) now. Tracing pixels into vectors much later, if at all |
 
 ## Left out of both parts
