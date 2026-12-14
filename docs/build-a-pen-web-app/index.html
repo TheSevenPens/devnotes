@@ -92,6 +92,18 @@
     <p class="links"><a href="reference-painter/index.html" data-needs-server>Open</a><a href="reference-painter/index.html?selftest&amp;doc=1200x900" data-needs-server>Self-test (33 checks)</a></p>
   </section>
 
+  <section class="app">
+    <div class="layer">Measurement</div>
+    <h2><a href="reference-gpu/index.html" data-needs-server>GPU benchmarks</a></h2>
+    <p><strong>Proves:</strong> how long the guide's CPU reference code, and the same work done with WebGPU, take on this machine, and that the GPU's pixels match.</p>
+    <ul>
+      <li>Drawing the view, compositing 12 layers with blend modes, big dabs, uploading and reading back pixels, recovering a lost GPU device.</li>
+      <li>Copy the results as Markdown and post them on devnotes #108.</li>
+    </ul>
+    <p><strong>Does not prove:</strong> anything about pen input. Takes a few minutes. Needs a local web server.</p>
+    <p class="links"><a href="reference-gpu/index.html" data-needs-server>Open</a></p>
+  </section>
+
   <p>Guide: <a href="https://docs.sevenpens.com/devnotes/build-a-pen-web-app">Build a pen web app</a> ·
      what each app proves, in detail: <a href="https://docs.sevenpens.com/devnotes/build-a-pen-web-app/reference-apps">Reference apps</a></p>
 </main>
