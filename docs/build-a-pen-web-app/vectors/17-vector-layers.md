@@ -59,7 +59,7 @@ A brush puts a dab every so many pixels along the line, and textured and scatter
 
 Two details decide whether "exactly" really is exact (Gemini's build was 0.4 pixels out on curved strokes until it got both right, devnotes #103):
 
-* **Measure a segment's length accurately.** Adding up 16 straight chords along a curve gives a little less than its length, and a different "little less" for each half of a cut segment, so the dabs of the pieces land in slightly different places. Use Gauss–Legendre quadrature (16 points per segment, or 5 points on each of several sub-intervals): the halves' lengths then add up to the whole's to the last few digits. Find the point at a given distance with Newton's method on that integral.
+* **Measure a segment's length accurately.** Adding up 16 straight chords along a curve gives a little less than its length, and a different "little less" for each half of a cut segment, so the dabs of the pieces land in slightly different places. Use Gauss–Legendre quadrature (16 points), and make it **adaptive**: halve the piece until its two halves add up to the whole to within 1e-10. On an ordinary curve the first test passes. On a curve that slows down sharply, near a cusp (which a fitted handle can make), one fixed quadrature is off by up to 1%, two pixels on a 190 px curve, so dabs bunch there and the halves no longer agree (check VS11; the reference had this until devnotes #106). Find the point at a given distance with Newton's method on that integral, and keep each stroke's segment lengths rather than measuring them again for every search.
 * **Give a cut's new anchor its dab distance by length, not by `t`**: `d = d0 + (d1 − d0) × (length up to the cut) / (segment length)`. The curve's parameter `t` does not run evenly along a curve with uneven handles.
 * And a dab exactly at a cut belongs to one piece only: count each segment's dabs from its start up to, but not including, its end.
 
@@ -96,6 +96,8 @@ The pen sends hundreds of points per stroke. Keeping them all would make every l
 4. **Still too far, or the pressure does not fit?** Split the run at the worst point, and fit each half, meeting smoothly there.
 
 Treat **pressure like position**: if the pressure, changing evenly between two anchors, is more than a small tolerance (0.05) from the pen's, add an anchor there. Otherwise a quick press in the middle of a long, straight line is lost, because the line's shape does not need an anchor there. With 0.5 pixels and 0.05 of pressure, the reference fits 181 pen points of a half-circle, a corner and a straight run with 6 anchors (VS1).
+
+**A tap is a dot.** A pen that goes down and up without moving, or whose samples are all in one place, makes a stroke of two anchors at the same point, drawn as **one dab** at the firmest pressure of the tap. Not an error, and not a stroke with no dabs (check VS8). No samples at all make no stroke.
 
 Corners: a sharp turn is found over a stretch of several points, so it shows up at several points in a row; keep only the sharpest of each run, or one corner becomes five.
 
@@ -157,6 +159,8 @@ A vector layer is written as page 15 describes: a `<layer>` with `pw:type="vecto
 
 Write `pw:src-crc`, the CRC of the picture as written, as for any layer with data of its own ([page 15](../documents/15-the-file-format.md#a-fallback-that-is-out-of-date)). If it no longer matches on opening, another app has painted on the picture: **keep both**, the vector layer with its strokes, and above it, hidden, the other app's picture as a pixel layer, and tell the artist. The strokes are the artist's lines and the painting is the artist's work; neither is thrown away.
 
+Keep a document saved by each engine version **for good**, as test data, with the picture it drew, and check that every later version opens it and draws the same picture (check VS12). Inkscape does this with one file per release. Without it, a change to how strokes draw goes unnoticed until an artist opens an old file.
+
 ## Checks
 
 From the [vectors reference](../reference-vectors/README.md):
@@ -170,6 +174,11 @@ From the [vectors reference](../reference-vectors/README.md):
 | VS5 | The same stroke draws the same every time and after saving; the seed decides the scatter; a newer engine's stroke is refused | Randomness that runs on; strokes drawn with the wrong rules |
 | VS6 | 300 zoomed-out staircase strokes fit with few anchors, staying near the pen's path both ways round; even fitted naively, no handle runs away | No staircase smoothing; least squares without guards |
 | VS7 | A 56 px brush at 0.1 pressure: no beads, a solid centre line, and a cut in the thin part changes nothing | One spacing for the whole stroke |
+| VS8 | Odd pen input: a tap makes one dab; a still pen, repeated samples, doubling back, a cusp and zero pressure give finite numbers, dabs, few anchors, the same every time | A tap that throws or draws nothing; NaN from zero-length tangents |
+| VS9 | 150 seeded random operations (cuts, every eraser mode, Connect, reverse, Simplify) on strokes from 0.1 to 2000 px: nothing throws, no number is NaN, no input changes, every kind of operation is tried | Crashes; edits that change their input (undo then holds the edited stroke) |
+| VS10 | Positions before the start or after the end of an open stroke give the end; on a closed stroke, one lap on or back gives the same point | Positions running off the curve |
+| VS11 | Arc length within 1e-6 of a brute-force sum on a cusp and near-cusps; halves and pieces add up to the whole to 1e-9 | Fixed quadrature where a curve slows sharply |
+| VS12 | A layer saved by engine 1, kept unchanged as test data (`fixtures/engine1.json`), still draws the same picture, to one level in 255 | Changes to how old strokes draw |
 
 The path display is checked in the app, not by the reference: see [stage 5A](../specs/stage-5a-vector-layers-and-erasers.md#how-it-is-checked).
 
@@ -179,7 +188,8 @@ The path display is checked in the app, not by the reference: see [stage 5A](../
 * **Fitting tested only on exact, fractional points.** Real input zoomed out is a staircase; test with it.
 * **A fitter without guards,** which throws lines across the canvas on a slow, shallow curve while every check of "points near the curve" passes.
 * **One dab spacing from the full-pressure size,** so light pressure and tapers turn to beads when the pen lifts.
-* **Lengths by adding up chords, or new dab distances by `t`,** so pieces shift by fractions of a pixel.
+* **Lengths by adding up chords, or new dab distances by `t`,** so pieces shift by fractions of a pixel; or **one fixed quadrature**, wrong by up to 1% near a cusp.
+* **A tap that throws, or draws nothing.**
 * **Rounding corners off** by fitting through them.
 * **Dabs counted from the start of the stroke**, or random numbers drawn in sequence: every edit makes the line shimmer.
 * **A second renderer for vector layers** that differs from the brush engine: vector and pixel strokes from the same brush should look the same.

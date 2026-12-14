@@ -53,11 +53,16 @@ export function pressureAt(st, s) {
 }
 
 // Distance along the stroke from s = 0 to s.
+// The segments' lengths are kept per stroke object: strokes are never changed in place (an
+// edit makes a new stroke), so they stay right, and searches that ask for many distances
+// along one stroke (nearest, crossings) do not measure every segment again each time.
+const segLengths = new WeakMap();
 export function lengthTo(st, s) {
-  let d = 0;
-  const whole = Math.floor(s);
-  for (let i = 0; i < whole; i++) d += length(seg(st, i % st.anchors.length));
-  if (s > whole) d += length(seg(st, whole % st.anchors.length), s - whole);
+  let L = segLengths.get(st);
+  if (!L || L.anchors !== st.anchors) { L = { anchors: st.anchors, sum: [0] }; for (let i = 0; i < st.anchors.length; i++) L.sum.push(L.sum[i] + length(seg(st, i))); segLengths.set(st, L); }
+  const n = st.anchors.length, whole = Math.floor(s), laps = Math.floor(whole / n), i = whole - laps * n;
+  let d = laps * L.sum[n] + L.sum[i];
+  if (s > whole) d += length(seg(st, i), s - whole);
   return d;
 }
 export const totalLength = st => lengthTo(st, segments(st));
@@ -148,6 +153,12 @@ const LEVELS = 6, FINE = 2 ** LEVELS;
 export function dabs(st, from = 0, to = segments(st)) {
   if (st.engine > ENGINE) throw new Error(`stroke drawn by engine ${st.engine}; this version has ${ENGINE}`);
   const base = spacingOf(st), out = [], sc = st.brush.scatter, wrap = st.period ? st.period * FINE : 0;
+  // A dot (a tap: every anchor in one place) is one dab, numbered 0.
+  const a0 = st.anchors[0];
+  if (!st.closed && from === 0 && st.anchors.every(q => q.x === a0.x && q.y === a0.y)) {
+    const p = Math.max(...st.anchors.map(q => q.p));
+    return [{ k: 0, d: a0.d, x: a0.x + (sc ? (rand(st.seed, 0, 0) * 2 - 1) * sc : 0), y: a0.y + (sc ? (rand(st.seed, 0, 1) * 2 - 1) * sc : 0), r: (st.size / 2) * p, a: st.opacity }];
+  }
   for (let i = from; i < to; i++) {
     const c = seg(st, i), L = length(c), [a, e] = span(st, i), n = st.anchors.length;
     const at = d => atLength(c, ((d - a) / (e - a)) * L, L);

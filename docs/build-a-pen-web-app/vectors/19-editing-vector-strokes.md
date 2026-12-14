@@ -45,6 +45,17 @@ Inkers break lines by accident, or draw one line in two strokes, and need to joi
 
 **The second is essential, not a nicety.** Where many lines end close together (hair, grass, a hatched shadow), the end nearest the gesture is often not the one the artist meant, and the gesture joins the wrong pair (check ED2 builds exactly that case). Choosing the ends removes the guessing. Neither way may move the strokes being joined: the joined stroke passes through both exactly, whichever direction each was drawn in (ED2).
 
+### Two ways to join: a segment, or melding the ends
+
+Apps join two ends in one of two ways, and the guide's app uses the first:
+
+* **Add a segment.** Both ends stay exactly where they are, and a short straight segment joins them. Clip Studio Paint does this (Seven checked, 14 December 2026), and so does Krita's *join*. Nothing the artist drew moves.
+* **Meld the ends.** The two end points become one point, halfway between them, with both handles kept. Krita calls this *merge*. There is no extra segment, but both lines move a little at their ends.
+
+Say which one the app does. An app could offer both. Whichever it does, pressure goes straight from one end's pressure to the other's across the new segment, and the rest of both strokes keeps its pressure where it was on the paper (check ED5).
+
+Test every pairing of ends: end to start, end to end, start to start and start to end, each with the two strokes chosen either way round. All eight must join the same line. Also test a stroke's end joined to its own start, which closes it (ED2). Krita tests all of these; the reference's first version tested two.
+
 ## Simplify
 
 A freehand stroke fitted tightly can still have more anchors than an artist wants to edit. **Simplify** refits the stroke's own centre line with a larger tolerance (the artist chooses, from about 1 to 5 pixels): far fewer anchors, the line within that tolerance of where it was (check ED3).
@@ -81,9 +92,10 @@ From the [vectors reference](../reference-vectors/README.md):
 | Check | What it tests | Catches |
 | --- | --- | --- |
 | ED1 | An ellipse within 0.03% of its radius; a rectangle's corners; connecting a line's ends closes it | Wrong handle lengths |
-| ED2 | In a crowd of ends, the gesture can join the wrong pair; choosing the ends joins exactly those, either way round | Connect that ignores which ends were chosen |
-| ED3 | Simplify: half the anchors or fewer, the line within the tolerance | Simplify that changes nothing |
+| ED2 | In a crowd of ends, the gesture can join the wrong pair; choosing the ends joins exactly those; all four pairings, in either order, join the same line; a stroke's own ends close it; the input never changes | Connect that ignores which ends were chosen; a self-join left open |
+| ED3 | Simplify: half the anchors or fewer, the line within the tolerance measured both ways (original to simplified, and back), the original untouched | Simplify that changes nothing, or covers only part of the line |
 | ED4 | Under scattered ink full of gaps, the fill covers the inside up to the centre line and nothing more | Fills that spread diagonally through the wall |
+| ED5 | Pressure stays where it was on the paper: after reverse, cut and Connect at 20 places to 0.001, after Simplify to 0.05; across a Connect it goes straight from end to end | Edits that lose or flatten pressure |
 
 ## Things that go wrong
 

@@ -24,11 +24,11 @@ The [vectors reference](../reference-vectors/README.md) implements pages 17 to 1
 
 | Checks | Page |
 | --- | --- |
-| VS1–VS7 | [17. Vector layers](17-vector-layers.md#checks) |
-| VE1–VE11 | [18. Vector erasers](18-vector-erasers.md#checks) |
-| ED1–ED4 | [19. Editing vector strokes](19-editing-vector-strokes.md#checks) |
+| VS1–VS12 | [17. Vector layers](17-vector-layers.md#checks) |
+| VE1–VE16 | [18. Vector erasers](18-vector-erasers.md#checks) |
+| ED1–ED5 | [19. Editing vector strokes](19-editing-vector-strokes.md#checks) |
 
-`node test.mjs` runs all 22; `node check-faults.mjs` puts 23 known mistakes back one at a time, and each makes its check fail (VE3 tests a design rule and has none). The images on these pages are drawn by the reference (`node generate-images.mjs`).
+`node test.mjs` runs all 33; `node check-faults.mjs` puts 35 known mistakes back one at a time, and each makes its check fail (VE3 and VE16 test design rules and have none). The images on these pages are drawn by the reference (`node generate-images.mjs`).
 
 **The reference is not an app**: no layers, tiles, screen or pen. Its brush is a plain round dab with scatter; the app's is the full brush engine. **Nothing here has been tried with a real pen.**
 

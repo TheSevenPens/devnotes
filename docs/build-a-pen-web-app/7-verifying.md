@@ -123,3 +123,18 @@ So: if a display check fails only under an emulated scale, test at a real one be
 ## Adding checks
 
 Put each new check in the group for the layer it tests, and keep the groups in build order. Give it an id, a name that states what must be true, and a detail string with the measured numbers, so a failure can be read without opening the code. Then break the code on purpose and confirm the check fails.
+
+## Ways to make checks stronger
+
+What other vector and painting apps do in their tests, from devnotes #106 (lib2geom, Inkscape, Skia, Krita, Paper.js, perfect-freehand, Synfig, Pencil2D, OpenToonz). Each has a check in the [vectors reference](reference-vectors/README.md) as an example.
+
+* **Put the answer back in.** Don't compare computed geometry with stored numbers. Evaluate it instead: a reported crossing must be a point on *both* lines (lib2geom; VE13). Also check the count, since a crossing reported twice is still "on both lines".
+* **Random inputs with a known answer.** Build random input so the answer is certain, such as curves that can only cross a line once, then require exactly that answer (lib2geom; VE14). Use a fixed seed, and on failure print the seed and the failing input, ready to paste.
+* **Both sides of every threshold.** For each tolerance, test a case just inside it and one just outside: an end 0.49 and 0.51 px from a line, an eraser's edge exactly on a line and a millionth past it (lib2geom; VE15). This catches `<` written for `<=`.
+* **Tiny moves.** Run each case again with its input moved by ±1e-9 to ±1e-3. The result should not change, or should change by no more than the move (Paper.js; VE16). A case that passes at exactly (100, 50) can fail at (100, 50.000001); the overlap bug on [page 18](vectors/18-vector-erasers.md#lines-that-run-along-each-other-do-not-cross) was found this way. Paper.js keeps a count per case and fails only if a case gets *worse*, so a hard algorithm can improve step by step.
+* **A second, simpler way to the answer.** Skia checks its path operations against pixel regions. Paper.js checks arc length against brute force with millions of steps (VS11), and checks its boolean operations point by point.
+* **"Must not break" is a check of its own.** Feed random operations, including extreme sizes, and require only that nothing throws, every number stays finite and no input is changed (Skia, perfect-freehand; VS9). `JSON.stringify` writes `NaN` as `null`, so searching the output for `null` is a cheap NaN detector, where `null` is not otherwise allowed.
+* **Check that a random test tries everything.** perfect-freehand's random test never varies two of its options, because `rng() > -0.5` is always true. Count how often each kind of operation and option was taken, and fail if one never was (VS9).
+* **Measure distances both ways.** Comparing a result with a reference only from the reference's side misses a result that adds a spur; only from the result's side misses one that covers part of the reference (Inkscape; ED3).
+* **Keep old files for good.** Save a document with today's version and never change it; every later version must open it and draw the same (Inkscape keeps one per release; Synfig renders its references with a pinned old release; VS12).
+* **Every orientation, both orders.** Where an operation takes two things, try them both ways round, and every combination of ends or sides (Krita's Connect tests; ED2).

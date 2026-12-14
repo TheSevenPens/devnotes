@@ -103,19 +103,54 @@ export function nearest(st, p, allow = () => true) {
 // The same, with the direction of the line st stops at, for clipping a trimmed end (below).
 export function crossings(st, barriers) { return crossingsWithLines(st, barriers).map(c => c.s); }
 
+// Two centre lines that run along each other (a stroke traced exactly over another, or a
+// copy of it) touch all along that stretch, and the flattened lines "cross" wherever rounding
+// puts them: hundreds of crossings, gone again if one line moves by a millionth of a pixel.
+// An overlap is not a crossing. A meeting point at sa on st (sb on b) is an overlap when the
+// line just before it and just after it both still lie on b, near sb. Where
+// one line leaves the other at an angle, only one side lies on b, so that point still counts.
+// The test looks a twentieth of a pixel each way, and calls a side "on b" if it is within
+// 1/200 of that: lines meeting at more than about 0.3 degrees still cross.
+const RUN = 0.05, ON = RUN / 200;
+function runsAlong(st, sa, b, sb) {
+  const n = segments(st), v = tangentAt(st, sa), speed = Math.hypot(v[0], v[1]);
+  if (!speed) return false;
+  // Only look near sb on b (about a pixel either way): on a stroke crossing itself, the line
+  // at sa is on b too, trivially, and that must not count.
+  const vb = tangentAt(b, sb), reach = 1 / (Math.hypot(vb[0], vb[1]) || 1), nb = segments(b);
+  const near = s => { const g = Math.abs(s - sb); return (b.closed ? Math.min(g, nb - g) : g) < reach; };
+  return [-1, 1].every(side => {
+    let s = sa + side * RUN / speed;
+    s = st.closed ? ((s % n) + n) % n : Math.min(n, Math.max(0, s));
+    const q = nearest(b, pointAt(st, s), near);
+    return q && q.d <= ON;
+  });
+}
+
 export function crossingsWithLines(st, barriers) {
   const A = centreLine(st, 0.5), out = [], n = segments(st), eps = 1e-9;
+  // Pairs of chords that might cross, found through a grid of 8 px cells rather than by
+  // testing every chord against every other: long strokes have thousands of chords.
+  const CELL = 8, box = (a, b) => [Math.floor(Math.min(a[0], b[0]) / CELL), Math.floor(Math.min(a[1], b[1]) / CELL), Math.floor(Math.max(a[0], b[0]) / CELL), Math.floor(Math.max(a[1], b[1]) / CELL)];
   const hit = (P, Q) => {
-    const res = [];
-    for (let i = 1; i < P.length; i++) for (let j = 1; j < Q.length; j++) {
-      const a = P[i - 1].p, b = P[i].p, c = Q[j - 1].p, d = Q[j].p;
-      const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]], den = r[0] * s[1] - r[1] * s[0];
-      if (!den) continue;
-      const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
-      if (t < 0 || t > 1 || u < 0 || u > 1) continue;
-      res.push({ i, j, sa: P[i - 1].s + (P[i].s - P[i - 1].s) * t, sb: Q[j - 1].s + (Q[j].s - Q[j - 1].s) * u });
+    const grid = new Map(), res = [];
+    for (let j = 1; j < Q.length; j++) {
+      const [x0, y0, x1, y1] = box(Q[j - 1].p, Q[j].p);
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const k = x * 1e6 + y; (grid.get(k) ?? grid.set(k, []).get(k)).push(j); }
     }
-    return res;
+    for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1].p, b = P[i].p, [x0, y0, x1, y1] = box(a, b), seen = new Set();
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (const j of grid.get(x * 1e6 + y) ?? []) {
+        if (seen.has(j)) continue; seen.add(j);
+        const c = Q[j - 1].p, d = Q[j].p;
+        const r0 = b[0] - a[0], r1 = b[1] - a[1], s0 = d[0] - c[0], s1 = d[1] - c[1], den = r0 * s1 - r1 * s0;
+        if (!den) continue;
+        const t = ((c[0] - a[0]) * s1 - (c[1] - a[1]) * s0) / den, u = ((c[0] - a[0]) * r1 - (c[1] - a[1]) * r0) / den;
+        if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+        res.push({ i, j, sa: P[i - 1].s + (P[i].s - P[i - 1].s) * t, sb: Q[j - 1].s + (Q[j].s - Q[j - 1].s) * u });
+      }
+    }
+    return res.sort((x, y) => x.i - y.i || x.j - y.j);
   };
   const inside = (s, m, closed) => closed || (s > eps && s < m - eps);
   for (const b of barriers) {
@@ -123,7 +158,7 @@ export function crossingsWithLines(st, barriers) {
     const nb = segments(b);
     for (const h of hit(A, centreLine(b, 0.5))) {
       const [sa, sb] = refine(st, h.sa, b, h.sb);
-      if (inside(sa, n, st.closed) && inside(sb, nb, b.closed)) out.push({ s: sa, dir: tangentAt(b, sb) });
+      if (inside(sa, n, st.closed) && inside(sb, nb, b.closed) && !runsAlong(st, sa, b, sb)) out.push({ s: sa, dir: tangentAt(b, sb) });
     }
   }
   // Crossing itself: segments of the line that are not neighbours.
@@ -131,6 +166,7 @@ export function crossingsWithLines(st, barriers) {
     if (h.j <= h.i + 1) continue;
     if (st.closed && h.i === 1 && h.j === A.length - 1) continue;
     const [sa, sb] = refine(st, h.sa, st, h.sb);
+    if (runsAlong(st, sa, st, sb)) continue;
     out.push({ s: sa, dir: tangentAt(st, sb) }, { s: sb, dir: tangentAt(st, sa) });
   }
   // Ends resting on the line: the barriers' ends, and st's own (away from that end itself).
@@ -140,12 +176,23 @@ export function crossingsWithLines(st, barriers) {
     if (q && q.d <= END_ON && inside(q.s, n, st.closed)) out.push({ s: q.s, dir: tangentAt(b, k ? segments(b) : 0) });
   });
   if (!st.closed) for (const [e, s0] of [[pointAt(st, 0), 0], [pointAt(st, n), n]]) {
-    const far = s => Math.abs(lengthTo(st, s) - lengthTo(st, s0)) > 4 * END_ON + 1;
+    // "Far from that end": more than 4 × END_ON + 1 px along the stroke from it. Find the s
+    // where that distance is reached once (bisection), not a length for every sample.
+    const gap = 4 * END_ON + 1, total = lengthTo(st, n), want = s0 ? total - gap : gap;
+    let lo = 0, hi = n; for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2; if (lengthTo(st, m) < want) lo = m; else hi = m; }
+    const far = s => (s0 ? s < lo : s > lo);
     const q = nearest(st, e, far);
     if (q && q.d <= END_ON && far(q.s) && inside(q.s, n, false)) out.push({ s: q.s, dir: tangentAt(st, s0) });
   }
+  // One crossing found twice (from two chords meeting at it, or from both sides of a closed
+  // stroke's seam, at s = 0 and s = n) is one crossing: merge any within a millionth of a
+  // pixel along the stroke, and on a closed stroke compare the last with the first too.
+  if (st.closed) for (const c of out) c.s = ((c.s % n) + n) % n;
   out.sort((a, b) => a.s - b.s);
-  return out.filter((v, i) => i === 0 || v.s - out[i - 1].s > 1e-6);
+  const at = out.map(c => lengthTo(st, c.s)), total = lengthTo(st, n);
+  const kept = out.filter((v, i) => i === 0 || at[i] - at[i - 1] > 1e-6);
+  if (st.closed && kept.length > 1 && total - lengthTo(st, kept.at(-1).s) + lengthTo(st, kept[0].s) <= 1e-6) kept.pop();
+  return kept;
 }
 
 // The pieces of st left after removing the given open intervals of s, as strokes. For a

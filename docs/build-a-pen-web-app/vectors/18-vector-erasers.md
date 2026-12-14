@@ -56,6 +56,14 @@ A line trimmed this way **ends exactly on another line**: a T-junction. The arti
 
 ![A loop drawn as one line, with its centre line shown in orange as Clip Studio Paint's path display does. Left: erasing its right tail. Middle: the tail is gone, and the line now ends exactly at the old crossing, on its original course; erasing its other end. Right: the line was erased back to that junction, leaving the loop.](images/trimmed-ends.png)
 
+### Lines that run along each other do not cross
+
+A stroke traced exactly over another, or a copy of one, **touches it all along**. Flattened into short straight pieces, the two lines then "cross" wherever rounding happens to put them: the vectors reference found 236 crossings on two identical 200 px lines, and none at all once one of them moved by a millionth of a pixel. Erasing across the pair cut a 5 px gap out of each, at places decided by rounding. (lib2geom, Inkscape's geometry library, has a test for exactly this case; devnotes #106.)
+
+The rule: **an overlap is not a crossing.** Where two centre lines meet, look a twentieth of a pixel along the line each way. If the line on *both* sides still lies on the other line (within 1/200 of that step), the meeting point is part of an overlap; drop it. Where one line joins another at an angle, runs along it and leaves it, only one side lies on the other line at the joining point and at the leaving point. So those two points still count, and they stop the eraser. Lines that really cross at more than about 0.3° still cross; a crossing shallower than that is, to the eye, a tracing. Swiping across two identical strokes with *up to intersection* now removes both whole, as for any stroke that crosses nothing (check VE12).
+
+One crossing found twice is still one crossing. Two flattened pieces that meet at it can both report it, and so can both sides of a closed stroke's seam (at s = 0 and at s = n). Merge any within a millionth of a pixel along the stroke, and on a closed stroke compare the last with the first. The vectors reference used to count a crossing at an ellipse's seam twice (check VE13).
+
 ### Finding crossings exactly
 
 Find crossings roughly first, between the flattened lines (short straight pieces, half a pixel or less), then make each exact on the curves themselves with Newton's method. With `A(a)` and `B(b)` the two curves, and `A'`, `B'` their derivatives:
@@ -76,6 +84,8 @@ Check the signs against VE9: Gemini's build had one wrong, and VE9 caught it. Wh
 * and when looking for the stroke's **own end** resting on it (the loop test), leave out the stretch next to that end, or the end is found resting on itself.
 
 For the nearest point to an end (for ends resting on a line), use Newton's method too: a coarse search stalls at about a thousandth of a pixel, short of the millionth VE9 asks for.
+
+**Speed.** Testing every flattened piece of one stroke against every piece of another is slow on long strokes: thousands of pieces each. Put one stroke's pieces into a grid of cells (8 px is fine) and test each piece of the other only against the pieces in the cells it passes through. Keep each stroke's segment lengths once, rather than measuring the curve again for every distance a search asks for.
 
 ### Trimmed ends are cut off flush
 
@@ -157,6 +167,11 @@ From the [vectors reference](../reference-vectors/README.md):
 | VE9 | A trimmed end lies exactly on the crossing, and on its original course | Crossings left approximate |
 | VE10 | A thick line trimmed at a thin one ends flush, with no ink past it; the thin leg of a stroke crossing itself is not clipped | Round ends left sticking out; clips applied to the whole stroke |
 | VE11 | 120 samples rubbing one stroke redraw it once; the session's result equals the whole swipe's, in every mode | Recomputing and redrawing at every sample |
+| VE12 | Identical and overlapping lines do not stop each other; a line that joins, runs along and leaves another meets it twice; a 1° crossing still counts | Fake crossings wherever rounding puts them |
+| VE13 | Every crossing is real: the point at each reported position lies on the other line to 1e-6 px, on curves too; counts are right (a crossing at an anchor once per pass, at a closed seam once) | Crossings in the wrong place; double counts |
+| VE14 | 400 seeded random curves, each built to cross x = 100 exactly once, give one crossing each, on the line; trimming stops there | Crossings missed on curves |
+| VE15 | Both sides of each threshold: an end 0.49 / 0.51 px from a line; a tip touching, 1e-4 short, 1e-4 across; an eraser's edge exactly on a centre line, and 1e-6 past it | `<` where `<=` was meant; thresholds off by a hair |
+| VE16 | Each eraser scene, with the swipe moved by ±1e-9 to ±1e-3 px: the same strokes left; ends at crossings unmoved | Results that depend on rounding (a design rule: no fault proof) |
 
 ## Things that go wrong
 
@@ -168,4 +183,6 @@ From the [vectors reference](../reference-vectors/README.md):
 * **Recomputing the swipe and redrawing everything at every pen sample.**
 * **The ink and the paths drawn in different frames.**
 * **Crossing tests that miss a line crossing itself,** so erasing a loop's tail removes the loop.
+* **Overlapping lines counted as crossing,** so a line traced over another is cut wherever rounding falls.
+* **A crossing counted twice,** at a closed stroke's seam or where two flattened pieces meet.
 * **Pieces drawn afresh,** so the grain of what is left shifts ([page 17](17-vector-layers.md#where-the-dabs-go-so-nothing-shimmers)).

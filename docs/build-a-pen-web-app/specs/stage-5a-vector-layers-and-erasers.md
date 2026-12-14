@@ -53,7 +53,7 @@ As well as [stage 5's](stage-5-vector-layers.md#known-limitations): strokes cann
 
 ## How it is checked
 
-1. **The guide's checks** for pages 17 and 18 (VS1–VS5, VE1–VE9), at six display scales, with script-made and trusted input; fault proofs. **Every earlier stage's checks again**, including with a vector layer in the document (compositing, export, saving).
+1. **The guide's checks** for pages 17 and 18 (VS1–VS12, VE1–VE16), at six display scales, with script-made and trusted input; fault proofs. **Every earlier stage's checks again**, including with a vector layer in the document (compositing, export, saving).
 2. **Tests that combine features:**
    * **The workflow** above, start to finish, with checks after each step.
    * **Live and fitted:** for strokes from Stroke Corpus recordings, the picture just before pen-up and just after the fit differ by at most what a 0.5 px move of the line explains.
@@ -62,6 +62,7 @@ As well as [stage 5's](stage-5-vector-layers.md#known-limitations): strokes cann
    * **The path display:** with it on, the export, `mergedimage.png` and the eyedropper are exactly as with it off; the path lies on the stroke's centre line on screen within half a CSS pixel at six zoom levels, rotated and mirrored; anchors appear only when zoomed in enough (or with the control point tool); panning a page of 2000 strokes with it on stays within the frame budget.
    * **Real input, zoomed out:** slow, shallow curves drawn with trusted pen input at Fit on a 4000 × 3000 document (so each CSS pixel is 2 to 3 document pixels) fit with a few anchors, and leave no ink outside a corridor round the pen's path.
    * **Light pressure, big brush:** a 50 to 60 px brush at 0.1 to 0.2 pressure, and tapered ends, look the same before and after the pen lifts: no beads.
+   * **A tap and a traced line:** a tap with the pen makes a dot; a line drawn over a copy of itself (copy and paste in place) does not stop *up to intersection* along its length: swiping across the pair removes both.
    * **Thick meets thin:** a 150 px line trimmed where it crosses a 15 px line (as two strokes, and as one stroke crossing itself) leaves no ink past the thin line.
    * **Ink and paths together:** with the path display on, a fast eraser swipe across a thick stroke, with trusted input sending coalesced events, shows the ink and the path disappear in the same frame.
    * **Through the view:** erasing with trusted pen input in a rotated, flipped, zoomed view removes the line under the pen.

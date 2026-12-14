@@ -48,16 +48,17 @@ Pinch, Redraw and line-reshaping brushes; tracing pixels into vectors; boolean o
 
 ## Known limitations
 
-As well as [stage 5's](stage-5-vector-layers.md#known-limitations): Connect joins with a straight segment; reshape the join with the control point tool.
+As well as [stage 5's](stage-5-vector-layers.md#known-limitations): Connect joins with a straight segment and leaves both ends where they are, as Clip Studio Paint does; melding the two ends into one point (Krita's *merge*) is not offered. Reshape the join with the control point tool.
 
 ## How it is checked
 
-1. **The guide's checks** for page 19 (ED1–ED4) and 5A's (VS, VE) again, now that strokes can be edited; fault proofs. **Every earlier stage's checks again.**
+1. **The guide's checks** for page 19 (ED1–ED5) and 5A's (VS, VE) again, now that strokes can be edited; fault proofs. **Every earlier stage's checks again.**
 2. **Tests that combine features:**
    * **The workflow** above, start to finish, with checks after each step.
    * **Shapes erase like lines:** a rectangle crossed by a line, erased *up to intersection* on one side, leaves one open stroke; Connect closes it again.
    * **Edits are local:** moving an anchor changes no pixel outside its two segments' bounds; adding an anchor changes no pixel at all.
    * **Crowded ends:** in a fan of 20 strand ends within 10 px, Connect by choosing ends joins the chosen pair every time.
+   * **Every pairing:** Connect end to start, end to end, start to start and start to end, choosing the two strokes in either order: all eight give the same line, both strokes keep their ends where they were, and pressure goes straight across the new segment.
    * **Fill:** under lines drawn with a scattered brush, fill up to vector path fills each area and leaks nowhere; the ink over the fill leaves no paper-coloured halo.
 3. **Speed:** dragging an anchor on a long stroke redraws at the frame rate; restyling 500 selected strokes takes under a second.
 4. **The page starts** every way it is opened; the launcher's links work.
