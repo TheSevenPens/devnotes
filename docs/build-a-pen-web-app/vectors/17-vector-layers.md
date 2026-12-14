@@ -111,6 +111,8 @@ cut(p0, p1, p2, p3, t):
 
 A vector layer is written as page 15 describes: a `<layer>` with `pw:type="vector"`, its strokes in a file named by `pw:data`, and its picture, drawn by the app, in `src`, so other apps show the lines. The data file is JSON, with a format number, and every field of every stroke, anchors' dab distances included, in a fixed order, so the same strokes always give the same bytes. JavaScript numbers survive JSON exactly. On opening, the strokes are the truth and the picture is drawn again from them; the saved picture is only for other apps, and for strokes from a newer engine.
 
+Write `pw:src-crc`, the CRC of the picture as written, as for any layer with data of its own ([page 15](../documents/15-the-file-format.md#a-fallback-that-is-out-of-date)). If it no longer matches on opening, another app has painted on the picture: **keep both**, the vector layer with its strokes, and above it, hidden, the other app's picture as a pixel layer, and tell the artist. The strokes are the artist's lines and the painting is the artist's work; neither is thrown away.
+
 ## Checks
 
 From the [vectors reference](../reference-vectors/README.md):

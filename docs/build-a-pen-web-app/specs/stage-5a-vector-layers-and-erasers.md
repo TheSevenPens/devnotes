@@ -41,7 +41,7 @@ An inker draws lines on a vector layer with the same brushes as anywhere else, t
 * **The live stroke looks the same as the fitted one:** fitted on pen-up within 0.5 px and 0.05 pressure; corners stay corners.
 * **Nothing shifts that the artist did not touch:** cut pieces keep their exact line, dabs and scatter; strokes draw the same after saving and opening.
 * **Erasing never adds a stroke.** Touching is by centre line; crossings are centre lines crossing; one swipe is one undo step, worked out from the strokes at pen-down.
-* **Saved as `pw:type="vector"`**, with the strokes in the `pw:data` file and the picture in `src`, as page 15 describes; the data file byte-for-byte the same for the same strokes.
+* **Saved as `pw:type="vector"`**, with the strokes in the `pw:data` file, the picture in `src` and its `pw:src-crc`, as page 15 describes; the data file byte-for-byte the same for the same strokes. A file whose vector picture another app painted on opens with both: the vector layer, and the other app's picture as a hidden pixel layer above it.
 
 ## Left out
 
