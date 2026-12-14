@@ -1,5 +1,5 @@
 ---
-description: Part 5, page 17. Vector layers as Clip Studio Paint does them - strokes kept as centre lines with the pen's pressure, fitted with cubic Béziers on pen-up, cut exactly, drawn by the same brush engine at the document's resolution, with dab positions and randomness that never shift when a stroke is edited - and saved so they come back as strokes.
+description: Part 5, page 17. Vector layers as Clip Studio Paint does them - strokes kept as centre lines with the pen's pressure, fitted with cubic Béziers on pen-up, cut exactly, drawn by the same brush engine at the document's resolution, with dab positions and randomness that never shift when a stroke is edited, shown with their paths over the ink - and saved so they come back as strokes.
 ---
 
 # 17. Vector layers
@@ -76,6 +76,25 @@ The pen sends hundreds of points per stroke. Keeping them all would make every l
 
 Treat **pressure like position**: if the pressure, changing evenly between two anchors, is more than a small tolerance (0.05) from the pen's, add an anchor there. Otherwise a quick press in the middle of a long, straight line is lost, because the line's shape does not need an anchor there. With 0.5 pixels and 0.05 of pressure, the reference fits 181 pen points of a half-circle, a corner and a straight run with 6 anchors (VS1).
 
+## Showing the paths
+
+Clip Studio Paint can show each vector stroke's **path**, its centre line, as a thin line drawn over the ink, in a colour that stands out from it (orange-red by default, and the artist can change it). Zoomed in far enough, it also shows the **anchors** as small squares. Artists use it all the time on vector layers: it shows where a stroke really begins and ends, which is what the vector eraser goes by (the round end of thick ink reaches well past the end of the path); it shows whether two lines really cross or only touch with their ink ([page 18](18-vector-erasers.md#centre-lines-cross-not-ink)); and it shows where the anchors are before editing them ([page 19](19-editing-vector-strokes.md)).
+
+![A thick black stroke in Clip Studio Paint, with its path shown as a thin orange line along its middle, stopping well inside the round ends of the ink.](images/csp-path-display.png)
+
+*Clip Studio Paint, with the path display on (screenshot by Seven).*
+
+In this app:
+
+* **It is an overlay, not part of the picture.** Draw it on the overlay ([Part 1, page 2](../2-layers.md#the-overlay)), never into the layer: it is not exported, not saved in `mergedimage.png`, and the eyedropper and fill never see it.
+* **It is drawn at the screen's resolution,** even though the ink is drawn at the document's: one CSS pixel wide, crisp at any zoom, so it stays readable over blocky zoomed-in ink.
+* **Draw it from the curves themselves.** A view transform (pan, zoom, rotate, mirror) turns a cubic Bézier into a cubic Bézier, so transform each anchor and handle to the screen and draw with the canvas's `bezierCurveTo()`: the path is smooth at every zoom. (Clip Studio Paint's looks slightly faceted, as if drawn through points; a smooth one is better.) Keep each stroke's path as a `Path2D` in document coordinates, and draw them all with the view's transform and a line width of one CSS pixel divided by the zoom.
+* **Anchors as squares** (about 5 CSS pixels), drawn when they are far enough apart on screen to tell apart, about 12 CSS pixels on average for the strokes in view, and always while the control point tool is active. A corner anchor can be drawn hollow, so corners are visible.
+* **Which strokes:** those on the current vector layer by default; an option shows every visible vector layer's.
+* **Controls:** *View → Show vector paths* (on or off, remembered), and the path colour in the app's settings. Pick a default that stands out from black ink and white paper; the artist changes it for other ink colours.
+* **While the pen is down**, the stroke in progress has no path yet; its path appears when it is fitted, at pen-up. During an eraser swipe, show the paths of the result so far.
+* **Speed:** draw only strokes whose bounding boxes are in view, and redraw the overlay only when the view, the strokes or the setting change, not every frame. A page of 2000 strokes must not slow panning.
+
 ## Cutting a stroke exactly
 
 The vector eraser cuts strokes, and Connect and the control-point tools insert anchors. Each must leave **exactly the same line**. A cubic is cut at `t` by **de Casteljau's construction**: take the points `t` of the way along each side of the control polygon, then along the lines between those, and once more; the last point is on the curve, and the points along the way are the two halves' control points. The two halves are the original curve, piece for piece, to the last digit (check VS2). The new anchor where they meet gets the pressure and the dab distance the original had there.
@@ -103,6 +122,8 @@ From the [vectors reference](../reference-vectors/README.md):
 | VS3 | A scattered stroke cut into three draws exactly as before | Pieces whose dabs shift |
 | VS4 | Moving an anchor changes pixels only around its two segments | Edits that redraw, and shift, the whole stroke |
 | VS5 | The same stroke draws the same every time and after saving; the seed decides the scatter; a newer engine's stroke is refused | Randomness that runs on; strokes drawn with the wrong rules |
+
+The path display is checked in the app, not by the reference: see [stage 5A](../specs/stage-5a-vector-layers-and-erasers.md#how-it-is-checked).
 
 ## Things that go wrong
 

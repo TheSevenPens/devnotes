@@ -12,7 +12,7 @@ description: Draft. The spec for stage 5A of the agent-build exercise - vector l
 
 An inker draws lines on a vector layer with the same brushes as anywhere else, then cleans them up with the vector eraser: overshoots trimmed back to the crossing with one touch, a wrong line removed whole, a gap cut where a line passes behind another. Saved and reopened, the lines are still lines.
 
-**The workflow it must support:** on a sketch layer at 30%, add a vector layer; ink a figure with a pressure brush and a textured pencil, crossing lines deliberately at the joints; with *erase up to intersection*, trim every overshoot past a crossing; with *whole line*, remove a stray stroke; with *touched part only*, cut a gap where an arm passes behind the body; undo and redo each swipe; mark the sketch's vector layer as reference and trim against its lines; save, close, reopen: every stroke is a stroke, and erasing still works.
+**The workflow it must support:** on a sketch layer at 30%, add a vector layer, and turn on the path display; ink a figure with a pressure brush and a textured pencil, crossing lines deliberately at the joints; with *erase up to intersection*, trim every overshoot past a crossing; with *whole line*, remove a stray stroke; with *touched part only*, cut a gap where an arm passes behind the body; undo and redo each swipe; mark the sketch's vector layer as reference and trim against its lines; save, close, reopen: every stroke is a stroke, and erasing still works.
 
 ## Read first
 
@@ -28,6 +28,7 @@ An inker draws lines on a vector layer with the same brushes as anywhere else, t
 | Element | What it does |
 | --- | --- |
 | Layer → New vector layer (and a button in the Layers panel) | A vector layer above the current one. Its row shows a vector marker beside its thumbnail. Opacity, blend mode, visibility, locks, clipping, masks, groups and reordering work as for pixel layers |
+| View → Show vector paths | The path display of [page 17](../vectors/17-vector-layers.md#showing-the-paths): each stroke's centre line, one CSS pixel wide, over the ink, with anchors as small squares when zoomed in enough. Remembered between visits. The path colour, and *current layer only* or *all vector layers*, in the app's settings |
 | Reference (in the layer row's menu) | Marks a layer as a reference layer, shown on its row. Used by the eraser's scope (and in 5B by the fill bucket) |
 | Brushes on a vector layer | Every painting brush draws vector strokes. Brushes that cannot (Smudge, Blender: they need the pixels below) are greyed out on a vector layer, saying why |
 | Eraser on a vector layer | The vector eraser. Its tool options gain **Mode** (Whole line, Up to intersection, Touched part only) and, for Up to intersection, **Scope** (Current layer, With reference layers, All vector layers). A brush in erase mode, and the pen's eraser end, use the same vector eraser |
@@ -58,6 +59,7 @@ As well as [stage 5's](stage-5-vector-layers.md#known-limitations): strokes cann
    * **Live and fitted:** for strokes from Stroke Corpus recordings, the picture just before pen-up and just after the fit differ by at most what a 0.5 px move of the line explains.
    * **The same brushes:** a stroke from the same recording with the same brush on a pixel layer and on a vector layer gives the same picture (within the fitting tolerance), for each brush.
    * **Nothing shimmers:** a scattered, textured stroke cut into pieces by *touched part only* leaves every remaining pixel exactly as it was.
+   * **The path display:** with it on, the export, `mergedimage.png` and the eyedropper are exactly as with it off; the path lies on the stroke's centre line on screen within half a CSS pixel at six zoom levels, rotated and mirrored; anchors appear only when zoomed in enough (or with the control point tool); panning a page of 2000 strokes with it on stays within the frame budget.
    * **Through the view:** erasing with trusted pen input in a rotated, flipped, zoomed view removes the line under the pen.
    * **Saving:** a document with vector layers using every eraser result (trimmed, split, opened shapes) saves and reopens with identical strokes and pixels; read with the extensions ignored, the layer is its picture.
 3. **Speed:** inking on a vector layer is as fast as on a pixel layer; fitting at pen-up stays within the pen-up limit of [Performance](../performance.md) (150 ms) for a long stroke; an eraser swipe across a page of 2000 strokes stays within the frame budget.
