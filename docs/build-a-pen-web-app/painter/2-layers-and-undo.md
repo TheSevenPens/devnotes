@@ -97,9 +97,10 @@ Saving "after" as well as "before" costs twice the memory but keeps redo exact w
 
 The checks above use small documents. To show that undo holds up in a real session, and to compare builds, run the same workload on every build ([devnotes #75](https://github.com/TheSevenPens/devnotes/issues/75)):
 
-1. A 4000 × 3000 document with three visible layers. Replay the same 50 recorded strokes four times (Stroke Corpus works), spread over the picture and including long diagonals, changing a layer's opacity or visibility between rounds, so history holds both kinds of step.
-2. Promise a depth, for example **at least the last 50 edits** (a stroke or a layer change each). After 200 edits, undo 50 and compare every layer's pixels and properties with a saved checkpoint from 50 edits earlier; redo 50 and compare with the final state. Both must match exactly.
-3. Record the budget, the peak bytes history used, how many steps it kept and how many it dropped. Run it again with a budget small enough to force dropping, and check the promised depth still holds.
+1. A 4000 × 3000 document with three visible layers. Replay the same 50 recorded strokes four times (Stroke Corpus works), spread over the picture and including long diagonals, and change a layer's opacity or visibility once between each round, so history holds both kinds of step. That is **203 edits**: 200 strokes and 3 layer changes.
+2. Promise a depth, for example **at least the last 50 edits** (a stroke or a layer change each). Save a checkpoint of every layer's pixels and properties after edit 153. After edit 203, undo 50 and compare with that checkpoint; redo 50 and compare with the final state. Both must match exactly.
+3. Record the budget, the peak bytes history used, how many steps it kept and how many it dropped. Say what the budget counts: the bytes history itself keeps (tiles, and layers kept alive by deleted-layer steps), not the whole program's memory. Run it again with a budget small enough to force dropping, and check the promised depth still holds.
+4. Check the cost of deleting a layer on its own, on a **fresh** document with empty history: delete a full layer and check the budget counts its pixels. On a long history the budget may already be full, and a deletion that wrongly costs nothing can pass unnoticed (it did, in the first Windows run).
 
 ## Things that go wrong
 

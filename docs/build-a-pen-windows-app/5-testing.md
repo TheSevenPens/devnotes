@@ -24,12 +24,13 @@ The agent works on Seven's Windows PC, at his desktop. That decides most of this
 
 ## The core checks, ported by ID
 
-Each web reference has a `test.mjs` whose checks are the specification of its part of the core. Port them to xUnit, **one test per check, named by its ID** (`[Fact(DisplayName = "VE13 oval × bar: two crossings, none at the seam")]`), with the same inputs and the same limits. The web page that states each claim is the explanation; the test does not need to repeat it.
+Each web reference has checks that are the specification of its part of the core. Most are in the reference's `test.mjs`; the stage 1 app's are in `reference/src/selftest.js` and the painter's in `reference-painter/src/selftest.js`. [Reference apps](../build-a-pen-web-app/reference-apps.md) lists each reference and where its checks are. Port them to xUnit, **one test per check, named by its ID** (`[Fact(DisplayName = "VE13 oval × bar: two crossings, none at the seam")]`), with the same inputs and the same limits. The web page that states each claim is the explanation; the test does not need to repeat it.
 
 * **Keep the fixtures.** Copy the references' fixture files (`engine1.json` and the others) and the Stroke Corpus files they use into `tests/`, unchanged, and load them from there. A fixture is a promise that old files still open and still draw the same.
 * **Same numbers, not "close enough".** Where a web check compares bytes, compare bytes. Where it has a tolerance, use that tolerance. If a .NET result differs from the web reference's by more, that is a finding: report it, do not widen the limit.
 * **The web reference as an oracle.** Where a reference can print its result for an input (pixels of a dab, a fitted curve, an encoded file), generate those outputs once with Node, store them in `tests/golden/`, and compare. This catches the places where C# and JavaScript arithmetic differ: integer division, rounding of `.5`, `Math.round` against `Math.Round` (which rounds `.5` to even by default), float against double.
-* **Scale as a parameter.** Checks that involve the display (V1 to V8 of [The surface and the display](1-surface-and-display.md)) are `[Theory]` tests over the six scales: 1, 1.25, 1.5, 1.75, 2, 3.
+* **Scale as a parameter.** Checks that involve the display (V1 to V8 of [The surface and the display](1-surface-and-display.md)) are `[Theory]` tests over **the Windows track's scales: 1, 1.25, 1.5, 1.75, 2, 2.25 and 3**. This is the one list, for every page and stage of the track: it adds 2.25 (a common laptop setting, and the scale of the first Windows run's machine) to the web guide's six. Report arithmetic tests at these scales separately from real-window results, which run only at the machine's own scale.
+* **Account for every ID.** Keep a table, in the repository, with one row per check ID: the test that checks it, the assertion, the scales it runs at, the fault that must make it fail, and, if it does not apply on Windows, why. A count of test methods proves nothing, because one method can check several IDs; the table is what shows that every ID is covered once.
 
 ### Putting faults back
 
@@ -73,10 +74,10 @@ Three ways, in the order to use them:
 
 ## Display scales
 
-The web track runs its checks at six emulated scales. On Windows the scale belongs to the monitor and is the person's setting, so:
+The web track runs its checks at six emulated scales; this track uses seven (above). On Windows the scale belongs to the monitor and is the person's setting, so:
 
 * **Never change the display settings** (scale, resolution, orientation, which monitor is main), from a test or by hand. Not even "and put it back afterwards": a test that fails halfway leaves Seven's desktop changed.
-* **Unit-test the arithmetic at all six scales:** the mapping, the view, sizing to device pixels, rounding, tilt through the view. This is where scale bugs live, and it needs no screen.
+* **Unit-test the arithmetic at all seven scales:** the mapping, the view, sizing to device pixels, rounding, tilt through the view. This is where scale bugs live, and it needs no screen.
 * **Run the screen checks at the scale the machine has,** and say which in the report.
 * **Other scales** are checked by Seven at the end of a stage, or by moving the window to a second monitor with a different scale if there is one: the self-test then also checks that the app follows `ScalingChanged` ([The surface and the display](1-surface-and-display.md)): WS2 to WS5 pass again on the second monitor.
 

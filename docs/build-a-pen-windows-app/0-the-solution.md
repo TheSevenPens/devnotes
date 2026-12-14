@@ -60,6 +60,31 @@ LAUNCHER.md              the launcher: every stage built so far (below)
 
 **The launcher** is `LAUNCHER.md`: the same table the web track's launcher page holds (each stage, its status, its known limitations, its checks report, its tag, the brief, the spec, and the devnotes commit the agent worked from), plus how to start each stage's app (`dotnet run --project src/Pen.App.Stage2B`). A markdown file is enough here: there is no web page to open.
 
+## Packages that work together
+
+Templates can fail before the first line of the app runs. In the first Windows run, the default xUnit template (xUnit v2) and `Avalonia.Headless.XUnit` 12.1.2 brought in two different definitions of the same test attribute, and the test project would not build. This set builds and runs, as used in that run ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)). Put the shared parts in a `Directory.Build.props` at the repository's root:
+
+```xml
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AvaloniaVersion>12.1.2</AvaloniaVersion>   <!-- the version WinPenKit builds against -->
+  </PropertyGroup>
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
+```
+
+* **Each app** references `Avalonia.Win32`, `Avalonia.Skia`, `Avalonia.HarfBuzz` (text shaping) and `Avalonia.Themes.Fluent`, all at `$(AvaloniaVersion)`, and starts with `.UseWin32().UseSkia().UseHarfBuzz()`.
+* **`Pen.App.Tests`** adds `Avalonia.Headless.XUnit` at the same version: xUnit **v3**, not the template's v2.
+* **The theme at desktop density.** Avalonia's Fluent theme is sized for touch by default: tall controls and large text, which made the first Windows build's docks too big. Use its compact density: `Styles.Add(new FluentTheme { DensityStyle = DensityStyle.Compact })`. The sizes to aim for are in [Stages and the brief](stages.md#layout).
+* **A smoke test first:** before any app code, one test that opens a headless window and closes it, and one app that opens a real window and exits 0. If those fail, nothing after them means anything.
+
 ## Building and running
 
 * `dotnet build Pen.slnx -c Release` builds everything. The checks run against Release builds, as an artist would use them.
