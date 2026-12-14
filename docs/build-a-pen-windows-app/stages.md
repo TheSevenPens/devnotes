@@ -115,7 +115,7 @@ Make a brief as the [brief template](../build-a-pen-web-app/specs/brief-template
 
 ### Background
 
-The guide teaches how to build pen-aware painting apps, and it is written for AI agents as much as for people. Until now every build has been a web app. This run builds the same stages as a **Windows desktop app in C#**, with .NET 10, Avalonia and WinPenKit, to find out whether the guide's core (brushes, layers, undo, the view, compositing, files, testing) holds up away from the browser, and what a Windows app needs that the web guide never says.
+The guide teaches how to build pen-aware painting apps, and it is written for AI agents as much as for people. Until now every build has been a web app. This run builds the same stages as a **Windows desktop app in C#**, with .NET 11, Avalonia and WinPenKit, to find out whether the guide's core (brushes, layers, undo, the view, compositing, files, testing) holds up away from the browser, and what a Windows app needs that the web guide never says.
 
 ### This run
 
@@ -134,7 +134,7 @@ A **fresh run**: stages 1, 2A and 2B, in order, in the app repository, which is 
 
 Build the steps below in order, and get each working, with its checks passing, before the next. **Report as you go: one comment here per numbered step**: what you built; what you checked and how; the speed numbers; the time spent building and verifying, separately; and that step's feedback on the guide.
 
-**Seven's PC is shared with Seven.** Never change its display settings, or any other Windows setting, for a test. Run injected pen input only with `--inject`, after saying so in the terminal, and stop if another window comes to the front ([Testing](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/5-testing#pen-input-without-a-person)). Install nothing system-wide beyond the .NET 10 SDK; NuGet packages are fine. If a step needs something more, ask here.
+**Seven's PC is shared with Seven.** Never change its display settings, or any other Windows setting, for a test. Run injected pen input only with `--inject`, after saying so in the terminal, and stop if another window comes to the front ([Testing](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/5-testing#pen-input-without-a-person)). Install nothing system-wide beyond the .NET 11 SDK; target .NET 11 (`net11.0-windows`); NuGet packages are fine. If a step needs something more, ask here.
 
 **Stage 1: pen tester.**
 

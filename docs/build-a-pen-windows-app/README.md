@@ -16,7 +16,7 @@ Why do it at all? A native app on a local machine gives the best painting experi
 
 | Part | Choice | Why |
 | --- | --- | --- |
-| Language and runtime | **C#** on **.NET 10** (`net10.0-windows`) | What WinPenKit targets |
+| Language and runtime | **C#** on **.NET 11** (`net11.0-windows`), with its SDK | The current release, released November 2026 (a standard-term release, supported for two years). Every new implementation uses it. WinPenKit itself targets .NET 10, which an app on .NET 11 references without change |
 | User interface | **[Avalonia](https://avaloniaui.net/)**, the version WinPenKit builds against (12.1.2 in December 2026) | A modern, open-source UI framework that draws its own controls with Skia, on the GPU. Chosen over WinUI 3 (decided in devnotes #72) |
 | Pen input | **[WinPenKit](https://github.com/TheSevenPens/WinPenKit)** and **WinPenKit.Avalonia** | Wintab and Windows pointer input behind one interface, with the traps already handled. It is to this track what Pointer Events are to the web track: given, not rebuilt |
 | Drawing | The document on the CPU, exactly as the core pages say; shown through Avalonia's Skia renderer on the GPU | Painting must be exact and testable; showing it must be fast ([Surface and display](1-surface-and-display.md)) |
