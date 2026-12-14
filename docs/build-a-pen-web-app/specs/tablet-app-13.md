@@ -1,5 +1,5 @@
 ---
-description: Draft. The spec for the tablet app - a second, separate web app on the same core as the stage 5 painting app, designed for a 13-inch pen and touch display (Wacom Movink 13): the pen draws, touch works the controls, no keyboard. Its purpose is to prove the user interface is separate from the core.
+description: Draft. The spec for the tablet app - a second, separate web app on the same core as the stage 5 painting app, designed for a 13-inch pen and touch display (Wacom Movink 13), where the pen draws, touch works the controls, and there is no keyboard. Its purpose is to prove the user interface is separate from the core.
 ---
 
 # The tablet app (13-inch)
