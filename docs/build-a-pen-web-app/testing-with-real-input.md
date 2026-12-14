@@ -23,6 +23,15 @@ Use all of them for what each is good at. The real-pen test ([Layer 6](6-live-in
 
 **A test only catches bugs in the layers it passes through.** The barrel rotation bug is the example. Chrome on Windows before version 157 reported `twist` as 0 to 179, twice per turn ([the twist bug](6-live-input.md#known-chromium-bug-twist-on-windows-before-157)). The bug was in Chrome's conversion of the pen data it gets from Windows. Script-made events and the DevTools Protocol both enter the browser after that conversion, so they hand the page whatever rotation the test chose, and a test of rotation passes even on a Chrome that has the bug. Only input that comes through Windows, injected or from a real pen that reports rotation, can show it. When the Gemini build for [devnotes #61](https://github.com/TheSevenPens/devnotes/issues/61) tested its rotation brush with script-made events and the DevTools Protocol, every check passed, and those checks could not have seen the bug either way. It then injected pen input through Windows, the one path that could: a `twist` of 225° arrived intact, which confirms the fix in Chrome 159. So when a check passes, ask which layers its input went through.
 
+**Trusted is not the same as realistic.** A test also only catches the bugs its *input* can provoke. In stage 5, every check passed, with script-made and DevTools Protocol input at six display scales, and Seven's first minutes with a real pen found four bugs ([devnotes #103](https://github.com/TheSevenPens/devnotes/issues/103)). The test strokes had been too tidy, in four ways a real pen is not:
+
+* **Positions in whole CSS pixels.** Zoomed out on a large document, each step of the pen is several document pixels, a staircase; tests used exact, fractional positions ([Vector layers](vectors/17-vector-layers.md#real-pen-input-is-a-staircase-when-zoomed-out)).
+* **Slow, shallow, light strokes.** Tests drew quick, confident curves at medium pressure; artists also draw slowly, nearly straight, and lightly, with big brushes.
+* **Many samples close together.** A pen sends about 200 samples a second, in coalesced bursts; tests sent a few widely spaced ones, so work done per sample looked cheap.
+* **Unlike neighbours.** Tests used strokes of the same width; real lines are thick against thin.
+
+So, besides recordings from Stroke Corpus, make test strokes the way a pen would: round positions to the CSS pixels of the view they are drawn in, draw slowly and at light pressure as well as fast, send samples at pen rates in coalesced events, and mix sizes. And go to a real pen early, not only at the end.
+
 ## Chrome DevTools Protocol
 
 [`Input.dispatchMouseEvent`](https://chromedevtools.github.io/devtools-protocol/tot/Input/#method-dispatchMouseEvent) with `pointerType: "pen"` sends input into the browser as if it came from a pen. The page receives trusted pen events, and pointer capture works.

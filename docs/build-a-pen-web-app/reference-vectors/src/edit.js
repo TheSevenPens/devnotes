@@ -48,7 +48,7 @@ export function moveAnchor(st, i, dx, dy) {
 // An end of a stroke: { id, end: 'start' | 'end' }.
 export function reverse(st) {
   const anchors = st.anchors.slice().reverse().map(a => ({ ...a, ix: a.ox, iy: a.oy, ox: a.ix, oy: a.iy }));
-  return measure({ ...st, anchors });
+  return measure({ ...st, anchors, clipStart: st.clipEnd ?? null, clipEnd: st.clipStart ?? null });
 }
 const endPoint = (st, end) => { const a = end === 'start' ? st.anchors[0] : st.anchors.at(-1); return [a.x, a.y]; };
 
@@ -64,7 +64,7 @@ export function connect(strokes, a, b) {
     const anchors = A.anchors.map(x => ({ ...x }));
     anchors.at(-1).ox = (first.x - last.x) / 3; anchors.at(-1).oy = (first.y - last.y) / 3; anchors.at(-1).corner = true;
     anchors[0].ix = (last.x - first.x) / 3; anchors[0].iy = (last.y - first.y) / 3; anchors[0].corner = true;
-    const joined = measure({ ...A, anchors, closed: true });
+    const joined = measure({ ...A, anchors, closed: true, clipStart: null, clipEnd: null });
     return strokes.map(s => s.id === A.id ? joined : s);
   }
   const P = a.end === 'end' ? A : reverse(A), Q = b.end === 'start' ? Bs : reverse(Bs);
@@ -72,7 +72,8 @@ export function connect(strokes, a, b) {
   const l = pa.at(-1), f = qa[0];
   l.ox = (f.x - l.x) / 3; l.oy = (f.y - l.y) / 3; l.corner = true;
   f.ix = (l.x - f.x) / 3; f.iy = (l.y - f.y) / 3; f.corner = true;
-  const joined = measure({ ...P, id: A.id, anchors: [...pa, ...qa] });
+  // The joined ends are no longer ends: their clips go. The outer ends keep theirs.
+  const joined = measure({ ...P, id: A.id, anchors: [...pa, ...qa], clipStart: P.clipStart ?? null, clipEnd: Q.clipEnd ?? null });
   return strokes.filter(s => s.id !== Bs.id).map(s => s.id === A.id ? joined : s);
 }
 

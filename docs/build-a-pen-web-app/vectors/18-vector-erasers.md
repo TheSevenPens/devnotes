@@ -56,6 +56,37 @@ A line trimmed this way **ends exactly on another line**: a T-junction. The arti
 
 ![A loop drawn as one line, with its centre line shown in orange as Clip Studio Paint's path display does. Left: erasing its right tail. Middle: the tail is gone, and the line now ends exactly at the old crossing, on its original course; erasing its other end. Right: the line was erased back to that junction, leaving the loop.](images/trimmed-ends.png)
 
+### Finding crossings exactly
+
+Find crossings roughly first, between the flattened lines (short straight pieces, half a pixel or less), then make each exact on the curves themselves with Newton's method. With `A(a)` and `B(b)` the two curves, and `A'`, `B'` their derivatives:
+
+```
+repeat until the step is tiny:
+  f   = A(a) − B(b)                      // the gap, a 2-vector
+  da  = A'(a);  db = B'(b)
+  det = −da.x × db.y + db.x × da.y       // of the 2×2 matrix [da, −db]
+  a  += (f.x × db.y − db.x × f.y) / det    // solves [da, −db] · (Δa, Δb) = −f
+  b  += (f.x × da.y − da.x × f.y) / det
+```
+
+Check the signs against VE9: Gemini's build had one wrong, and VE9 caught it. When testing a stroke **against itself**:
+
+* skip the pairs of flattened pieces that are neighbours, or every anchor counts as a crossing (where one piece ends the next begins);
+* but do test a segment against the rest of **itself**: one cubic segment can loop and cross itself;
+* and when looking for the stroke's **own end** resting on it (the loop test), leave out the stretch next to that end, or the end is found resting on itself.
+
+For the nearest point to an end (for ends resting on a line), use Newton's method too: a coarse search stalls at about a thousandth of a pixel, short of the millionth VE9 asks for.
+
+### Trimmed ends are cut off flush
+
+A thick line trimmed at a thin one still has its **round end**, centred on the crossing, so it sticks out past the thin line by its own radius, a half-disc of ink where the artist erased (Gemini's build showed a 67-pixel bump on a 150-pixel line meeting a 15-pixel one, devnotes #103). Cutting the centre line exactly is necessary for the geometry, and not enough for the pixels.
+
+![Left: a thick line crossed by a thin one, and an eraser on the thick line's right end. Middle: trimmed up to the intersection, its round end still sticks out past the thin line. Right: the trimmed end cut off flush along the thin line.](images/flush-ends.png)
+
+So an end trimmed at a crossing (or at an end resting on a line) also gets a **clip**: a straight line through the crossing, along the direction of the line it was trimmed at, keeping the side the stroke lies on. When drawing, apply it only to the stroke's **dabs within one radius of that end**, by dab distance, not to the whole stroke: a stroke that loops and crosses itself has another, perhaps thin, leg passing through the same place, and that leg must not be cut (check VE10). The centre line is unchanged. Save the clip with the stroke (a point and a direction for each end), keep it on a piece that keeps that end, and drop it when the end stops being an end (Connect) or is moved by hand. A straight clip line is exact for a straight thin line; for a thin line curving tightly under a very thick one, Gemini's build follows the curve's bend as well.
+
+Clip Studio Paint was not checked for this; the flush end is this app's choice, from Seven's testing.
+
 ### Which lines stop it
 
 The eraser has a **scope** for which strokes can stop it, with the three choices Clip Studio Paint's fill bucket has (the bucket of [page 13](../painter-depth/13-fill.md) has two of them so far; *reference layers*, a mark the artist puts on layers to look at but not paint on, comes with this stage, for the eraser and the bucket alike):
@@ -92,7 +123,22 @@ Clip Studio Paint shows nothing until the pen touches. An app could do better, s
 
 ## Speed
 
-A comic page can hold thousands of strokes. Keep a **bounding box for each stroke and each segment**, so the eraser only tests strokes it can reach, and finds crossings only for strokes it has touched, against only the strokes whose boxes overlap them. Redraw only the tiles the removed and remaining dabs touch ([page 17](17-vector-layers.md#drawing-a-stroke)). Measure a swipe across a page of a thousand strokes; each frame should stay well inside the budget of [Performance](../performance.md).
+A comic page can hold thousands of strokes. Keep a **bounding box for each stroke and each segment**, so the eraser only tests strokes it can reach, and finds crossings only for strokes it has touched, against only the strokes whose boxes overlap them. Redraw only the tiles the removed and remaining dabs touch ([page 17](17-vector-layers.md#drawing-a-stroke)).
+
+### Erasing while the pen moves: only what changes
+
+The result of a swipe is defined by the whole path against the snapshot. **Working that out again at every pen sample, and redrawing every stroke it returns, is far too slow**: a pen sends 200 samples a second, and redrawing a big stroke takes milliseconds. Gemini's build did this, and also compared each new result with the last by object identity, which is always "changed" because cutting makes new objects: a swipe over a thick line stalled for one to two seconds (devnotes #103). Erasing only ever removes more, so keep a **session** for the swipe:
+
+* For each stroke the swipe has touched, keep **what is erased so far**: a flag (whole line); which spans between crossings (up to intersection; the crossings are found once, against the snapshot, when the stroke is first touched); or the erased stretches (touched part only).
+* For each new sample, test **only the new piece of the path**, from the previous point to this one, against only the strokes whose boxes it reaches.
+* A stroke has **changed only when something new is erased from it**. Redraw only those. Rubbing back and forth over a span already erased redraws nothing.
+* At pen-up, the session's result is the layer's new strokes, one undo step. Do not draw them all again: the screen already shows them.
+
+The session's result is exactly the whole swipe's (check VE11, in all three modes), and 120 samples rubbing out one thick stroke's tail redraw it once.
+
+**Draw the ink and the paths in the same frame.** The path display is on its own canvas, over the drawing. Drawing the ink to the screen straight away, inside the loop over a pen event's coalesced samples, while the paths wait for the next frame, shows the ink gone and the orange path still there, sometimes for a second when work piles up (Gemini's build did, with the drawing canvas in Chrome's low-latency `desynchronized` mode and the overlay not). Collect the changes, and draw both canvases in the same `requestAnimationFrame` ([Performance](../performance.md#part-2-draw-once-per-frame)).
+
+**What to measure:** a swipe of many samples across one large, thick stroke, not only many small ones: thousands of small strokes hide this problem, because each redraw is cheap. Count redraws (a structural check, like VE11's), and report the median and 95th-percentile frame times after the first frame, since the first swipe also pays one-off costs such as flattening every stroke it meets.
 
 ## Checks
 
@@ -109,6 +155,8 @@ From the [vectors reference](../reference-vectors/README.md):
 | VE7 | A reference layer's stroke stops the eraser only when the scope includes reference layers | Scope ignored |
 | VE8 | An end resting on a line stops the eraser there: Seven's loop test, and a T made by trimming | Junctions that do not stop it |
 | VE9 | A trimmed end lies exactly on the crossing, and on its original course | Crossings left approximate |
+| VE10 | A thick line trimmed at a thin one ends flush, with no ink past it; the thin leg of a stroke crossing itself is not clipped | Round ends left sticking out; clips applied to the whole stroke |
+| VE11 | 120 samples rubbing one stroke redraw it once; the session's result equals the whole swipe's, in every mode | Recomputing and redrawing at every sample |
 
 ## Things that go wrong
 
@@ -116,5 +164,8 @@ From the [vectors reference](../reference-vectors/README.md):
 * **Touching by ink, not by centre line,** so rubbing near a line erases it.
 * **Finding crossings in what the swipe has already cut,** so whole lines vanish.
 * **Trimmed ends that bend** towards the crossing instead of following their course, or land near it instead of on it.
+* **Trimmed ends left round,** sticking out past a thinner line.
+* **Recomputing the swipe and redrawing everything at every pen sample.**
+* **The ink and the paths drawn in different frames.**
 * **Crossing tests that miss a line crossing itself,** so erasing a loop's tail removes the loop.
 * **Pieces drawn afresh,** so the grain of what is left shifts ([page 17](17-vector-layers.md#where-the-dabs-go-so-nothing-shimmers)).

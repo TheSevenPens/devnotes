@@ -12,7 +12,7 @@ Being able to change a line after drawing it is the other half of why artists us
 
 The line, polyline, rectangle and ellipse tools make **ordinary strokes**, open or closed, drawn by the current brush. So the erasers, Connect, the control-point tools and filling all work on shapes and freehand lines alike, with nothing special-cased:
 
-* A **line** or **polyline**: straight segments, handles a third of the way along each, corners at every anchor.
+* A **line** or **polyline**: straight segments, handles a third of the way along each, corners at every anchor. (With the handles at a third and two thirds, a cubic is a straight line that moves along evenly with `t`, which keeps cutting it simple.)
 * A **rectangle**: a closed polyline of four corners.
 * An **ellipse**: four cubic quarter-arcs, closed, with no corners. The handles are 0.5523 of the radius (more precisely, 4(√2 − 1)/3); the curve is then within 0.03% of a true ellipse (check ED1).
 
@@ -67,9 +67,10 @@ Flat colours go on a pixel layer under the lines. With the lines on a vector lay
 How:
 
 1. **Draw the centre lines as walls**: one pixel wide, each pixel touching the next at least diagonally (step along each segment a quarter of a pixel at a time and mark the pixel under each step).
-2. **Flood from the tapped point to the four side neighbours only.** A wall whose pixels touch only at corners is still a wall to a fill that never moves diagonally; a fill that also spreads to diagonal neighbours slips through every diagonal step of a curved wall (ED4's fault proof).
-3. **Include the path:** add the wall pixels beside the filled area, so the fill reaches the centre line.
-4. Then the fill continues as page 13's: expand if asked, stay in the selection, fill the current pixel layer.
+2. **Ignore the vector layers' ink.** The reference's vector layers take part only through their centre lines. If the fill also looks at their drawn ink, as a fill that samples "all visible layers" would, dabs of a scattered or thick brush that fall inside the shape stop the fill short of the centre line, leaving holes (Gemini's build found this, devnotes #103). Pixel layers in the reference still count as before.
+3. **Flood from the tapped point to the four side neighbours only.** A wall whose pixels touch only at corners is still a wall to a fill that never moves diagonally; a fill that also spreads to diagonal neighbours slips through every diagonal step of a curved wall (ED4's fault proof).
+4. **Include the path:** add the wall pixels beside the filled area, so the fill reaches the centre line.
+5. Then the fill continues as page 13's: expand if asked, stay in the selection, fill the current pixel layer.
 
 The vector layers the bucket looks at are its **reference**, as for the eraser's scope ([page 18](18-vector-erasers.md#which-lines-stop-it)).
 

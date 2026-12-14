@@ -100,7 +100,10 @@ export function nearest(st, p, allow = () => true) {
   return { s: best, d: Math.hypot(...sub2(pointAt(st, best), p)) };
 }
 
-export function crossings(st, barriers) {
+// The same, with the direction of the line st stops at, for clipping a trimmed end (below).
+export function crossings(st, barriers) { return crossingsWithLines(st, barriers).map(c => c.s); }
+
+export function crossingsWithLines(st, barriers) {
   const A = centreLine(st, 0.5), out = [], n = segments(st), eps = 1e-9;
   const hit = (P, Q) => {
     const res = [];
@@ -120,35 +123,43 @@ export function crossings(st, barriers) {
     const nb = segments(b);
     for (const h of hit(A, centreLine(b, 0.5))) {
       const [sa, sb] = refine(st, h.sa, b, h.sb);
-      if (inside(sa, n, st.closed) && inside(sb, nb, b.closed)) out.push(sa);
+      if (inside(sa, n, st.closed) && inside(sb, nb, b.closed)) out.push({ s: sa, dir: tangentAt(b, sb) });
     }
   }
   // Crossing itself: segments of the line that are not neighbours.
   for (const h of hit(A, A)) {
     if (h.j <= h.i + 1) continue;
     if (st.closed && h.i === 1 && h.j === A.length - 1) continue;
-    out.push(...refine(st, h.sa, st, h.sb));
+    const [sa, sb] = refine(st, h.sa, st, h.sb);
+    out.push({ s: sa, dir: tangentAt(st, sb) }, { s: sb, dir: tangentAt(st, sa) });
   }
   // Ends resting on the line: the barriers' ends, and st's own (away from that end itself).
   const endsOf = b => b.closed ? [] : [pointAt(b, 0), pointAt(b, segments(b))];
-  for (const b of barriers) if (b.id !== st.id) for (const e of endsOf(b)) {
+  for (const b of barriers) if (b.id !== st.id) endsOf(b).forEach((e, k) => {
     const q = nearest(st, e);
-    if (q && q.d <= END_ON && inside(q.s, n, st.closed)) out.push(q.s);
-  }
+    if (q && q.d <= END_ON && inside(q.s, n, st.closed)) out.push({ s: q.s, dir: tangentAt(b, k ? segments(b) : 0) });
+  });
   if (!st.closed) for (const [e, s0] of [[pointAt(st, 0), 0], [pointAt(st, n), n]]) {
     const far = s => Math.abs(lengthTo(st, s) - lengthTo(st, s0)) > 4 * END_ON + 1;
     const q = nearest(st, e, far);
-    if (q && q.d <= END_ON && far(q.s) && inside(q.s, n, false)) out.push(q.s);
+    if (q && q.d <= END_ON && far(q.s) && inside(q.s, n, false)) out.push({ s: q.s, dir: tangentAt(st, s0) });
   }
-  out.sort((a, b) => a - b);
-  return out.filter((v, i) => i === 0 || v - out[i - 1] > 1e-6);
+  out.sort((a, b) => a.s - b.s);
+  return out.filter((v, i) => i === 0 || v.s - out[i - 1].s > 1e-6);
 }
 
 // The pieces of st left after removing the given open intervals of s, as strokes. For a
 // closed stroke, cuts are cyclic, and what is left is open.
-function keep(st, cuts) {
+// lines: for 'intersection', the crossings with their lines, so each end trimmed at a
+// crossing gets a clip along that line (see clipAt).
+function keep(st, cuts, lines = null) {
   const n = segments(st), out = [];
-  const piece = (a, b) => { const p = sub(st, a, b); if (pieceLen(p) >= 0.5) out.push({ ...p, id: `${st.id}.${pieceId++}` }); };
+  const piece = (a, b) => {
+    const p = sub(st, a, b);
+    if (pieceLen(p) < 0.5) return;
+    if (lines) { p.clipStart = clipAt(st, lines, a, 1) ?? p.clipStart; p.clipEnd = clipAt(st, lines, b, -1) ?? p.clipEnd; }
+    out.push({ ...p, id: `${st.id}.${pieceId++}` });
+  };
   if (!cuts.length) return [st];
   cuts = [...cuts].sort((x, y) => x[0] - y[0]);
   if (!st.closed) {
@@ -165,6 +176,23 @@ function keep(st, cuts) {
   return out;
 }
 const pieceLen = p => lengthTo(p, segments(p));
+
+// A thick line trimmed where it crosses a thin one would keep its round end, sticking out
+// past the thin line by its own radius. The trimmed end is instead cut off flush along the
+// line it was trimmed at: a half-plane through the crossing, along that line's direction,
+// keeping the side the piece lies on. Only the dabs near that end are clipped (render() in
+// stroke.js), so another part of the same stroke passing through the same place, as in a
+// loop, is untouched. The centre line itself is not changed.
+function clipAt(st, lines, s, inward) {
+  const n = segments(st), m = st.closed ? ((s % n) + n) % n : s;
+  const c = lines.find(l => Math.abs(l.s - m) < 1e-9 || (st.closed && Math.abs(Math.abs(l.s - m) - n) < 1e-9));
+  if (!c) return null;
+  const p = pointAt(st, s), len = Math.hypot(c.dir[0], c.dir[1]) || 1;
+  let nx = -c.dir[1] / len, ny = c.dir[0] / len;
+  const q = pointAt(st, s + inward * 1e-3);
+  if ((q[0] - p[0]) * nx + (q[1] - p[1]) * ny < 0) { nx = -nx; ny = -ny; }
+  return { x: p[0], y: p[1], nx, ny };
+}
 
 // Cuts for 'intersection': the spans between neighbouring crossings that the eraser touched.
 function spanCuts(st, T, hits) {
@@ -199,9 +227,96 @@ export function erase(strokes, path, R, mode, { barriers = strokes, snapshot = t
     if (!hits.length) { out.push(st); continue; }
     if (mode === 'whole') continue;
     if (mode === 'touched') { out.push(...keep(st, hits)); continue; }
-    const cuts = spanCuts(st, crossings(st, barriers), hits);
+    const lines = crossingsWithLines(st, barriers);
+    const cuts = spanCuts(st, lines.map(c => c.s), hits);
     if (cuts === 'all') continue;
-    out.push(...keep(st, cuts));
+    out.push(...keep(st, cuts, lines));
   }
+  return out;
+}
+
+// ---- erasing while the pen moves --------------------------------------------------------
+// erase() above defines the result of a swipe. Recomputing it for the whole path at every
+// pen sample, and redrawing every stroke it returns, is correct and far too slow: a pen
+// sends 200 samples a second, and a big stroke takes milliseconds to redraw (Gemini's
+// build stalled for one to two seconds this way, devnotes #103). An app keeps a session
+// instead, using what erasing guarantees: it only ever removes more. So:
+//   * keep, per touched stroke, what is erased so far: a flag (whole line), which spans
+//     between crossings (up to intersection; the crossings are found once, against the
+//     snapshot), or the erased intervals (touched part only);
+//   * for each new sample, test only the new piece of the path, [previous point, point],
+//     and only against strokes whose box it reaches;
+//   * report a stroke as changed only when something new is erased from it, and redraw
+//     only those. A swipe that keeps rubbing out the same span redraws nothing more.
+// result() gives the same strokes as erase() on the whole path.
+export class EraseSession {
+  constructor(strokes, R, mode, { barriers = strokes } = {}) {
+    Object.assign(this, { strokes, R, mode, barriers });
+    this.state = new Map();             // stroke id -> what is erased so far
+    this.prev = null;
+    this.stats = { tested: 0, changed: 0 };
+    this.boxes = new Map(strokes.map(st => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const q of centreLine(st, 1)) { x0 = Math.min(x0, q.p[0]); y0 = Math.min(y0, q.p[1]); x1 = Math.max(x1, q.p[0]); y1 = Math.max(y1, q.p[1]); }
+      return [st.id, [x0, y0, x1, y1]];
+    }));
+  }
+  // Returns the ids of the strokes whose picture must be redrawn.
+  add(p) {
+    const piece = this.prev ? [this.prev, p] : [p], R = this.R, changed = [];
+    this.prev = p;
+    const bx0 = Math.min(...piece.map(q => q[0])) - R, bx1 = Math.max(...piece.map(q => q[0])) + R;
+    const by0 = Math.min(...piece.map(q => q[1])) - R, by1 = Math.max(...piece.map(q => q[1])) + R;
+    for (const st of this.strokes) {
+      const [x0, y0, x1, y1] = this.boxes.get(st.id);
+      if (x1 < bx0 || x0 > bx1 || y1 < by0 || y0 > by1) continue;
+      const s = this.state.get(st.id);
+      if (s && s.gone) continue;
+      this.stats.tested++;
+      const hits = touched(st, piece, R);
+      if (!hits.length) continue;
+      if (this.grow(st, hits)) { changed.push(st.id); this.stats.changed++; }
+    }
+    return changed;
+  }
+  // Adds hits to a stroke's erased state; true if anything new was erased.
+  grow(st, hits) {
+    let s = this.state.get(st.id);
+    if (this.mode === 'whole') { this.state.set(st.id, { gone: true }); return true; }
+    if (this.mode === 'touched') {
+      if (!s) this.state.set(st.id, s = { cuts: [] });
+      const before = s.cuts.reduce((k, [u, v]) => k + v - u, 0);
+      s.cuts = merge([...s.cuts, ...hits]);
+      return s.cuts.reduce((k, [u, v]) => k + v - u, 0) > before + 1e-12;
+    }
+    if (!s) {
+      const lines = crossingsWithLines(st, this.barriers), n = segments(st), T = lines.map(c => c.s);
+      const spans = st.closed ? (T.length ? T.map((t, j) => [t, j + 1 < T.length ? T[j + 1] : T[0] + n]) : [[0, n]]) : [0, ...T, n].slice(0, -1).map((t, j) => [t, [...T, n][j]]);
+      this.state.set(st.id, s = { lines, spans, erased: spans.map(() => false) });
+    }
+    const n = segments(st);
+    let grew = false;
+    s.spans.forEach(([a, b], j) => {
+      if (!s.erased[j] && hits.some(([u, v]) => [-n, 0, n].some(o => u + o < b && v + o > a))) { s.erased[j] = true; grew = true; }
+    });
+    return grew;
+  }
+  result() {
+    const out = [];
+    for (const st of this.strokes) {
+      const s = this.state.get(st.id);
+      if (!s) { out.push(st); continue; }
+      if (s.gone) continue;
+      if (this.mode === 'touched') { out.push(...keep(st, s.cuts)); continue; }
+      if (s.erased.every(Boolean) || (!st.closed && s.lines.length === 0)) continue;
+      out.push(...keep(st, s.spans.filter((_, j) => s.erased[j]), s.lines));
+    }
+    return out;
+  }
+}
+function merge(iv) {
+  iv.sort((a, b) => a[0] - b[0]);
+  const out = [];
+  for (const [u, v] of iv) { const l = out.at(-1); if (l && u <= l[1] + 1e-9) l[1] = Math.max(l[1], v); else out.push([u, v]); }
   return out;
 }

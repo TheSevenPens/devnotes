@@ -16,7 +16,8 @@ const PW = 220, PH = 170, GAP = 16;
 function panel() {
   const w = PW * S, h = PH * S, px = new Float32Array(w * h * 3).fill(1);
   const over = (i, [r, g, b], a) => { px[i * 3] = r * a + px[i * 3] * (1 - a); px[i * 3 + 1] = g * a + px[i * 3 + 1] * (1 - a); px[i * 3 + 2] = b * a + px[i * 3 + 2] * (1 - a); };
-  const scale = st => ({ ...st, size: st.size * S, brush: { ...st.brush, scatter: st.brush.scatter * S }, anchors: st.anchors.map(a => ({ ...a, x: a.x * S, y: a.y * S, ix: a.ix * S, iy: a.iy * S, ox: a.ox * S, oy: a.oy * S, d: a.d * S })), loop: st.loop && st.loop * S });
+  const scale = st => ({ ...st, size: st.size * S, brush: { ...st.brush, scatter: st.brush.scatter * S }, anchors: st.anchors.map(a => ({ ...a, x: a.x * S, y: a.y * S, ix: a.ix * S, iy: a.iy * S, ox: a.ox * S, oy: a.oy * S, d: a.d * S })), loop: st.loop && st.loop * S,
+    clipStart: st.clipStart && { ...st.clipStart, x: st.clipStart.x * S, y: st.clipStart.y * S }, clipEnd: st.clipEnd && { ...st.clipEnd, x: st.clipEnd.x * S, y: st.clipEnd.y * S } });
   return {
     w, h, px,
     ink(strokes, col = [0.12, 0.13, 0.16]) { const a = new Float32Array(w * h); for (const s of strokes) render(scale(s), a, w, h); for (let i = 0; i < w * h; i++) if (a[i]) over(i, col, a[i]); },
@@ -80,6 +81,15 @@ function save(name, panels) {
   const trimmed = erase(loop, [[200, 25]], 5, 'intersection'), left = erase(trimmed, [[22, 25]], 5, 'intersection');
   const show = (strokes, path) => { const p = panel(); p.ink(strokes); p.centre(strokes, orange); if (path) p.eraser(path, 5); return p; };
   save('trimmed-ends.png', [show(loop, [[200, 25]]), show(trimmed, [[22, 25]]), show(left)]);
+}
+// 2c. A thick line trimmed at a thin one: the round end left as it was, and cut flush.
+{
+  const scene = () => [polyline([[20, 85], [200, 85]], { id: 'K', size: 44 }), polyline([[120, 15], [120, 155]], { id: 'N', size: 5 })];
+  const trimmed = erase(scene(), [[185, 85]], 4, 'intersection');
+  const orange = [0.95, 0.45, 0.05];
+  const show = (strokes, path) => { const p = panel(); p.ink(strokes); p.centre(strokes, orange); if (path) p.eraser(path, 4); return p; };
+  const unclipped = trimmed.map(st => ({ ...st, clipEnd: null, clipStart: null }));
+  save('flush-ends.png', [show(scene(), [[185, 85]]), show(unclipped), show(trimmed)]);
 }
 // 3. Centre lines, not ink.
 {
