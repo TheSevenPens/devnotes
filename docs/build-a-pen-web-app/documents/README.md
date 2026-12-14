@@ -25,10 +25,10 @@ The [documents reference](../reference-documents/README.md) implements pages 14 
 | Checks | Page |
 | --- | --- |
 | DC1–DC6 | [14. Documents and tabs](14-documents-and-tabs.md#checks) |
-| OR1–OR8 | [15. The file format](15-the-file-format.md#checks) |
+| OR1–OR9 | [15. The file format](15-the-file-format.md#checks) |
 | SV1–SV4 | [16. Saving, opening and autosave](16-saving-opening-and-autosave.md#checks) |
 
-`node test.mjs` runs all 18; `node check-faults.mjs` puts 18 known mistakes back one at a time, and each makes its check fail.
+`node test.mjs` runs all 19; `node check-faults.mjs` puts 20 known mistakes back one at a time, and each makes its check fail.
 
 **The reference is not an app.** It has no tabs on a screen and no file pickers: those are browser features, and the pages describe them; stage 4 asks an agent to build them, with checks in the browser. **Nothing here has been tried with a real pen**, and the files it writes have not yet been opened in Krita, MyPaint or GIMP: doing so is part of stage 4B's checks.
 

@@ -47,9 +47,15 @@ A 4000 × 3000 layer takes about a quarter of a second to encode as PNG on the m
 * **Show progress** in the status bar (*Saving Portrait.ora… 60%*), and keep the tab's • until the save has finished.
 * **One save at a time** per document. A second Ctrl+S during a save waits for it, and saves again only if there is something new.
 
+### Browser notes for the worker
+
+* **Opened straight from disk (`file://`), Chromium refuses to start a worker** from a file (`new Worker('encoder.js')` throws a `SecurityError`). The app must still start and save from `file://` (check E1 of [Verifying](../7-verifying.md)): when `location.protocol === 'file:'`, encode on the page itself, in small steps between frames, or start the worker from a `Blob` URL of its code.
+* **There is no `DOMParser` in a worker.** Reading `stack.xml` there needs a small XML reader of your own (the reference's is about 40 lines), which also keeps attribute order fixed for deterministic saves.
+* `CompressionStream` and `DecompressionStream` work in workers; mind `deflate` (PNG) and `deflate-raw` (zip) ([page 15](15-the-file-format.md#exact-pixels)).
+
 ## Opening
 
-* **File → Open…** (Ctrl+O): `showOpenFilePicker()` where available, which gives a handle so Save writes back to the same file; otherwise the `<input type="file">`. Accept `.ora`, and plain images (PNG, JPEG, WebP), which open as a one-layer document of their size, unsaved, with no file (Save asks where, so a reference photo is never overwritten by an `.ora` by accident).
+* **File → Open…** (Ctrl+O): `showOpenFilePicker()` where available, which gives a handle so Save writes back to the same file; otherwise the `<input type="file">`. Accept `.ora`, and plain images (PNG, JPEG, WebP), which open as a one-layer document of their size **with no file**: Save asks where, so a reference photo is never overwritten by an `.ora` by accident. Such a document has no unsaved changes until it is edited, so closing an untouched reference photo does not ask.
 * **Drag and drop** a file onto the window: a drop on the canvas area opens it as a new document; on the Layers panel, imports it as a layer ([Layer management](../../painting-app-ui/layer-management.md)). In Chromium, `DataTransferItem.getAsFileSystemHandle()` gives a handle for dropped files too.
 * **Errors and warnings** from reading (page 15) are shown before the document opens: refused files say why; warnings (pixels cut off, modes not available, a newer version's layers) are listed, and the document opens.
 * **A document opened from a file is saved**: nothing to lose yet. Opening a file that is already open brings its tab forward (page 14).
@@ -94,7 +100,7 @@ At startup, look for snapshots. If there are any, before anything else:
 └─────────────────────────────────────────────────────────┘
 ```
 
-Recovered documents open as unsaved, under their old names, with their file handles if they had them (store the handle with the snapshot), so Save writes back to where they came from, after a permission prompt. Discarding asks for confirmation. Recovery must handle **several tabs of the app**: a snapshot belongs to the app instance that wrote it, and another instance that is still running must not offer it; use a `BroadcastChannel` or the Web Locks API to tell live instances from dead ones.
+Recovered documents open as unsaved, under their old names, with their file handles if they had them (store the handle with the snapshot), so Save writes back to where they came from, after a permission prompt. Discarding asks for confirmation. Recovery must handle **several tabs of the app**: a snapshot belongs to the app instance that wrote it, and another instance that is still running must not offer it. Use the **Web Locks API**: each instance holds a lock named after itself for as long as it runs (`navigator.locks.request('instance:' + id, () => new Promise(() => {}))`), and the browser releases it the moment the tab closes or crashes. At startup, `navigator.locks.query()` lists the instances still alive, with no waiting for replies; offer only snapshots whose instance is not among them. (A `BroadcastChannel` can do it too, but only by asking and waiting for answers that may never come.)
 
 ## Leaving with unsaved work
 
@@ -111,7 +117,7 @@ From the [documents reference](../reference-documents/README.md):
 | SV3 | A snapshot that fails halfway leaves the previous one whole and recoverable | Overwriting a snapshot in place |
 | SV4 | Autosave never marks a document saved; a failed save leaves it unsaved; a save that works removes its snapshot | Autosave mistaken for saving |
 
-These are tested with a store in memory and a fake clock. In the app, also test with the real storage: fill the quota on purpose, kill the tab in the middle of a snapshot (close it from a script after the first write), and reload.
+These are tested with a store in memory and a fake clock. In the app, also test with the real storage: fill the quota on purpose, and **crash** the app in the middle of a snapshot. A crash means killing the browser's process, not reloading or navigating away: a page with unsaved work answers those with the `beforeunload` question, which stops an automated test. Gemini's test started Chrome with its own profile folder, stopped the app after the first write of a snapshot, killed Chrome's whole process tree, started Chrome again on the same profile, and checked that recovery offered the previous snapshot ([devnotes #99](https://github.com/TheSevenPens/devnotes/issues/99)). For file handles without a person to click the picker, the **origin private file system** (`navigator.storage.getDirectory()`) gives real `FileSystemFileHandle`s to save to and open from.
 
 ## Things that go wrong
 

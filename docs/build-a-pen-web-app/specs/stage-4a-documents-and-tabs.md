@@ -44,7 +44,7 @@ An artist paints with a reference open beside the painting: a photo of a pose, a
 | Element | What it does |
 | --- | --- |
 | File → New… (and **+** on the tab strip) | The new document dialog of [page 14](../documents/14-documents-and-tabs.md#making-a-new-document): name, preset, width and height in pixels, swap, background (white, transparent, a colour), the memory a layer will take and what is left. Create is disabled, with the reason beside the field, for sizes that are not whole numbers from 1 to 16384, or do not fit in memory. The new document opens in a tab to the right of the front one, fitted |
-| File → Open image… | Opens a PNG, JPEG or WebP as a new document of its size, one layer, unsaved, with no file. Also by dropping an image on the canvas. (Dropping on the Layers panel imports it as a layer, as in 3A) |
+| File → Open image… | Opens a PNG, JPEG or WebP as a new document of its size, one layer, with no file (so Save asks where), and no unsaved changes until it is edited (so closing an untouched reference does not ask). Also by dropping an image on the canvas. (Dropping on the Layers panel imports it as a layer, as in 3A) |
 | Tab | The document's name; **•** when it has unsaved changes; **×** closes it. Click to bring it to the front. The window title shows the front document's name and mark |
 | ▾ at the end of the strip | Lists every open document; shown when the tabs do not fit (the strip scrolls) |
 | File → Close | Closes the front document; asks first if it has unsaved changes ([page 14](../documents/14-documents-and-tabs.md#closing)): *Save* is greyed out until 4B, with a note saying so; *Don't save*; *Cancel* |
@@ -52,7 +52,7 @@ An artist paints with a reference open beside the painting: a photo of a pose, a
 | View → Next document, Previous document | Keys only where the browser lets them through ([page 14](../documents/14-documents-and-tabs.md#keys)) |
 | Copy, paste between documents | The clipboard from 3C is the app's, not a document's: copy in one, paste in another as a new layer, at the same position, as a floating selection to move |
 | Eyedropper | Picks from the front document; the colour it picks is the app's, so it is there in every tab |
-| Status bar | *Memory*: layers and undo of all open documents, against one budget |
+| Status bar | *Memory*: layers and undo of all open documents, against one budget. It replaces the *undo* figure the status bar had since 2A |
 
 Everything from earlier stages works in every document, independently: layers, history, view, selection, transforms, the brush cache. The tools, brushes, their settings, colours and panels are the app's, the same in every tab.
 

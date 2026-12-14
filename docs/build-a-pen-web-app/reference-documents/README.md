@@ -10,8 +10,8 @@ Several open documents, the app's file format and autosave, checked against the 
 | `src/png.js` | 8-bit PNG encoding and decoding (RGBA and grey), and exact conversion between premultiplied and straight alpha |
 | `src/xml.js` | Just enough XML for `stack.xml`, with namespaces |
 | `src/autosave.js` | Autosave to the browser's storage: when to take a snapshot, writing it safely, recovering it |
-| `test.mjs` | Checks DC1–DC6, OR1–OR8, SV1–SV4 |
-| `check-faults.mjs` | Puts 18 known mistakes back one at a time; each must fail its check |
+| `test.mjs` | Checks DC1–DC6, OR1–OR9, SV1–SV4 |
+| `check-faults.mjs` | Puts 20 known mistakes back one at a time; each must fail its check |
 
 ```
 node test.mjs

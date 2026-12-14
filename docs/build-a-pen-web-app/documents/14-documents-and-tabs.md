@@ -105,7 +105,7 @@ Each document's layers are in memory whether its tab is in front or not, and a b
 
 * **Keep one budget for the whole app,** not one per document, and show memory in use (the status bar's undo figure becomes *memory: layers + undo*). Undo's own budget is shared too: when it is exceeded, drop the oldest steps of the documents in the background first.
 * **Before making or opening a document**, check that it fits: its layers, plus room for its cached picture (check DC6). If it does not, say so, with the numbers, and suggest closing a document. A refused `new Uint8ClampedArray()` throws a `RangeError`; catch it, and report it the same way, rather than leaving a half-made document.
-* **Documents not in front** do not need their cached pictures (page 6's cache below the painted layer, and the screen's composite). Drop them when a tab goes to the back, and rebuild them when it comes forward: one full render, a fraction of a second.
+* **Documents not in front** do not need their cached pictures (page 6's cache below the painted layer, and the screen's composite). Drop them when a tab goes to the back, and rebuild them when it comes forward: one full render, a fraction of a second. **Rebuild only the screen's picture.** The cache below the painted layer is for strokes: build it when a stroke starts, as page 6 says, not during the switch. Gemini's build first filled that cache for the whole document on every switch, about 48 MB on a 4000 × 3000 document of ten layers, and a switch took 650 ms; without it, and skipping transparent pixels four at a time, under 210 ms ([devnotes #99](https://github.com/TheSevenPens/devnotes/issues/99)).
 
 ## Keys
 

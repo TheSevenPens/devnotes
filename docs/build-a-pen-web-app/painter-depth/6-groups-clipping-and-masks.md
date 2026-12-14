@@ -58,6 +58,7 @@ Store a mask like a layer, at document size, in 8 bits: 255 is fully shown. Then
 
 * **Painting on a mask** uses the same brushes as painting on a layer, with one difference: the brush paints grey, taken from the current colour's lightness, instead of colour. Always show whether the brush is painting the layer or its mask.
 * **The eraser on a mask hides** (paints black) in this reference: erasing means "less of this layer here", whatever is being painted. This has not been checked against every app, and some let the artist choose; say what yours does.
+* **A mask can be disabled** (Shift-click its thumbnail, in most apps): it stays, unchanged, but is not applied, so the artist can compare with and without it. Keep it as a flag on the node, and save it ([page 15](../documents/15-the-file-format.md#the-apps-extensions)).
 * **A mask on an isolated group** hides the group's finished picture; on a pass-through group, it applies to each child; on an adjustment, it sets where the adjustment applies (page 7).
 
 ## The stroke in progress, on every kind of layer

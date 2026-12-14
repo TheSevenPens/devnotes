@@ -1,7 +1,7 @@
 // Checks for the documents reference (Part 4, pages 14 to 16).   node test.mjs
 import { Workspace, MAX_SIDE } from './src/documents.js';
 import { writeOra, readOra, PW } from './src/ora.js';
-import { readZip, writeZip } from './src/zip.js';
+import { readZip, writeZip, crc32 } from './src/zip.js';
 import { decodePng, encodePng } from './src/png.js';
 import { Autosaver, MemoryStore } from './src/autosave.js';
 import { Doc, layer, group, adjustment, addMask } from '../reference-compositing/src/composite.js';
@@ -43,14 +43,16 @@ function everything(W = 48, H = 36, { adjustments = true, groupExtras = true, in
     kids.push(hsl, adjustment('Levels', { kind: 'levels', inBlack: 0.1, inWhite: 0.9, gamma: 1.2, outBlack: 0, outWhite: 1 }, { opacity: 0.5 }),
       adjustment('Invert', { kind: 'invert' }, { visible: false }));
   }
-  kids.push(fill(layer('Ink', W, H), W, [20, 20, 20, 255], 3, 17, 45, 19));
+  const off = fill(layer('Mask off', W, H), W, [90, 200, 90, 200], 30, 20, 44, 30);
+  addMask(off, W, H, 0); off.maskEnabled = false;          // a disabled mask: kept, not applied
+  kids.push(off, fill(layer('Ink', W, H), W, [20, 20, 20, 255], 3, 17, 45, 19));
   d.root.children = kids;
   return d;
 }
 // The tree as plain data, to compare two documents node by node.
 const shape = d => {
   const node = n => ({ kind: n.kind, name: n.name, visible: n.visible, opacity: n.opacity, blend: n.blend, clip: !!n.clip,
-    isolated: n.isolated, locked: !!n.locked, alphaLock: !!n.alphaLock, adjust: n.adjust && JSON.stringify(n.adjust),
+    isolated: n.isolated, locked: !!n.locked, alphaLock: !!n.alphaLock, maskEnabled: n.maskEnabled !== false, adjust: n.adjust && JSON.stringify(n.adjust),
     mask: n.mask ? [...n.mask].join() : null, px: n.px ? [...n.px].join() : null, children: n.children?.map(node) });
   return JSON.stringify({ w: d.width, h: d.height, paper: d.paper, kids: d.root.children.map(node) });
 };
@@ -154,7 +156,7 @@ const doc0 = everything(), file0 = writeOra(doc0), entries0 = readZip(file0);
   // Save and open again: the same tree, node for node and pixel for pixel, and the same picture.
   const { doc, warnings } = readOra(file0);
   const a = pic(doc0), b = pic(doc);
-  check('OR2', 'save and open again gives back the same document: every layer, group, mask, adjustment, blend mode, setting and pixel, and so the same picture',
+  check('OR2', 'save and open again gives back the same document: every layer, group, mask (disabled ones too), adjustment, blend mode, setting and pixel, and so the same picture',
     shape(doc) === shape(doc0) && maxDiff(a, b) === 0 && warnings.length === 0, `tree same: ${shape(doc) === shape(doc0)}; picture differs by ${maxDiff(a, b)}; ${warnings.length} warnings`);
 }
 {
@@ -222,6 +224,28 @@ const doc0 = everything(), file0 = writeOra(doc0), entries0 = readZip(file0);
   const back = doc.root.children[0];
   check('OR6', 'a layer changed in another app that kept our attributes: what the other app saved wins, without the now out-of-date mask, with a warning',
     back.mask === null && back.px[2] === 255 && back.px[0] === 0 && warnings.some(w => /another app/.test(w)), `pixel 0: ${[...back.px.slice(0, 4)]}; mask ${back.mask ? 'kept' : 'dropped'}`);
+}
+{
+  // A later version's vector layer whose picture another app painted on, keeping our
+  // attributes (pw:src-crc no longer matches). Both are kept: the vector layer unchanged,
+  // and the other app's picture as a hidden pixel layer above it. Saved again, the data is
+  // byte for byte the same, and opening that file reports nothing new.
+  const W = 16, H = 16, strokes = new TextEncoder().encode('{"strokes":[]}');
+  const look = encodePng(new Uint8Array(W * H * 4).map((_, i) => i % 4 === 3 ? 255 : 10), W, H);
+  const edited = encodePng(new Uint8Array(W * H * 4).map((_, i) => i % 4 === 3 ? 255 : 200), W, H);
+  const xml = `<?xml version="1.0"?><image version="0.0.6" w="${W}" h="${H}" xmlns:pw="${PW}" pw:version="2"><stack>
+    <layer name="Lines" src="data/vec.png" pw:type="vector" pw:data="data/vec.json" pw:src-crc="${crc32(look).toString(16)}"/></stack></image>`;
+  const f = writeZip([{ name: 'mimetype', data: new TextEncoder().encode('image/openraster'), store: true },
+    { name: 'stack.xml', data: new TextEncoder().encode(xml) }, { name: 'data/vec.json', data: strokes }, { name: 'data/vec.png', data: edited }]);
+  const { doc, warnings } = readOra(f);
+  const [vec, pix] = doc.root.children;
+  let again = new Uint8Array(0), second = null;
+  try { again = writeOra(doc); second = readOra(again); } catch { /* saving it again, or opening that, failed */ }
+  const kept = readZip(again).find(e => e.name === 'data/vec.json');
+  check('OR9', 'a later version\'s layer whose picture was painted on in another app: its data is kept unchanged, and the other app\'s picture becomes a hidden pixel layer above it; reported once, not at every opening',
+    vec?.foreign && pix && !pix.foreign && !pix.visible && pix.px[0] === 200 && warnings.some(w => /another app/.test(w)) && kept && same(kept.data, strokes)
+      && second && !second.warnings.some(w => /another app/.test(w)) && second.doc.root.children.length === 2,
+    `layers: ${doc.root.children.map(n => `${n.name}${n.foreign ? ' (kept)' : ''}${n.visible ? '' : ' (hidden)'}`).join(', ')}; reported again after saving: ${second ? second.warnings.some(w => /another app/.test(w)) : 'could not save and open again'}`);
 }
 {
   // Saving is deterministic: the same document twice, and save, open, save, give the same bytes.
