@@ -1,0 +1,141 @@
+---
+description: The stages for the Windows track - what changes in each web stage spec when it is built as an Avalonia app on WinPenKit, the repository and launcher, and the brief for an agent building on Windows.
+---
+
+# Stages and the brief
+
+> **Draft.** The Windows track builds the **same stages** from the **same specs** as the web track ([Stage specs](../build-a-pen-web-app/specs/README.md)). The screens, every element, the rules, what is left out and the known limitations stay as the specs say. This page lists only what changes on Windows, then gives the brief.
+
+## What changes in every stage
+
+| In the web specs | On Windows |
+| --- | --- |
+| `stage-1/`, `stage-2a/`… folders, each an `index.html` | One project per stage: `src/Pen.App.Stage1`, `src/Pen.App.Stage2A`…, each an executable ([The solution](0-the-solution.md)) |
+| `shared/` | `Pen.Core`, `Pen.Interaction` and `Pen.Replay`, with no UI ([The solution](0-the-solution.md)) |
+| The launcher, `index.html` | `LAUNCHER.md`, with the same content, plus how to start each stage |
+| `test/` | `tests/` (xUnit projects, recordings, golden files) and `tools/run-checks.ps1` |
+| The page starts every way it is opened (E1 to E4) | The app starts with `dotnet run --project …`, from the built `.exe`, and from any working directory (it finds its files next to itself, not in the current directory) |
+| Pointer Events, coalesced events, pointer capture | WinPenKit sessions, draining, the window-wide capture region ([Live input](2-live-input.md)) |
+| `devicePixelRatio`, canvas sizing | `RenderScaling`, tile bitmaps in device pixels ([The surface and the display](1-surface-and-display.md)) |
+| Checks at six emulated scales | Arithmetic at six scales in unit tests; screen checks at the machine's scale; never change display settings ([Testing](5-testing.md#display-scales)) |
+| Script-made events, DevTools Protocol input | Replay, then `InjectSyntheticPointerInput` for the Avalonia Pointer path ([Testing](5-testing.md#pen-input-without-a-person)) |
+| `requestAnimationFrame` | `TopLevel.RequestAnimationFrame` ([Frames and speed](3-frames-and-speed.md)) |
+| Light, dark and System themes as CSS variables | Avalonia's theme variants (`RequestedThemeVariant`: Light, Dark, Default for System) and resources, from 2A |
+| Plain browser controls (2A) | Plain Avalonia controls: `Slider`, `NumericUpDown`, a plain color field. 2B replaces them, as on the web |
+| Icon-only buttons with tooltip and `aria-label` | Icon-only buttons with `ToolTip.Tip` and `AutomationProperties.Name` |
+| Target browser: Chrome on Windows and macOS | Windows 10 (1809 or later) and 11, x64. macOS and ARM64 are not tested |
+
+## Stage by stage
+
+**Stage 1: pen tester.** The readouts gain what Windows has and the browser hides: the **input API** in use, with a selector (Wintab or Avalonia Pointer, [Live input](2-live-input.md#which-input-api)); desktop X and Y with their fractions as well as canvas X and Y; raw pressure and `MaxPressure` as well as 0 to 1; all three barrel buttons on Wintab; the cursor (pen or eraser) and proximity. The status line also says "Wintab: no driver" when Wintab is chosen and missing. The checks gain WS1 to WS5, WI1 to WI6 and WP1 to WP3. Who it is for is the same: someone told "open this and see whether you can draw". It must start with nothing installed but the .NET runtime, or publish as one self-contained `.exe` (say which).
+
+**Stage 2A: painter engine.** No change beyond the table: the view, document, undo and pressure are the core's, and their checks port by ID.
+
+**Stage 2B: painting app.** Keys: the app owns every key, so the shortcuts the browser takes (Ctrl+N, Ctrl+W, Ctrl+T, F11) can be used, and Alt opens the menu bar. *Import layer* and *Export PNG* use the storage provider's dialogs ([Files and autosave](4-files-and-autosave.md)); "ask the browser to warn before leaving" becomes `Window.Closing`. The layer menu opens by right-click, and by long press in the docks ([Live input](2-live-input.md#windows-own-pen-behaviours)).
+
+**Stage 3 (A, B, C).** No change beyond the table.
+
+**Stage 4A: documents and tabs.** Ctrl+N, Ctrl+W and Ctrl+Tab work; drop the known limitation about browser keys. Closing the window with unsaved documents asks ([Files and autosave](4-files-and-autosave.md#leaving-with-unsaved-work)).
+
+**Stage 4B: saving and opening.** [Files and autosave](4-files-and-autosave.md) replaces the browser parts of page 16: paths instead of handles (Open recent is never hidden), a temporary file and a replace instead of `createWritable`, the thread pool instead of a worker, local app data and lock files instead of IndexedDB and Web Locks. Help → Storage shows the autosave folder and its size. Add WF1 to WF6.
+
+**Stage 5 (A, B).** No change beyond the table.
+
+**The tablet app.** Not planned for the Windows track yet.
+
+## The brief
+
+Make a brief as the [brief template](../build-a-pen-web-app/specs/brief-template.md) says, with this text in place of the template's. The placeholders are the template's; `{{APP_REPO}}` is the new repository, which Seven creates before the run.
+
+| Placeholder | This run |
+| --- | --- |
+| `{{AGENT}}` | ChatGPT (Codex), on Seven's Windows PC |
+| `{{APP_REPO}}` | *(the new repository)* |
+| `{{MACHINE}}` | Seven's Windows PC, at his desktop, with a pen tablet attached |
+| `{{EARLIER_RUNS}}` | The web track's agent-build issues |
+
+---
+
+*Brief starts here.*
+
+**For:** {{AGENT}}. This is a product brief. The requirements are the web track's stage specs, changed for Windows by the Windows track; this issue gives the background, says how to work and how the work will be judged, and asks for your feedback on the guide, which matters as much as the app.
+
+### Where things are
+
+| Name used below | Where |
+| --- | --- |
+| **The app repository** | [{{APP_REPO}}](https://github.com/{{APP_REPO}}): build here, and only here |
+| **The Windows track** | *Build a pen Windows app*: https://docs.sevenpens.com/devnotes/build-a-pen-windows-app. Start here |
+| **The guide** | *Build a pen web app*: https://docs.sevenpens.com/devnotes/build-a-pen-web-app. The Windows track says which of its pages to read, and which it replaces |
+| **The specs** | [Stage specs](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs), changed by [Stages and the brief](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/stages) |
+| **The guide repository** | [TheSevenPens/devnotes](https://github.com/TheSevenPens/devnotes): the source of both, under `docs/`. Read it; do not change it. This issue is in it, and so are your reports |
+| **WinPenKit** | [TheSevenPens/WinPenKit](https://github.com/TheSevenPens/WinPenKit): pen input on Windows. Add it as a git submodule at `external/WinPenKit` and reference its projects; do not copy its code into yours. Its Scribble apps are examples to read |
+| **Stroke Corpus** | [TheSevenPens/StrokeCorpus](https://github.com/TheSevenPens/StrokeCorpus): real recorded pen strokes |
+
+### Background
+
+The guide teaches how to build pen-aware painting apps, and it is written for AI agents as much as for people. Until now every build has been a web app. This run builds the same stages as a **Windows desktop app in C#**, with .NET 10, Avalonia and WinPenKit, to find out whether the guide's core (brushes, layers, undo, the view, compositing, files, testing) holds up away from the browser, and what a Windows app needs that the web guide never says.
+
+### This run
+
+A **fresh run**: stages 1, 2A and 2B, in order, in the app repository, which is empty except for what Seven put there. Do not reuse any web app's code, your own included: the point is to build from the guide's text.
+
+### Before you start
+
+1. **Read the Windows track's [overview](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app)**, then [The solution](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/0-the-solution) and [Stages and the brief](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/stages), then the specs' [overview](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs) and each stage's spec as you reach it. If this issue, the Windows track and a spec disagree, the Windows track wins over the spec on anything about the platform, and the spec wins on what to build; if something is unclear, ask here.
+2. **Note the guide commit you start from** and record it in `LAUNCHER.md`, as on the web. Note WinPenKit's commit too (the submodule records it).
+3. **Keep a reading log**: which pages you read, in what order, and which you skipped.
+4. **Do not read other agents' work, and do not copy the reference code.** Earlier runs are in {{EARLIER_RUNS}}; do not open them or their repositories. The guide's reference folders hold working JavaScript; their `test.mjs` files are the checks you port by ID ([Testing](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/5-testing#the-core-checks-ported-by-id)), and their fixtures are yours to copy. Write your own implementation from the explanations. If you read a reference's code to settle a question the text leaves open, say so, and treat it as a gap in the guide.
+
+### How to work
+
+**Start from the guide's text, not from what you already know.** When it does not cover something, or you believe it is wrong, note that and carry on. Note too where your own knowledge of .NET, Avalonia or Windows pulled you towards a different answer from the guide's.
+
+Build the steps below in order, and get each working, with its checks passing, before the next. **Report as you go: one comment here per numbered step**: what you built; what you checked and how; the speed numbers; the time spent building and verifying, separately; and that step's feedback on the guide.
+
+**Seven's PC is shared with Seven.** Never change its display settings, or any other Windows setting, for a test. Run injected pen input only with `--inject`, after saying so in the terminal, and stop if another window comes to the front ([Testing](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/5-testing#pen-input-without-a-person)). Install nothing system-wide beyond the .NET 10 SDK; NuGet packages are fine. If a step needs something more, ask here.
+
+**Stage 1: pen tester.**
+
+1. **The solution and pen data.** The repository in the Windows track's layout, WinPenKit as a submodule, `run-checks.ps1`, `LAUNCHER.md`. Then Layer 0: the readouts, the input API selector, nothing drawn. The app starts every way the stages page lists.
+2. **A surface and a sharp display.** The core's surface, tile bitmaps, one device pixel per pixel, the pen landing exactly under the tip; WS1 to WS5. Start the speed log.
+3. **Strokes and contact.** The pressure brushes, from recordings first (`--replay`), then live input with both APIs; WI1 to WI6.
+4. **The rest of stage 1.** Every stage 1 check, the faults put back, the launcher, the tag `stage-1-done`.
+
+**Stage 2A: painter engine.**
+
+5. **The shell and the view.** The app shell with both docks, themes, the view with every control, the pen under the tip in every view.
+6. **The document and undo.** The layer stack, the eraser, tile undo, the layer list, the long-session undo test.
+7. **Pressure and the brush keys.**
+8. **Finishing 2A.** The combined tests, the speed checks including PF8, stage 1's checks again, the tag `stage-2a-done`.
+
+**Stage 2B: painting app.**
+
+9. **Brushes and tools**, the color picker with favorites, promoted brush settings, the shortcut registry.
+10. **The layers panel**, with undo for all of it, import and both exports.
+11. **Brush settings and the rest of the app.**
+12. **Finishing 2B.** The combined tests, PF8 for every brush, the earlier checks again, the tag `stage-2b-done`.
+
+**13. The review**, as the web brief template's *The review* describes, with its eight headings, plus one more: **9. The Windows track** — what the web guide's pages got wrong or left out for a desktop app; what you needed from WinPenKit's documentation that the track should say itself; and which parts of the core were truly platform-free in practice.
+
+**Tags and the real pen.** Tag each stage when its automated checks pass, and carry on. Seven runs the real-pen checks for every stage at the end, from the checklist in each stage's report ([Testing](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/5-testing#what-only-a-real-pen-shows)); until then, show each stage's real-pen status as *pending*.
+
+### Your environment
+
+You are on {{MACHINE}}. You can open windows and read the screen, so the app's `--selftest` runs for real. You cannot use the pen yourself:
+
+- **Replay** recordings through the app's own conversion and frame loop: the main way to test.
+- **Injected pen input** (`InjectSyntheticPointerInput`) reaches the Avalonia Pointer path, not Wintab.
+- **Wintab** is tested by replay, and by Seven at the end.
+
+**Recorded strokes:** read Stroke Corpus's `FORMAT.md` first. The recordings are CC BY 4.0: credit Stroke Corpus and TheSevenPens if you include any.
+
+### How it will be judged
+
+1. **Automated checks**: the web references' checks ported by ID, each shown to fail with its fault put back; the Windows checks (WA, WS, V, WI, WP and, later, WF); the app's `--selftest` and `--replay` passing at the machine's scale; the display arithmetic at all six scales.
+2. **Each spec's *How it is checked* section**, as changed by the stages page.
+3. **The guide's evaluation checklist**, item by item, where it applies; say which items do not apply on Windows and why.
+4. **Speed:** the performance log for every stage, in a Release build, with the display's scale and refresh rate.
+5. **`run-checks.ps1`** runs everything and exits 0, from a fresh clone (with `git submodule update --init`).
+6. **The review**: how specific it is, and how useful for improving the guide.
+7. **A real pen:** Seven, at the end. Say what you could not verify.

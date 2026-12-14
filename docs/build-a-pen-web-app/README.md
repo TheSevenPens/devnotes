@@ -150,5 +150,6 @@ These are choices, not requirements. Each page says what changes if you choose d
 
 * [Other pen-aware web apps](related-projects.md): Kleki (Klecks), tldraw, perfect-freehand, Excalidraw and Photopea, with notes on how Klecks draws.
 * [Build a Scribble app](../build-a-scribble-app/README.md): the same approach for native Windows apps.
+* [Build a pen Windows app](../build-a-pen-windows-app/README.md) (draft): this guide's painting app built as a Windows desktop app in C#, with Avalonia and WinPenKit; which pages carry over and what replaces the rest.
 * [Rendering options for paint apps](../rendering-for-pen-apps.md): segments versus dabs, and Krita's spacing loop.
 * [Processing pen data](../processing-pen-data/README.md): smoothing and pressure quantization, which sit between layers 4 and 5.

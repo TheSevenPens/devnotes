@@ -1,0 +1,105 @@
+---
+description: Testing for the Windows track - the web references' checks ported to xUnit by ID, faults put back to prove the checks can fail, the app's --selftest and --replay, Avalonia.Headless UI tests, pen input without a person through replay and injection, display scales without touching the user's settings, and what is left for a real pen.
+---
+
+# Testing
+
+> **Replaces** the browser parts of [Verifying](../build-a-pen-web-app/7-verifying.md) and [Testing with real input](../build-a-pen-web-app/testing-with-real-input.md). **Keep from them:** a check is a claim with evidence; every check must be shown to fail when its fault is put back; report what was run, where and at what scale; and [Ways to make checks stronger](../build-a-pen-web-app/7-verifying.md#ways-to-make-checks-stronger) and [How painting apps test themselves](../build-a-pen-web-app/how-painting-apps-test-themselves.md), which are about the checks, not the browser.
+
+The agent works on Seven's Windows PC, at his desktop. That decides most of this page: tests can open real windows and read the real screen, but they share the machine with a person, so they must not take it over, and they must never change its settings.
+
+## What runs where
+
+| Kind | Where | Needs | Runs |
+| --- | --- | --- | --- |
+| The core's checks | `Pen.Core.Tests`, `Pen.Interaction.Tests` (xUnit) | Nothing: no window, no pen | Every build |
+| Faults put back | The same tests, built with faults switched on | Nothing | Every stage, before it is done |
+| UI checks | `Pen.App.Tests` with `Avalonia.Headless` | No real window | Every build |
+| The app's self-test | `Pen.App.StageN.exe --selftest` | A real window, visible, on the desktop | Every stage, while Seven is not drawing |
+| Replay | `--replay recording` | A real window | Every stage |
+| Injected pen | The self-test, through `InjectSyntheticPointerInput` | A real window, in front | Every stage, while Seven is not using the mouse |
+| Real pen | Seven, with a checklist | A tablet | At the end of each stage |
+
+`tools/run-checks.ps1` runs the first five rows (and the sixth with `-Inject`) and writes one report.
+
+## The core checks, ported by ID
+
+Each web reference has a `test.mjs` whose checks are the specification of its part of the core. Port them to xUnit, **one test per check, named by its ID** (`[Fact(DisplayName = "VE13 oval × bar: two crossings, none at the seam")]`), with the same inputs and the same limits. The web page that states each claim is the explanation; the test does not need to repeat it.
+
+* **Keep the fixtures.** Copy the references' fixture files (`engine1.json` and the others) and the Stroke Corpus files they use into `tests/`, unchanged, and load them from there. A fixture is a promise that old files still open and still draw the same.
+* **Same numbers, not "close enough".** Where a web check compares bytes, compare bytes. Where it has a tolerance, use that tolerance. If a .NET result differs from the web reference's by more, that is a finding: report it, do not widen the limit.
+* **The web reference as an oracle.** Where a reference can print its result for an input (pixels of a dab, a fitted curve, an encoded file), generate those outputs once with Node, store them in `tests/golden/`, and compare. This catches the places where C# and JavaScript arithmetic differ: integer division, rounding of `.5`, `Math.round` against `Math.Round` (which rounds `.5` to even by default), float against double.
+* **Scale as a parameter.** Checks that involve the display (V1 to V8 of [The surface and the display](1-surface-and-display.md)) are `[Theory]` tests over the six scales: 1, 1.25, 1.5, 1.75, 2, 3.
+
+### Putting faults back
+
+The web references prove their checks with `check-faults.mjs`: each known mistake is put back, one at a time, and its check must fail. Do the same:
+
+* A `Faults` class in each core project, with one named switch per fault, compiled only in a `Faults` build configuration (`#if FAULTS`), so it cannot reach a real build.
+* `run-checks.ps1 -Faults` builds that configuration and runs the tests once per fault with `PEN_FAULT=<name>` set, and lists, for each fault, the checks that failed. **A fault that no check catches is a failure of the stage.**
+* Port the references' faults by name, then add one for every bug found while building. The report lists how many faults were put back and how many were caught.
+
+## The app's self-test and replay
+
+Each stage's app has two switches. Both print one line per check (`PASS L1.surface-physical ...` or `FAIL ...`, the format of WinPenKit's Scribble self-test), write a JSON report beside the executable, and exit with **0** when everything passed, **1** when a check failed, and **2** when the checks could not run (no display, the window could not be brought to the front).
+
+* **`--selftest`** opens the app's real window, waits until it is shown and settled (two screen captures that agree), runs the stage's checks against the real window, and closes. It includes the WinPenKit-style checks: `L0.dpi-awareness`, `L0.window-placement`, `L0.gesture-query`, `L0.scale`, `L1.surface-physical`, `L1.surface-alignment`, `L1.presentation-1to1` and `L1.presentation-sampling` (using `PresentationProbe` from `WinPenKit.Diagnostics`), and the L2 and L3 recording and conversion checks.
+* **`--replay <file>`** feeds a recording (Stroke Corpus, or WinPenKit's `StrokeRecorder` format) through the app's real conversion, contact logic and frame loop, at its recorded timing, then saves the canvas as a PNG and compares it with the core drawing the same samples directly (WA3, I2). Without a file, it replays the stage's own set from `tests/recordings`.
+
+**Reading the screen.** Screen checks capture the window's area from the screen, so the window must be visible, not covered, and fully on one monitor. Bring it to the front, check that it is the foreground window, and report 2 (not a failure) if something else covers it. Wait for Windows to finish animating the window open before capturing.
+
+## UI checks without a window
+
+`Avalonia.Headless` with its xUnit integration (`[AvaloniaFact]`) runs the app's windows without a screen. Use it for what does not depend on real pixels or a real pen:
+
+* every menu item and shortcut runs its command, and is disabled when it should be;
+* the docks and toolbars stay where they are when panels open, close and change size ("the shell holding still");
+* themes switch, settings are remembered, dialogs open and cancel;
+* tooltips and accessible names exist on every icon-only button ([App shell](../painting-app-ui/app-shell.md)).
+
+Headless rendering can capture frames with Skia, which is useful for layout checks, but it is not the real screen: 1:1 display checks run in `--selftest`.
+
+## Pen input without a person
+
+Three ways, in the order to use them:
+
+1. **Replay.** The main way: exact, repeatable, any input API's data, no window focus needed for the core, and the same in every run. Recordings come from Stroke Corpus, from WinPenKit's `StrokeRecorder`, and from the app itself (record a stroke that showed a bug, keep it as a test). Replay does not test the session: draining, `OnActivated`, the capture region.
+2. **Injection** through `CreateSyntheticPointerDevice` and `InjectSyntheticPointerInput` ([Injecting WM\_POINTER input](../pen-input-on-windows/pointer-injection/wm-pointer.md)). It reaches the **Avalonia Pointer** session as a real pen would, so it tests that path from Windows to the document. Its limits:
+   * it does **not** reach Wintab;
+   * pressure is 0 to 1024;
+   * the timestamps are the injector's, so timing measured with injected input measures the injector;
+   * it goes to whatever window is under the point. Before injecting, the test brings the app to the front and checks it is the foreground window; it checks again before each stroke and stops, reporting 2, if another window came forward. **It never injects while Seven might be using the PC without saying so first**: the self-test asks for `--inject` explicitly, and prints a line before it starts.
+3. **A replacement `wintab32.dll`** (an emulator) placed next to the app can feed Wintab packets ([Injecting Wintab input](../pen-input-on-windows/pointer-injection/wintab.md)). Optional; for a test machine; not required of the agent.
+
+## Display scales
+
+The web track runs its checks at six emulated scales. On Windows the scale belongs to the monitor and is the person's setting, so:
+
+* **Never change the display settings** (scale, resolution, orientation, which monitor is main), from a test or by hand. Not even "and put it back afterwards": a test that fails halfway leaves Seven's desktop changed.
+* **Unit-test the arithmetic at all six scales:** the mapping, the view, sizing to device pixels, rounding, tilt through the view. This is where scale bugs live, and it needs no screen.
+* **Run the screen checks at the scale the machine has,** and say which in the report.
+* **Other scales** are checked by Seven at the end of a stage, or by moving the window to a second monitor with a different scale if there is one: the self-test then also checks that the app follows `ScalingChanged` ([The surface and the display](1-surface-and-display.md)): WS2 to WS5 pass again on the second monitor.
+
+## What only a real pen shows
+
+Seven does these at the end of each stage, from a checklist the agent writes in the stage's report:
+
+* Wintab: the full pressure range, tilt, the three barrel buttons, the eraser end;
+* the first stroke after switching to another app and back (`OnActivated`);
+* no press-and-hold ring, barrel circle or wave over the canvas; the layer menu still opens by long press in the docks;
+* a stroke started on the canvas that leaves it, and comes back;
+* hover outline, and its removal when the pen leaves;
+* how it feels: lag, smoothing, pressure.
+
+## The report
+
+One report per stage, in the stage's folder, as on the web: the machine, Windows version, display scale and refresh rate, the input API, the build configuration, each kind of check with its count, the faults put back and caught, what was not run and why, and the real-pen checklist. Paste the summary into the stage's GitHub issue.
+
+## Things that go wrong
+
+* **A test that changes the display scale** and leaves it changed.
+* **Injecting into whatever window is in front**, so a stroke lands in Seven's email.
+* **Screen checks that fail because the window was covered**, reported as failures of the app.
+* **Checks ported with wider limits** to make them pass.
+* **Faults left switched on in a real build**, because they were plain `if`s instead of a build configuration.
+* **Only the Avalonia Pointer path tested**, because injection reaches it, while Wintab, the default, gets nothing but replay.
