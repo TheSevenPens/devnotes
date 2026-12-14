@@ -29,6 +29,10 @@ Layer 1 is the familiar one: this guide's tested code is almost all layer 1, and
 5. **Nothing below the top layer touches the platform.** No DOM, no `window`, no keyboard state, no layout, no clock of its own: time comes in with the input, as it does from a recording. Then layers 1 and 2 run in a test with no screen, replay recordings exactly, and move to another platform unchanged (check AR2).
 6. **Tap-or-hold timing, gesture recognition and hit testing belong to the presentation.** A tap of E means "choose the eraser"; a hold means "eraser while held". The presentation decides which it was, and tells layer 2 which intent it is.
 
+### When an undo step fails
+
+An undo step can fail: a tile that will not decompress, storage that has gone. Layer 1 must then leave the document **exactly as it was**, with no half-undone step; say so to the artist; and keep the **older history reachable**, not stuck behind the broken step for ever. Snapshot what the step will touch, run it, and put the snapshot back if it throws. Where the broken step goes is a choice. Excalidraw moves it aside to the redo list, so the next undo reaches the step before it; the reference does the same. The three requirements are not a choice (check AR5).
+
 ## What breaks it
 
 * **Tool behaviour in event handlers.** The desktop's key handler decides what a pen stroke does while Alt is down; the tablet app cannot reach that code.
@@ -48,6 +52,7 @@ From the [architecture reference](reference-architecture/README.md): a tiny docu
 | AR2 | The document and interaction layers' source mentions no DOM, window, keyboard, clock or layout | The platform leaking down |
 | AR3 | A modifier held by a key and a button at once stays held until both let go; a held eraser leaves the chosen tool alone | Modifiers as one flag |
 | AR4 | A change made in either presentation shows in both | Widgets keeping their own copy |
+| AR5 | An undo step that fails part-way: the document exactly as before, the failure reported, the older history still reachable, and drawing still works | Half-undone steps; an app stuck behind a broken step |
 
 `node test.mjs` runs all four; `node check-faults.mjs` puts five known mistakes back, and each makes its check fail.
 

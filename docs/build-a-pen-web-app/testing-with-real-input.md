@@ -7,7 +7,7 @@ description: Four ways to feed pen input to a web app under test, from script-ma
 Most of the reference's checks dispatch script-made `PointerEvent`s. Those are untrusted, and an untrusted event differs from a real pen in ways that matter:
 
 * **Pointer capture throws.** `setPointerCapture` needs a real active pointer, so a stroke that leaves the canvas cannot be tested.
-* **No coalesced events.** `getCoalescedEvents()` returns an empty list.
+* **No coalesced or predicted events, unless the test supplies them.** A script-made event's `getCoalescedEvents()` returns an empty list by default. A test can pass `coalescedEvents` and `predictedEvents` (arrays of `PointerEvent`s) when it constructs the event, in a secure context (`https:` or `localhost`), and Chromium then returns them (check I14 does). That tests how the app handles the lists, not what a real pen's browser sends.
 * **Nothing below the page is involved.** The browser's input pipeline, the operating system and the driver are all skipped.
 
 There are three ways to get closer to a real pen without a person. Each one goes one level deeper.
@@ -31,6 +31,8 @@ Use all of them for what each is good at. The real-pen test ([Layer 6](6-live-in
 * **Unlike neighbours.** Tests used strokes of the same width; real lines are thick against thin.
 
 So, besides recordings from Stroke Corpus, make test strokes the way a pen would: round positions to the CSS pixels of the view they are drawn in, draw slowly and at light pressure as well as fast, send samples at pen rates in coalesced events, and mix sizes. And go to a real pen early, not only at the end.
+
+**Save enough to replay the failure.** When a real pen shows a problem, save, for each event: its type, pointer id, pointer type and buttons, every axis (pressure, tilt, twist, tangential pressure), the timestamp, the coalesced points inside it and, separately, the predicted ones. Also save the view (zoom, rotation, scroll) and the display scale. Write down which axes the pen does not report, rather than leaving zeros that look like data. Keep the short hardware recording that failed next to the smallest scripted case that reproduces it.
 
 **Every bug a real pen finds becomes a check.** Give it an id and a name that says what broke, and keep the pen input that showed it, **at full precision**, as test data. JSON written from JavaScript numbers is exact. A log or CSV rounded to two decimals is not, and a rounded case may not fail any more: Skia stores such cases as exact float bits, and Paper.js's crossing tests say "the exact values matter here" (devnotes #106). Keep recorded strokes for good, as perfect-freehand keeps its `hey`, `waves`, `corners` and `scribble`.
 

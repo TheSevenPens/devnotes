@@ -17,6 +17,7 @@ export class PenApp {
     this.recording = [];
     this.lastStroke = [];
     this.outline = Rect.empty();
+    this.predicted = []; this.ahead = Rect.empty();   // predicted points, drawn ahead on the overlay only
     this.onReadout = null;          // called at most once per frame with the latest pen state
     this.readout = { sample: null, state: 'no input yet', received: 0, perSecond: 0, since: performance.now() };
     this.ready = new Promise(resolve => {
@@ -34,7 +35,10 @@ export class PenApp {
         this.layers.markDirty(new Rect(0, 0, w, h));
       };
     });
-    this.input = new PenInput(canvas, this.display, s => this.queue.push(s), null, options.accept);
+    // Predicted points (getPredictedEvents) are where the browser expects the pen to go. They
+    // are drawn ahead of the stroke on the overlay, and never become samples, recording or
+    // paint; the next real samples replace them, and lifting or cancelling removes them.
+    this.input = new PenInput(canvas, this.display, s => this.queue.push(s), p => { this.predicted = p; }, options.accept);
     const frame = () => { this.drain(); requestAnimationFrame(frame); };
     requestAnimationFrame(frame);
   }
@@ -60,6 +64,7 @@ export class PenApp {
     this.#updateReadout(this.queue);
     this.queue.length = 0;
     if (hover) this.#drawOutline(hover);
+    this.#drawAhead();
     this.display.present(this.layers.composite, this.layers.compose());
   }
 
@@ -88,6 +93,19 @@ export class PenApp {
     const d = this.brush.diameterFor(s.phase === 'h' ? 1 : s.pressure);
     this.outline = ov.strokeCircle(s.x, s.y, d / 2, 1, [0.2, 0.5, 1, 0.9]);
     this.layers.markDirty(this.outline);
+  }
+
+  // The predicted path, as a faint line ahead of the stroke, on the overlay. Gone as soon as
+  // the stroke ends or is cancelled: a prediction must never outlive the stroke it belongs to.
+  #drawAhead() {
+    const ov = this.layers.overlay;
+    ov.clear(this.ahead); this.layers.markDirty(this.ahead); this.ahead = Rect.empty();
+    const live = this.brush.active;
+    if (live && this.predicted.length) {
+      for (const p of this.predicted) this.ahead = this.ahead.union(ov.strokeCircle(p.x, p.y, 2, 1, [0.2, 0.5, 1, 0.5]));
+      this.layers.markDirty(this.ahead);
+    }
+    if (!live) this.predicted = [];
   }
 
   // Clear also abandons the stroke in progress: queued samples are dropped, the open

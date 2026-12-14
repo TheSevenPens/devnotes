@@ -42,7 +42,7 @@ So the app is built in layers, in this order, and each layer has checks that mus
 | 3 | [Display and coordinates](3-display.md) | A canvas that shows the image at one device pixel per pixel, and maps pointer positions to it | D1–D5 | PF3, and start the [performance log](performance.md#keep-a-log-one-row-per-layer) |
 | 4 | [Recorded strokes](4-recordings.md) | Pen data from files: real recordings and synthetic test strokes | R1–R2 | log row |
 | 5 | [Brush engine](5-brush-engine.md) | Turning samples into dabs, driven only by recordings | B1–B10 | log row |
-| 6 | [Live pen input](6-live-input.md) | Pointer events from a real pen, last of all | I1–I13 | PF4, PF5, log row, and the 10-second run |
+| 6 | [Live pen input](6-live-input.md) | Pointer events from a real pen, last of all | I1–I14 | PF4, PF5, log row, and the 10-second run |
 
 **After Layer 6: [Part 2, a painter's core](painter/README.md)** adds what a painting app needs on top: a view you can pan, zoom, rotate and flip, layers with a real eraser and undo, pressure curves and smoothing, and brushes that test different things. **[Part 3, a painter's depth](painter-depth/README.md)** adds compositing, brushes that move paint, and selections and transforms. **[Part 4, documents](documents/README.md)** adds several documents in tabs, a file format that keeps everything (OpenRaster with the app's own extensions), saving, opening and autosave. **[Architecture](architecture.md)** says how to keep what the app does apart from how it looks, so it can have a second user interface or a second platform. **[Part 5, vector layers](vectors/README.md)** adds vector layers as Clip Studio Paint has them: strokes that stay editable, the vector eraser, and the tools that edit lines after drawing.
 
@@ -52,7 +52,7 @@ So the app is built in layers, in this order, and each layer has checks that mus
 
 [Performance](performance.md) sets a speed budget and the PF checks. A correct app can still feel sluggish: check speed at every layer from Layer 3, at high display scales, not only at the end.
 
-[Verifying](7-verifying.md) covers the self-test that runs all of these checks, how to run it headless at several display scales, and how to tell a real failure from a test-environment artifact.
+[Verifying](7-verifying.md) covers the self-test that runs all of these checks, how to run it headless at several display scales, and how to tell a real failure from a test-environment artifact. [How painting apps test themselves](how-painting-apps-test-themselves.md) covers ways to make checks catch more, learned from the tests of Krita, Skia, Inkscape, MyPaint and others.
 
 **Live pen input comes last on purpose.** Agents tend to connect the pen early, because it feels like the core of the app. Then every problem has to be debugged with a person drawing, and hand-drawn strokes are never the same twice. Recorded pen data is the same every time, needs no person, and can hold the strange things real tablets do. By the time the pen is connected, everything below it has passed its checks. That narrows the search, but does not rule the lower layers out: they can still fail on inputs the checks never tried. When a live stroke looks wrong, save it and replay it. If the replay looks wrong too, the problem is below the input layer.
 
@@ -128,7 +128,7 @@ There are two reference apps: the Layer 0 readout page and the drawing reference
 
 Use it in whichever way suits the project. Copy one layer, copy all of them, or only use the checks against your own code. Serve the folder over HTTP (ES modules do not load from `file://`), open `index.html`, and draw. Open `index.html?selftest` to run the checks in the page.
 
-All 38 checks pass in headless Chromium at display scales 1, 1.25, 1.5, 1.75, 2 and 3, with the canvas on and off the CSS pixel grid. [check-faults.mjs](reference/check-faults.mjs) puts 18 known faults back into the code one at a time and confirms the matching check fails for each. The live pen path is tested with script-made pointer events, and parts of the real-pen acceptance test have been run with a Wacom PTH-660 and OpenTabletDriver in Chrome on Windows: drawing works, both barrel-button steps (P4, P5) pass with both barrel buttons, and the eraser step (P11) passes: eraser strokes draw red and follow pressure. The other steps have not been run yet.
+All 39 checks pass in headless Chromium at display scales 1, 1.25, 1.5, 1.75, 2 and 3, with the canvas on and off the CSS pixel grid. [check-faults.mjs](reference/check-faults.mjs) puts 20 known faults back into the code one at a time and confirms the matching check fails for each. The live pen path is tested with script-made pointer events, and parts of the real-pen acceptance test have been run with a Wacom PTH-660 and OpenTabletDriver in Chrome on Windows: drawing works, both barrel-button steps (P4, P5) pass with both barrel buttons, and the eraser step (P11) passes: eraser strokes draw red and follow pressure. The other steps have not been run yet.
 
 ## Design choices in the reference
 

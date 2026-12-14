@@ -85,6 +85,13 @@ Where to put it: **IndexedDB** (an object store of `Blob`s or `ArrayBuffer`s), o
 
 Write each snapshot **under a new key, then move the document's pointer to it, then delete the old one.** If the tab dies halfway through, the pointer still names the last complete snapshot (check SV3). Overwriting one snapshot in place loses both the old and the new at once if the write is cut off: exactly the moment autosave exists for. If a write fails (most often, storage is full), keep the old snapshot, delete what was half written, and tell the artist once.
 
+**Two races, and how to test them.** Storage writes are asynchronous, so the artist keeps working while a snapshot is being written. The documents reference's first version got both of these wrong while every check passed; testing the race directly found them (devnotes #107):
+
+* **An edit made during the write.** The snapshot holds the document as it was when the write began. A change made while it is being written is not in it, so it must still count as unsaved work afterwards, to be written at the next pause. Clearing "changes pending" when the write finishes loses that edit from autosave until the artist changes something else.
+* **Saving or closing during the write.** If the document is saved (or closed without saving) while its snapshot is being written, the write lands afterwards and the next start offers back a document the artist saved, or chose to throw away. Wait for the write in progress before removing the snapshot.
+
+Races like these happen only now and then by themselves, so make them happen every time. In the test, give autosave a store whose write waits for a promise the test controls. Start a snapshot, edit (or save) while it is held, then let it go. Then check the order of the writes and what recovery finds (check SV5). tldraw tests its local storage this way; no timers or sleeps are needed.
+
 Storage can be cleared by the browser when space runs low. Call `navigator.storage.persist()` (the browser may ask the artist, or decide by itself) and show `navigator.storage.estimate()` in Help, so it is clear how much room there is. And say in the app's notes: **autosave is a safety net, not a place to keep work.** Safari, in particular, may clear a site's storage if it is not used for some days.
 
 ### Recovery
@@ -116,6 +123,7 @@ From the [documents reference](../reference-documents/README.md):
 | SV2 | Autosave waits for a pause, never during a stroke, and still runs once a minute under constant change | Snapshots mid-stroke; never saving while the artist keeps working |
 | SV3 | A snapshot that fails halfway leaves the previous one whole and recoverable | Overwriting a snapshot in place |
 | SV4 | Autosave never marks a document saved; a failed save leaves it unsaved; a save that works removes its snapshot | Autosave mistaken for saving |
+| SV5 | A save race made to happen every time: an edit made while a snapshot is being written is written at the next pause; a document saved while its snapshot is being written leaves nothing to recover | Edits lost from autosave; saved documents offered back after a restart |
 
 These are tested with a store in memory and a fake clock. In the app, also test with the real storage: fill the quota on purpose, and **crash** the app in the middle of a snapshot. A crash means killing the browser's process, not reloading or navigating away: a page with unsaved work answers those with the `beforeunload` question, which stops an automated test. Gemini's test started Chrome with its own profile folder, stopped the app after the first write of a snapshot, killed Chrome's whole process tree, started Chrome again on the same profile, and checked that recovery offered the previous snapshot ([devnotes #99](https://github.com/TheSevenPens/devnotes/issues/99)). For file handles without a person to click the picker, the **origin private file system** (`navigator.storage.getDirectory()`) gives real `FileSystemFileHandle`s to save to and open from.
 
@@ -126,5 +134,6 @@ These are tested with a store in memory and a fake clock. In the app, also test 
 * **Freezing the page** for the length of a save.
 * **Autosave that marks the document saved**, so closing it no longer asks, and the work exists only in the browser's storage.
 * **One autosave slot, overwritten in place.**
+* **An edit made during a snapshot's write forgotten,** or a snapshot that lands after the document was saved and is offered back at the next start.
 * **Recovery that offers another live tab's work**, which then gets opened twice.
 * **Opening a reference photo and pressing Ctrl+S** overwrites it with an `.ora` named `.png`: images open with no file.

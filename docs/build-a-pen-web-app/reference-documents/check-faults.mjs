@@ -48,7 +48,13 @@ const faults = [
   { check: 'SV3', file: 'src/autosave.js', what: 'each snapshot written over the last one',
     edits: [['const key = `snap/${doc.id}/${++s.seq}`', 'const key = `snap/${doc.id}`']] },
   { check: 'SV4', file: 'src/autosave.js', what: 'autosave marks the document saved',
-    edits: [['s.firstChange = null;\n        done.push', 'doc.savedIndex = doc.index;\n        s.firstChange = null;\n        done.push']] },
+    edits: [['s.firstChange = s.version === version ? null : s.changedWhileWriting;\n        done.push', 'doc.savedIndex = doc.index;\n        s.firstChange = s.version === version ? null : s.changedWhileWriting;\n        done.push']] },
+  { check: 'SV5', file: 'src/autosave.js', what: 'a snapshot clears all pending changes, including one made while it was being written',
+    edits: [['s.firstChange = s.version === version ? null : s.changedWhileWriting;', 's.firstChange = null;']] },
+  { check: 'SV5', file: 'src/autosave.js', what: 'forgetting a document does not wait for its snapshot in flight',
+    edits: [['if (this.current) await this.current.catch(() => {});', '']] },
+  { check: 'OR10', file: 'src/png.js', what: 'straight colour rounded down instead of to the nearest',
+    edits: [['out[i + c] = Math.min(255, Math.round((pm[i + c] * 255) / a));', 'out[i + c] = Math.min(255, Math.floor((pm[i + c] * 255) / a));']] },
 ];
 
 let bad = 0;

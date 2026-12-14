@@ -28,11 +28,11 @@ The [compositing reference](../reference-compositing/README.md) implements pages
 
 | Checks | Page |
 | --- | --- |
-| BM1–BM4 | [5. Blend modes and colour](5-blend-modes-and-colour.md#checks) |
+| BM1–BM5 | [5. Blend modes and colour](5-blend-modes-and-colour.md#checks) |
 | GM1–GM6 | [6. Groups, clipping and masks](6-groups-clipping-and-masks.md#checks) |
 | AJ1–AJ3 | [7. Adjustment layers](7-adjustment-layers.md#checks) |
 
-`node test.mjs` runs all 13; `node check-faults.mjs` puts 16 known mistakes back one at a time, and each makes its check fail.
+`node test.mjs` runs all 14; `node check-faults.mjs` puts 17 known mistakes back one at a time, and each makes its check fail.
 
 The [brushes reference](../reference-brushes/README.md) implements pages 8 to 10: smudge and blender brushes, dynamics, tips and textures, the stabiliser and symmetry.
 
@@ -49,10 +49,10 @@ The [selections reference](../reference-selections/README.md) implements pages 1
 | Checks | Page |
 | --- | --- |
 | SE1–SE5 | [11. Selections](11-selections.md#checks) |
-| TR1–TR4 | [12. Transforms](12-transforms.md#checks) |
-| FL1–FL4 | [13. Fill](13-fill.md#checks) |
+| TR1–TR5 | [12. Transforms](12-transforms.md#checks) |
+| FL1–FL5 | [13. Fill](13-fill.md#checks) |
 
-`node test.mjs` runs all 13; `node check-faults.mjs` puts 12 known mistakes back, and each makes its check fail. The images on all these pages are drawn by the references themselves (`node generate-images.mjs` in each).
+`node test.mjs` runs all 15; `node check-faults.mjs` puts 14 known mistakes back, and each makes its check fail. The images on all these pages are drawn by the references themselves (`node generate-images.mjs` in each).
 
 **The references are engines, not an app.** They have no panels and no screen. They are not yet part of the [painter reference](../reference-painter/README.md); building them in, at full size with the painter's tiles and speed checks, is what stages 3A, 3B and 3C ask an agent to do. **Nothing here has been tried with a real pen.**
 

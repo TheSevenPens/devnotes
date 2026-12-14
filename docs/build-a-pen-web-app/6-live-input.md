@@ -120,7 +120,7 @@ Reading only the `pointermove` event itself drops most of the pen's samples. Fas
 
 **Received rate is not polling rate.** The number of samples a page receives per second is the browser's delivery rate, which depends on the browser, main-thread load and coalescing as well as on the tablet. Do not report it as the tablet's report rate.
 
-`getPredictedEvents()` returns where the browser expects the pen to go. Use those only for the overlay (for example, drawing the outline ahead), never for paint.
+`getPredictedEvents()` returns where the browser expects the pen to go. Use those only for the overlay (for example, drawing the outline ahead), never for paint, and remove them when the stroke ends or is cancelled: a prediction must not outlive its stroke. Test it with predictions that are deliberately **wrong**, far off the line: a prediction close to the real path can be painted by mistake and still look right (check I14, after Chromium's own tests of predicted events, devnotes #107). Script-made events can carry both lists: pass `coalescedEvents` and `predictedEvents` (arrays of `PointerEvent`s) when constructing the event, in a secure context (`https:` or `localhost`).
 
 Chromium also has `pointerrawupdate`, fired for every report without waiting for a frame. It needs a secure context. The reference does not use it.
 
@@ -240,6 +240,7 @@ Trusted pen input, with working pointer capture, can be sent through the Chrome 
 | I11 | The brush preview appears while hovering and is gone after `pointerleave` | Preview left on screen after the pen leaves |
 | I12 | A mouse hovers over the canvas, then a pen arrives and draws, with no `pointerleave` for the mouse: the pen draws | Ownership locked by a hovering pointer, so the pen is ignored |
 | I13 | A stroke with the eraser bit (buttons 32, button 5) is drawn red; a tip stroke is drawn in the ink colour | Eraser treated as the tip |
+| I14 | One pointermove carrying four coalesced points and two predictions far off the line: the same samples and pixels as the four sent one by one; the predictions show ahead on the overlay, and are gone after lifting or a cancel | Predicted points painted; a prediction left on screen after the stroke |
 
 ### Three small test cases
 

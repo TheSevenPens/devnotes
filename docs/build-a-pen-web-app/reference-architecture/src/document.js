@@ -20,7 +20,17 @@ export class Document {
     return this.#step(() => { l.marks = before.filter(m => !hit(m)); }, () => { l.marks = before; });
   }
   #step(doIt, undoIt) { const s = { do: doIt, undo: undoIt }; doIt(); this.undoStack.push(s); this.redoStack = []; return s; }
-  undo() { const s = this.undoStack.pop(); if (s) { s.undo(); this.redoStack.push(s); } }
+  // An undo step can fail: a tile that will not decompress, storage that is gone. Then the
+  // document must be exactly as it was (no half-undone step), the person told, and the
+  // older history still reachable, not stuck behind the broken step for ever. Here the
+  // broken step is moved aside to redo, as Excalidraw does (devnotes #107); other policies
+  // are possible, but those three requirements are not optional. Returns false on failure.
+  undo() {
+    const s = this.undoStack.pop(); if (!s) return true;
+    const saved = this.layers.map(l => l.marks.slice());
+    try { s.undo(); this.redoStack.push(s); return true; }
+    catch (e) { this.layers.forEach((l, i) => { l.marks = saved[i]; }); this.redoStack.push(s); this.lastError = e; return false; }
+  }
   redo() { const s = this.redoStack.pop(); if (s) { s.do(); this.undoStack.push(s); } }
 
   // The colour under a point: the top mark there, else paper.
