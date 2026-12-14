@@ -52,7 +52,7 @@ As well as [stage 5's](stage-5-vector-layers.md#known-limitations): strokes cann
 
 ## How it is checked
 
-1. **The guide's checks** for pages 17 and 18 (VS1–VS5, VE1–VE7), at six display scales, with script-made and trusted input; fault proofs. **Every earlier stage's checks again**, including with a vector layer in the document (compositing, export, saving).
+1. **The guide's checks** for pages 17 and 18 (VS1–VS5, VE1–VE9), at six display scales, with script-made and trusted input; fault proofs. **Every earlier stage's checks again**, including with a vector layer in the document (compositing, export, saving).
 2. **Tests that combine features:**
    * **The workflow** above, start to finish, with checks after each step.
    * **Live and fitted:** for strokes from Stroke Corpus recordings, the picture just before pen-up and just after the fit differ by at most what a 0.5 px move of the line explains.
@@ -63,4 +63,4 @@ As well as [stage 5's](stage-5-vector-layers.md#known-limitations): strokes cann
 3. **Speed:** inking on a vector layer is as fast as on a pixel layer; fitting at pen-up stays within the pen-up limit of [Performance](../performance.md) (150 ms) for a long stroke; an eraser swipe across a page of 2000 strokes stays within the frame budget.
 4. **The page starts** every way it is opened; the launcher's links work.
 5. **The review comment** for 5A, as the brief asks.
-6. **A real pen, at the end of the run:** the workflow above; Seven compares *up to intersection* with Clip Studio Paint's on the same lines.
+6. **A real pen, at the end of the run:** the workflow above; Seven compares *up to intersection* with Clip Studio Paint's on the same lines, including a trimmed loop (the app's trimmed end must follow its course, where Clip Studio Paint's bends).

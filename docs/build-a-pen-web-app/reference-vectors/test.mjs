@@ -2,7 +2,7 @@
 import { split, point } from './src/bezier.js';
 import { polyline, makeStroke, anchor, segments, seg, pointAt, pressureAt, sub, render, dabs, toJSON, fromJSON, totalLength, ENGINE } from './src/stroke.js';
 import { fitStroke } from './src/fit.js';
-import { erase, touched } from './src/erase.js';
+import { erase, touched, nearest } from './src/erase.js';
 import { rectangle, ellipse, moveAnchor, connect, connectByGesture, simplify, fillToVectorPath, reverse } from './src/edit.js';
 
 const results = [];
@@ -148,15 +148,44 @@ const plus = () => [polyline([[0, 50], [100, 50]], { id: 'H' }), polyline([[50, 
     `gap ${gap.toFixed(3)} (want ${want.toFixed(3)}); the square becomes ${open.length} stroke, ${lost.toFixed(3)} px shorter (want 10)`);
 }
 {
-  // One swipe, from the strokes as they were at pen-down: across the "+"'s right arm,
-  // then up its top arm. The top arm stops at the crossing it had at pen-down, whatever
-  // the swipe did to the bar first; and the swipe in the other direction gives the same.
-  const path = [[80, 47], [60, 40], [52, 20]];
-  const fwd = erase(plus(), path, 4, 'intersection'), back = erase(plus(), path.slice().reverse(), 4, 'intersection');
-  const sum = r => r.map(s => s.id[0] + ':' + ends(s).map(f2).join('→')).sort().join(' ');
-  check('VE6', 'a swipe works from the strokes as they were at pen-down: erasing the bar\'s arm does not make the crossing stroke vanish whole, and the swipe\'s direction does not matter',
-    fwd.length === 2 && sum(fwd) === sum(back) && fwd.some(s => s.id.startsWith('V') && near(ends(s)[0], [50, 50], 0.05)),
-    `${sum(fwd)} | reversed: ${sum(back)}`);
+  // One swipe, from the strokes as they were at pen-down. A bar crosses a short post. The
+  // swipe runs along the bar's left half, round below the post's lower end, along the
+  // bar's right half, then up to touch the post above the bar. From the strokes at
+  // pen-down: the bar goes (both its spans were touched), and the post loses only its top
+  // span. Step by step, the bar is gone before the swipe reaches the post, so the post
+  // has nothing left to stop at and goes whole. The same path backwards gives the same.
+  const scene = () => [polyline([[0, 50], [100, 50]], { id: 'Bar' }), polyline([[50, 20], [50, 70]], { id: 'Post' })];
+  const path = [[30, 50], [30, 80], [70, 80], [70, 50], [52, 30]];
+  const fwd = erase(scene(), path, 3, 'intersection'), back = erase(scene(), path.slice().reverse(), 3, 'intersection');
+  const sum = r => r.map(s => s.id.split('.')[0] + ':' + ends(s).map(f2).join('→')).sort().join(' ');
+  check('VE6', 'a swipe works from the strokes as they were at pen-down: a line the swipe removed still stops it later in the same swipe, and the swipe\'s direction does not matter',
+    fwd.length === 1 && fwd[0].id.startsWith('Post') && near(ends(fwd[0])[0], [50, 50]) && near(ends(fwd[0])[1], [50, 70]) && sum(fwd) === sum(back),
+    `${sum(fwd) || 'nothing left'} | reversed: ${sum(back) || 'nothing left'}`);
+}
+{
+  // Seven's test in Clip Studio Paint: a line crossing itself in a loop. Trim its tail back
+  // to the crossing: the end now rests exactly on the line. Then erase the line's other
+  // end: it stops at that junction, leaving the loop. And two lines: trim one back to
+  // where it crossed the other, then erase the other on one side: it stops at the T.
+  const loop = [polyline([[0, 0], [100, 100], [130, 130], [100, 160], [70, 130], [100, 100], [140, 60]], { id: 'L' })];
+  const trimmed = erase(loop, [[130, 70]], 2, 'intersection');
+  const after = erase(trimmed, [[20, 20]], 2, 'intersection');
+  const x = [polyline([[0, 50], [100, 50]], { id: 'A' }), polyline([[50, 0], [50, 100]], { id: 'B' })];
+  const t = erase(x, [[50, 90]], 2, 'intersection');                 // B trimmed back to A: a T
+  const t2 = erase(t, [[10, 50]], 2, 'intersection'), a2 = t2.find(s => s.id.startsWith('A'));
+  check('VE8', 'an end resting on a line stops the eraser there (a T-junction), as Clip Studio Paint does: trim a loop\'s tail, then erase its other end, and the loop is left',
+    trimmed.length === 1 && after.length === 1 && near(ends(after[0])[0], [100, 100], 1e-6) && near(ends(after[0])[1], [100, 100], 1e-6) && a2 && near(ends(a2)[0], [50, 50], 1e-6),
+    `loop left: ${after.map(s => ends(s).map(f2).join(' → ')).join(' | ') || 'nothing'}; the T's bar left: ${a2 ? ends(a2).map(f2).join(' → ') : 'nothing'}`);
+}
+{
+  // Exact crossings on curves: a line through an ellipse, trimmed back to it. The new end
+  // lies on the ellipse to within a millionth of a pixel, on the line's original course.
+  const e = ellipse(100, 100, 60, 40, { id: 'E' }), l = polyline([[20, 30], [190, 170]], { id: 'Ln' });
+  const r = erase([e, l], [[185, 166]], 2, 'intersection'), ln = r.find(s => s.id.startsWith('Ln'));
+  const end = ln && ends(ln)[1], on = end ? nearest(e, end).d : Infinity;      // distance to the ellipse stroke's own curve
+  const course = end ? Math.abs((end[0] - 20) * 140 - (end[1] - 30) * 170) / Math.hypot(170, 140) : Infinity;
+  check('VE9', 'a trimmed end is exactly on the crossing: on the other line to within a millionth of a pixel, and on its own original course',
+    on < 1e-6 && course < 1e-9, `distance from the ellipse's curve ${on.toExponential(1)} px; from its own original line ${course.toExponential(1)} px`);
 }
 {
   // Scope: a stroke on a reference layer stops the eraser only when the scope includes it.

@@ -31,7 +31,7 @@
 // A closed stroke's last segment runs to `loop`, the total rounded up to a whole number of
 // dabs (`period`), so the count wraps cleanly where the loop closes.
 
-import { point, slice, length, atLength, flatten } from './bezier.js';
+import { point, derivative, slice, length, atLength, flatten } from './bezier.js';
 
 export const ENGINE = 1;
 
@@ -46,6 +46,7 @@ const locate = (st, s) => {
   return [i, w - i];
 };
 export function pointAt(st, s) { const [i, t] = locate(st, s); return point(seg(st, i), t); }
+export function tangentAt(st, s) { const [i, t] = locate(st, s); return derivative(seg(st, i), t); }
 export function pressureAt(st, s) {
   const [i, t] = locate(st, s), n = st.anchors.length;
   return st.anchors[i % n].p + (st.anchors[(i + 1) % n].p - st.anchors[i % n].p) * t;

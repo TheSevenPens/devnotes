@@ -22,12 +22,13 @@
 //     longer path, and show the result.
 //
 // Crossings are where two centre lines cross (or a centre line crosses itself), anywhere
-// inside both. A line that only touches another with its ink, or ends near it, is not a
-// crossing. Which strokes can be crossed (the barriers) is the eraser's scope: the current
+// inside both; a line whose END lies on another's centre line (within half a pixel) stops
+// it too, as a T-junction (see crossings()). A line that only touches another with its
+// ink, or ends near it by eye, does not. Which strokes can be crossed (the barriers) is the eraser's scope: the current
 // layer, the current layer and the reference layers, or every visible vector layer. Raster
 // layers never are.
 
-import { segments, sub, pointAt, lengthTo, centreLine } from './stroke.js';
+import { segments, sub, pointAt, tangentAt, lengthTo, centreLine } from './stroke.js';
 
 let pieceId = 1;
 const dist2seg = (p, a, b) => {
@@ -59,7 +60,46 @@ export function touched(st, path, R) {
   return runs;
 }
 
-// Where st's centre line crosses the barriers' centre lines, and itself: sorted s values.
+// Where st must stop: sorted s values. Two kinds:
+//   * crossings: st's centre line crosses a barrier's, or itself;
+//   * ends resting on it: a barrier's end (or st's own other end) lies on st's centre line,
+//     within END_ON pixels: a T-junction. Trimming a line back to a crossing leaves its end
+//     exactly on the other line, and the artist sees a junction there; Clip Studio Paint
+//     stops at it too (checked by Seven, 13 December 2026). Lines that end near another by
+//     eye, more than END_ON away, do not count.
+// Both are found roughly on flattened lines, then made exact on the curves themselves
+// (Newton's method), so a trimmed end lies on the other line to within 1e-9 pixels.
+export const END_ON = 0.5;
+const sub2 = (a, b) => [a[0] - b[0], a[1] - b[1]], dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+
+// Exact crossing near (sa on A, sb on B): solve A(sa) = B(sb).
+function refine(A, sa, B, sb) {
+  for (let k = 0; k < 30; k++) {
+    const f = sub2(pointAt(A, sa), pointAt(B, sb)), da = tangentAt(A, sa), db = tangentAt(B, sb);
+    const det = -da[0] * db[1] + db[0] * da[1];
+    if (!det) break;
+    const ka = (-f[0] * -db[1] + db[0] * -f[1]) / det, kb = (da[0] * -f[1] - -f[0] * da[1]) / det;
+    sa += ka; sb += kb;
+    if (Math.abs(ka) + Math.abs(kb) < 1e-14) break;
+  }
+  return [sa, sb];
+}
+// The s on st nearest to point p, searched only where `allow(s)` is true.
+export function nearest(st, p, allow = () => true) {
+  let best = null, bd = Infinity;
+  for (const q of centreLine(st, 0.5)) if (allow(q.s)) { const d = Math.hypot(q.p[0] - p[0], q.p[1] - p[1]); if (d < bd) { bd = d; best = q.s; } }
+  if (best === null) return null;
+  const n = segments(st);
+  for (let k = 0; k < 30; k++) {
+    const d = sub2(pointAt(st, best), p), t = tangentAt(st, best), tt = dot(t, t);
+    if (!tt) break;
+    const step = dot(d, t) / tt;
+    best = st.closed ? best - step : Math.min(n, Math.max(0, best - step));
+    if (Math.abs(step) < 1e-14) break;
+  }
+  return { s: best, d: Math.hypot(...sub2(pointAt(st, best), p)) };
+}
+
 export function crossings(st, barriers) {
   const A = centreLine(st, 0.5), out = [], n = segments(st), eps = 1e-9;
   const hit = (P, Q) => {
@@ -74,17 +114,31 @@ export function crossings(st, barriers) {
     }
     return res;
   };
+  const inside = (s, m, closed) => closed || (s > eps && s < m - eps);
   for (const b of barriers) {
     if (b.id === st.id) continue;
     const nb = segments(b);
-    for (const h of hit(A, centreLine(b, 0.5)))
-      if ((st.closed || (h.sa > eps && h.sa < n - eps)) && (b.closed || (h.sb > eps && h.sb < nb - eps))) out.push(h.sa);
+    for (const h of hit(A, centreLine(b, 0.5))) {
+      const [sa, sb] = refine(st, h.sa, b, h.sb);
+      if (inside(sa, n, st.closed) && inside(sb, nb, b.closed)) out.push(sa);
+    }
   }
   // Crossing itself: segments of the line that are not neighbours.
   for (const h of hit(A, A)) {
     if (h.j <= h.i + 1) continue;
     if (st.closed && h.i === 1 && h.j === A.length - 1) continue;
-    out.push(h.sa, h.sb);
+    out.push(...refine(st, h.sa, st, h.sb));
+  }
+  // Ends resting on the line: the barriers' ends, and st's own (away from that end itself).
+  const endsOf = b => b.closed ? [] : [pointAt(b, 0), pointAt(b, segments(b))];
+  for (const b of barriers) if (b.id !== st.id) for (const e of endsOf(b)) {
+    const q = nearest(st, e);
+    if (q && q.d <= END_ON && inside(q.s, n, st.closed)) out.push(q.s);
+  }
+  if (!st.closed) for (const [e, s0] of [[pointAt(st, 0), 0], [pointAt(st, n), n]]) {
+    const far = s => Math.abs(lengthTo(st, s) - lengthTo(st, s0)) > 4 * END_ON + 1;
+    const q = nearest(st, e, far);
+    if (q && q.d <= END_ON && far(q.s) && inside(q.s, n, false)) out.push(q.s);
   }
   out.sort((a, b) => a - b);
   return out.filter((v, i) => i === 0 || v - out[i - 1] > 1e-6);

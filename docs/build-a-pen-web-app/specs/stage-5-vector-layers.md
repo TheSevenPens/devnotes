@@ -44,6 +44,6 @@ After stage 5, as well as stage 4's:
 
 * **Vector layers are drawn at the document's resolution**: zoomed in, they are as blocky as pixel layers. Scaling them redraws them sharply.
 * **Other apps see a vector layer as a picture.** Its strokes come back only in this app (and versions of it that know vector layers keep them; older versions keep them unchanged, locked).
-* **A line that ends on another by eye does not stop *erase up to intersection*** unless its centre line crosses: as in Clip Studio Paint.
+* **A line that ends on another by eye does not stop *erase up to intersection*** unless its centre line crosses, or its end is within half a pixel of the other's centre line (as trimmed ends are): as in Clip Studio Paint.
 * **No highlight before erasing.**
 * **The brush engine's version is recorded on each stroke;** a stroke from a newer engine than the app's is shown as a picture, locked.

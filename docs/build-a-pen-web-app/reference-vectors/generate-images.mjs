@@ -6,6 +6,7 @@ import { encodePng } from '../reference-documents/src/png.js';
 import { polyline, render, centreLine } from './src/stroke.js';
 import { erase } from './src/erase.js';
 import { ellipse, fillToVectorPath } from './src/edit.js';
+import { fitStroke } from './src/fit.js';
 
 const out = fileURLToPath(new URL('../vectors/images/', import.meta.url));
 mkdirSync(out, { recursive: true });
@@ -60,14 +61,25 @@ function save(name, panels) {
   const ps = ['whole', 'intersection', 'touched'].map(m => { const p = panel(); p.ink(erase(scene(), path, R, m)); p.eraser(path, R); return p; });
   save('vector-erasers.png', [p0, ...ps]);
 }
-// 2. Fixing the stopping lines at pen-down.
+// 2. Working from the strokes at pen-down.
 {
-  const plus = () => [polyline([[30, 85], [190, 85]], { id: 'H', size: 5 }), polyline([[110, 10], [110, 160]], { id: 'V', size: 5 })];
-  const path = [[160, 80], [128, 70], [113, 40], [112, 25]], R = 6;
-  const p0 = panel(); p0.ink(plus()); p0.eraser(path, R);
-  const p1 = panel(); p1.ink(erase(plus(), path, R, 'intersection')); p1.eraser(path, R);
-  const p2 = panel(); p2.ink(erase(plus(), path, R, 'intersection', { snapshot: false })); p2.eraser(path, R);
+  const scene = () => [polyline([[20, 85], [200, 85]], { id: 'Bar', size: 5 }), polyline([[110, 30], [110, 125]], { id: 'Post', size: 5 })];
+  const path = [[55, 85], [55, 145], [165, 145], [165, 85], [114, 45]], R = 6;
+  const p0 = panel(); p0.ink(scene()); p0.eraser(path, R);
+  const p1 = panel(); p1.ink(erase(scene(), path, R, 'intersection')); p1.eraser(path, R);
+  const p2 = panel(); p2.ink(erase(scene(), path, R, 'intersection', { snapshot: false })); p2.eraser(path, R);
   save('erase-snapshot.png', [p0, p1, p2]);
+}
+// 2b. A loop: trim its tail back to the crossing, then erase its other end. The orange
+// line is the centre line, as Clip Studio Paint's path display shows it.
+{
+  const pts = [];
+  for (let i = 0; i <= 400; i++) { const t = -1.45 + 2.9 * i / 400; pts.push({ x: 110 + 55 * t * (t * t - 1), y: 85 - 55 * (t * t - 1) * 0.95, p: 1 }); }
+  const loop = [fitStroke(pts, { id: 'Loop', size: 4 })];
+  const orange = [0.95, 0.45, 0.05];
+  const trimmed = erase(loop, [[200, 25]], 5, 'intersection'), left = erase(trimmed, [[22, 25]], 5, 'intersection');
+  const show = (strokes, path) => { const p = panel(); p.ink(strokes); p.centre(strokes, orange); if (path) p.eraser(path, 5); return p; };
+  save('trimmed-ends.png', [show(loop, [[200, 25]]), show(trimmed, [[22, 25]]), show(left)]);
 }
 // 3. Centre lines, not ink.
 {
