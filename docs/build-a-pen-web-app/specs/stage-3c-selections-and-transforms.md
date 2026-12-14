@@ -23,6 +23,8 @@ Artists constantly fix proportions after the fact: select a head that came out t
 
 ## Every element
 
+In the shell ([The app shell](../../painting-app-ui/app-shell.md)): a new **Select** menu; **Select**, **Fill** and **Transform** join the Tools section, Select remembering which of its shapes was used last; each tool's options appear in the Tool options section, which never changes the canvas's position.
+
 ### Selection tools
 
 | Tool | What it does |
@@ -33,7 +35,7 @@ Artists constantly fix proportions after the fact: select a head that came out t
 | Magic wand | Tap to select pixels of similar colour. Settings: tolerance; **contiguous** (only the area connected to where you tapped) or not (every matching pixel on the layer); sample the current layer or all layers |
 | Mode | New, add, subtract, intersect: as buttons on the tool bar, **and** as keyboard modifiers. A pen has no Shift key: the buttons must work alone |
 | Options | Anti-aliased edges on or off; feather (a soft edge of N pixels) |
-| Select menu | All, none, invert, grow and shrink by N pixels |
+| Select menu | All (Ctrl+A), none (Ctrl+D), **reselect** (Ctrl+Shift+D: brings back the last selection after *none*, so a stray deselect never loses a careful lasso), invert (Ctrl+Shift+I), grow and shrink by N pixels, feather, hide the selection's outline |
 
 The selection is shown as "marching ants" on the overlay. Drawing them never touches the document canvas and never slows a stroke.
 
@@ -51,6 +53,9 @@ The selection is shown as "marching ants" on the overlay. Drawing them never tou
 | Numbers | Position, scale and angle as numbers you can type |
 | Resampling | Nearest, bilinear, bicubic. Nearest by default for exact whole-pixel moves and 90° turns, bilinear otherwise; the choice is shown |
 | Apply, cancel | Enter or a tap on Apply; Escape or Cancel. While transforming, the preview is drawn from the original pixels each time: quality is lost once, when applied. One undo step |
+| The selection | Moves with the pixels: on Apply, the selection is transformed too, so its outline still surrounds what was moved; on Cancel, it is restored |
+| Pivot | By default the centre of the box, **rounded to a pixel corner**, so quarter turns are exact for odd sizes too ([Resampling](../painter-depth/12-transforms.md#resampling)) |
+| Speed | Large selections drag smoothly: the preview may be drawn by the graphics card while dragging, with the exact resampling on release and Apply ([Speed](../painter-depth/12-transforms.md#speed)) |
 
 **While transforming, the selection floats.** It can be dragged off the document's edge and back, scaled and rotated, as often as you like, and nothing is lost until you apply. **Applying clips it at the document's edges**: anything outside is gone. If any pixels would be cut off, say so in the transform's bar before Apply (for example "12% of the selection is outside the canvas and will be cut off"). This is a known limitation, below.
 

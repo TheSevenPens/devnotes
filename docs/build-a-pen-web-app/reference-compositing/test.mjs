@@ -102,14 +102,24 @@ const maxDiff = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) m = Ma
     return bytes(d.render());
   };
   const plain = make(), hidden = make({ hideBase: true }), grouped = make({ groupBase: true });
+  // A layer marked clipped directly above an adjustment has no base: it is not shown,
+  // and does not clip to whatever layer happens to be below the adjustment.
+  const adj = (() => {
+    const d = new Doc(3, 1), base = layer('base', 3, 1); fill(base, [0.5, 0.5, 0.5]); base.px.fill(0, 8);
+    const first = layer('first', 3, 1, { clip: true });               // a clip run on the base...
+    const shade = layer('shade', 3, 1, { clip: true }); fill(shade, [1, 0, 0]);
+    // ...interrupted by an adjustment that is not clipped: the run ends there.
+    d.root.children.push(base, first, adjustment('none', { kind: 'levels', inBlack: 0, inWhite: 1, gamma: 1, outBlack: 0, outWhite: 1 }), shade);
+    return bytes(d.render());
+  })();
   // x=0: grey 0.5 multiplied by red → (0.5, 0, 0) = (128, 0, 0).
   // x=1: base 50% grey over white = 0.75; the shade at alpha 0.5: 0.5 × 0.75 × red + 0.5 × 0.75 → (0.75, 0.375, 0.375),
   //      which would be (191, 96, 96); stored in 8 bits, "50%" is 128/255, which makes it (191, 95, 95).
   // x=2: no base paint: white.
   const ok = r => r[0] === 128 && r[1] === 0 && r[4] === 191 && r[5] === 95 && r[8] === 255 && r[9] === 255;
-  check('GM2', 'a clipped multiply layer shows only where its base has paint, in proportion to the base\'s alpha; hiding the base hides it; a group can be the base',
-    ok(plain) && ok(grouped) && hidden.every(v => v === 255),
-    `layer base ${fmt(plain.slice(0, 12))}; group base same: ${ok(grouped)}; base hidden all white: ${hidden.every(v => v === 255)}`);
+  check('GM2', 'a clipped multiply layer shows only where its base has paint, in proportion to the base\'s alpha; hiding the base hides it; a group can be the base; an adjustment cannot',
+    ok(plain) && ok(grouped) && hidden.every(v => v === 255) && adj[0] === 128 && adj[1] === 128 && adj[8] === 255,
+    `layer base ${fmt(plain.slice(0, 12))}; group base same: ${ok(grouped)}; base hidden all white: ${hidden.every(v => v === 255)}; clipped above an adjustment not shown: ${adj[1] === 128}`);
 }
 {
   // A black layer with a mask of 0, 128 and 255 on white paper; deleting the mask brings

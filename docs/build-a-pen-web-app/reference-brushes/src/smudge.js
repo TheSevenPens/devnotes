@@ -6,8 +6,12 @@
 // undo saves the touched tiles before the stroke starts, as Part 2's does.
 //
 // The brush carries a small patch of paint, the size of the dab. At each dab:
-//   1. Put the carried paint down:   layer = lerp(layer, carried, strength × dab coverage)
-//   2. Pick up what is there now:     carried = lerp(what is under the dab, carried, length)
+//   1. Look at what is under the dab, before changing anything: `fresh`
+//   2. Put the carried paint down:   layer = lerp(layer, carried, strength × dab coverage)
+//   3. Pick up from `fresh`:          carried = lerp(fresh, carried, length)
+// Picking up from what was there *before* this dab keeps the two settings independent:
+// read after step 2, the layer already holds `strength` of the carried paint, so even
+// length 0 would keep most of it at high strength.
 // strength: how much of the carried paint goes down (pressure usually drives it).
 // length:   how much of the carried paint it keeps from one dab to the next: 0 picks up
 //           everything fresh each dab (short smears), near 1 drags colour a long way.
@@ -33,11 +37,12 @@ export class SmudgeBrush {
     Object.assign(this, { strength, length, sample, source, blend, color });
   }
 
-  begin(layer, x, y, radius) { this.layer = layer; this.carried = null; this.radius = radius; this.#pickUp(x, y); }
+  begin(layer, x, y, radius) { this.layer = layer; this.radius = radius; this.carried = this.#sample(x, y); }
 
   // One dab. `strength` (0..1) overrides the brush's for this dab, usually from pressure.
   dab(x, y, strength = this.strength) {
     const l = this.layer, r = this.radius, R = Math.ceil(r + 1), size = 2 * R + 1;
+    const fresh = this.#sample(x, y);                // before this dab changes anything
     for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
       const px = Math.round(x) - R + i, py = Math.round(y) - R + j;
       if (px < 0 || py < 0 || px >= l.w || py >= l.h) continue;
@@ -46,11 +51,11 @@ export class SmudgeBrush {
       const q = (py * l.w + px) * 4, c = (j * size + i) * 4;
       for (let ch = 0; ch < 4; ch++) l.px[q + ch] = l.px[q + ch] + (this.carried[c + ch] * 255 - l.px[q + ch]) * k;
     }
-    this.#pickUp(x, y);
+    for (let i = 0; i < fresh.length; i++) this.carried[i] = fresh[i] + (this.carried[i] - fresh[i]) * this.length;
   }
 
-  // Refresh the carried patch from what is under the dab now, keeping `length` of it.
-  #pickUp(x, y) {
+  // What is under the dab, as a patch (premultiplied, 0..1), with the blender's colour mixed in.
+  #sample(x, y) {
     const l = this.layer, R = Math.ceil(this.radius + 1), size = 2 * R + 1, fresh = new Float32Array(size * size * 4);
     for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
       const px = Math.min(l.w - 1, Math.max(0, Math.round(x) - R + i)), py = Math.min(l.h - 1, Math.max(0, Math.round(y) - R + j));
@@ -63,7 +68,6 @@ export class SmudgeBrush {
         fresh[c + 3] = fresh[c + 3] * (1 - b) + b;
       }
     }
-    if (!this.carried) { this.carried = fresh; return; }
-    for (let i = 0; i < fresh.length; i++) this.carried[i] = fresh[i] + (this.carried[i] - fresh[i]) * this.length;
+    return fresh;
   }
 }

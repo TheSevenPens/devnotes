@@ -12,10 +12,13 @@ Every brush so far adds paint or removes it. Painters also **move** it: blend tw
 
 A smudge brush carries a small patch of paint, the size of one dab. At each dab, as it moves along the stroke:
 
-1. **It puts the paint it carries down**, mixed with what is already there.
-2. **It picks up** what is under the dab now, mixed with what it was carrying.
+1. **It looks at what is under the dab**, before changing anything. Call this `fresh`.
+2. **It puts the paint it carries down**, mixed with what is already there.
+3. **It picks up** from `fresh`, mixed with what it was carrying.
 
 So paint picked up at one place is put down a little further on, picked up again, and so on: colour is dragged along the stroke.
+
+**The order matters.** It is tempting to pick up "what is under the dab now", after step 2, but by then the layer already holds the paint just put down. At full strength that is all carried paint, so the brush keeps carrying it however short its length is: length stops doing anything. Picking up from `fresh`, read before the dab, keeps the two settings independent. The Gemini build for [devnotes #95](https://github.com/TheSevenPens/devnotes/issues/95) found this, and this guide's own reference had it wrong too (check SM2 now catches it).
 
 ![Red and blue side by side, smudged from left to right across the boundary: with a short smudge length the red fades out quickly; with a long one it is dragged far into the blue; a blender adds yellow as it goes.](images/smudge.png)
 
@@ -28,7 +31,9 @@ Every painting app's smudge brush has some form of these two:
 | **Strength** | How much of the carried paint goes down at each dab. Usually driven by pressure: a light touch barely moves paint, a firm one drags it | `layer = layer + (carried − layer) × strength × coverage` |
 | **Length** (Krita: *smudge length*; Clip Studio Paint: *colour stretch*) | How much of the carried paint the brush keeps from one dab to the next, instead of picking up fresh. Short: the colour fades out quickly. Long: it is dragged a long way | `carried = fresh + (carried − fresh) × length` |
 
-*Coverage* is the dab's shape: 1 inside, falling to 0 at its soft edge, as for any dab. The picture above shows the same strokes at length 0.3 and 0.9: check SM2 measures the red 4, 8 and 12 pixels into the blue (190, 108 and 33 at length 0.3; 245, 238 and 216 at length 0.9).
+*Coverage* is the dab's shape: 1 inside, falling to 0 at its soft edge, as for any dab. The picture above shows the same strokes at length 0.3 and 0.9. Check SM2 drags at half strength and measures the red 4, 8 and 12 pixels into the blue: 103, 10 and 0 at length 0.3; 238, 221 and 180 at length 0.9. At length 0 and full strength, the brush only pushes paint about a dab's width: 254, 0 and 0.
+
+These numbers depend on the dab: SM2 uses a hard round dab of radius 3, moved one pixel per dab. A soft dab, or wider spacing, carries paint differently; when comparing with your own brush, use the same dab or expect different numbers.
 
 **At strength 0 a smudge brush changes nothing**, and at any strength it only mixes the colours that are there: smudging red into blue gives colours on the way between red and blue, never green (check SM1). A smudge that invents colours has a mistake in its mixing.
 
@@ -70,7 +75,7 @@ From the [brushes reference](../reference-brushes/README.md):
 | Check | What it tests | Catches |
 | --- | --- | --- |
 | SM1 | Strength 0 changes nothing; red smudged into blue gives only colours between them | Strength ignored; mixing that invents colours |
-| SM2 | Colour moves in the stroke's direction, further with a longer length | Nothing carried from dab to dab |
+| SM2 | Colour moves in the stroke's direction, further with a longer length, and only a dab's width at length 0 whatever the strength | Nothing carried from dab to dab; picking up after putting paint down |
 | SM3 | Red smudged into transparency thins out, staying pure red | Colour moved without its alpha, or mixed as straight colour |
 | SM4 | Sampling the current layer picks up nothing from below; sampling all layers does, and paints on the current layer only | The sampling choice ignored |
 | SM5 | A blender mixes its colour in, more further along | The blender's colour never mixed |
@@ -78,6 +83,7 @@ From the [brushes reference](../reference-brushes/README.md):
 ## Things that go wrong
 
 * **A smudge built on the stroke mask.** It cannot see what its own earlier dabs did, so it drags nothing.
+* **Picking up after putting down.** Length stops working at high strength.
 * **Dark fringes when smudging into transparency.** Straight colour is being mixed; mix premultiplied.
 * **Undo that saves after the stroke.** The tiles have already changed; save them at the first dab that reaches them.
 * **Sampling the screen.** Slow, and resampled by the view; sample the document.

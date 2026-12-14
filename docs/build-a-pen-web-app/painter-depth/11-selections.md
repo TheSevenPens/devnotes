@@ -28,7 +28,7 @@ A lasso is a polygon with many points: the path the pen took, closed when it lif
 
 ![A five-pointed star drawn as one line: with the non-zero rule all of it is selected; with even-odd, the middle is a hole.](images/lasso-rules.png)
 
-* **Non-zero:** a point is inside if the outline winds around it at all. Everything the lasso encloses is selected, however it got there.
+* **Non-zero:** a point is inside if the outline winds around it at all. Everything the lasso encloses is selected, however it got there. To compute it, follow a line from the point to the right: each edge of the outline it crosses going upwards adds 1, each going downwards subtracts 1; the point is inside if the total is not 0.
 * **Even-odd:** a point is inside if a line from it to the edge crosses the outline an odd number of times. Where the lasso crosses itself, holes appear, and **going round an area twice deselects it**.
 
 The second is surprising when it happens with a pen: an artist who circles a shape twice to be sure gets nothing, and a lasso that loops over itself leaves holes nobody drew. **Use non-zero for lassos** (check SE2). Some apps offer even-odd as well; it is rarely what an artist means with a freehand lasso, so this guide does not recommend offering it.
@@ -44,7 +44,7 @@ A new shape can **replace** the selection, or be combined with it. With `a` the 
 | Subtract | `min(a, 1 − b)` | Alt (Option) |
 | Intersect | `min(a, b)` | Shift + Alt |
 
-**Invert** is `1 − a`; **select all** is 1 everywhere, **none** is 0. Check SE3 combines two overlapping squares and checks each area. A pen has no Shift key: the modes must also be buttons ([Selection and transform tools](../../painting-app-ui/selection-and-transform-tools.md)).
+**Invert** is `1 − a`; **select all** is 1 everywhere, **none** is 0. **Reselect** brings back the last selection after *none*: keep the mask when the artist deselects, because a stray tap that deselects should never cost a careful lasso. Every app with selections needs it (Ctrl+Shift+D in Photoshop and others). Check SE3 combines two overlapping squares and checks each area. A pen has no Shift key: the modes must also be buttons ([Selection and transform tools](../../painting-app-ui/selection-and-transform-tools.md)).
 
 ## Softening, growing and shrinking
 
@@ -66,7 +66,7 @@ The connected area is found by a **flood fill**: the same one the fill bucket us
 
 The usual display is **marching ants**: a dashed outline, animated so it is visible on any colour. Draw it on the overlay canvas ([Layer 2](../2-layers.md#the-overlay)), never on the document:
 
-* Find the outline (where the mask crosses 0.5) **once, when the selection changes**, not every frame. A grid method such as *marching squares* turns a mask into outline segments.
+* Find the outline **once, when the selection changes**, not every frame. The simplest way follows pixel edges: wherever a pixel inside the selection (value 0.5 or more) is next to one outside, that edge is part of the outline. Join neighbouring edges into longer runs, so a rectangle comes out as four segments. (A grid method such as *marching squares* gives smoother diagonals, at more work.)
 * Each frame, only shift the dash pattern. Then the ants cost almost nothing while the artist paints inside the selection.
 * Transform the outline through the view, like everything else on the overlay.
 

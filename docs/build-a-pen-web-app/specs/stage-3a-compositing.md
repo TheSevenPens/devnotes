@@ -24,7 +24,7 @@ Layers that combine in the ways artists use every day: shading on a multiply lay
 
 ## The screen
 
-2B's screen, with these additions to the layers panel:
+2B's screen, in the same shell ([The app shell](../../painting-app-ui/app-shell.md)), with a new **Layer** menu (New layer, New group, Add mask, New adjustment ▸, Clip to layer below, Delete) and these additions to the Layers section:
 
 ```
 ┌ LAYERS ──────────────────────────────── [+] [📁] [◐] [⧉] [🗑] ┐
@@ -45,14 +45,15 @@ Layers that combine in the ways artists use every day: shading on a multiply lay
 
 | Element | What it does |
 | --- | --- |
-| Blend menu | For the selected layer or group: Normal; Multiply, Darken, Colour burn; Screen, Lighten, Colour dodge, Add; Overlay, Soft light, Hard light; Difference, Exclusion; Hue, Saturation, Colour, Luminosity. Grouped like this, with a separator between groups. Hovering a mode with the pen or mouse previews it; leaving the menu without choosing restores the old one. Choosing is one undo step |
+| Blend menu | For the selected layer or isolated group (greyed out, saying why, for a pass-through group or an adjustment, which have no blend mode of their own): Normal; Multiply, Darken, Colour burn; Screen, Lighten, Colour dodge, Add; Overlay, Soft light, Hard light; Difference, Exclusion; Hue, Saturation, Colour, Luminosity. Grouped like this, with a separator between groups. Hovering a mode with the pen or mouse previews it; leaving the menu without choosing restores the old one. Choosing is one undo step |
 | New group (📁) | A group containing the selected layer. Dragging layers in and out of groups, as in [Layer management](../../painting-app-ui/layer-management.md#groups) |
 | Group: isolated / pass-through | A setting on each group, shown on its row. New groups are isolated |
-| Clip to layer below | The layer shows only where the layer (or group) below it has paint. Clipped layers are indented with a marker. Several layers can clip to the same base |
+| Clip to layer below | The layer shows only where the layer (or isolated group) below it has paint. Clipped layers are indented with a marker. Several layers can clip to the same base. Greyed out when the node below cannot be a base: an adjustment or a pass-through group ([Clipping](../painter-depth/6-groups-clipping-and-masks.md#clipping)) |
 | Add mask (◐) | A mask on the selected layer or group, white (showing everything). Its thumbnail beside the layer's. Click the mask thumbnail to paint on the mask, the layer thumbnail to paint on the layer; always show which. Disable (Shift-click), delete, and apply (merge into the layer) from the row's menu |
 | Painting on a mask | Every brush paints in grey, from the current colour's lightness: black hides, white shows, grey partly. Apps disagree on what the eraser does on a mask (reveal or hide): follow the guide page, and say in the app which it does |
 | New adjustment (◑) | Invert, Hue/saturation/lightness, Levels. An adjustment layer has no pixels; its settings open in a panel; changing them previews live and is one undo step when done |
 | Eyedropper | Picks from the composite (what you see) by default; an option picks from the current layer only |
+| Clear (Backspace) | On a layer, makes it transparent; on a mask (when painting on the mask), resets it to white, showing everything. One undo step either way |
 
 Everything else from 2B keeps working, on every kind of layer: locks, alpha lock, visibility, opacity, reorder, duplicate (a duplicated group duplicates its contents and mask), delete, undo, thumbnails, transparent export.
 

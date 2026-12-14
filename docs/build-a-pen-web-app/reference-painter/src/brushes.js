@@ -29,7 +29,7 @@ import { TILE } from './document.js';
 const curve = () => ({ low: 0, high: 1, bend: 0 });
 export const BRUSHES = {
   round:    { kind: 'round', size: 16, opacity: 1, spacing: 0.1, minWidth: 1, taper: 0, endTaper: false, curve: curve() },
-  airbrush: { kind: 'air', size: 80, opacity: 1, flow: 0.04, spacing: 0.15, rateHz: 60, minWidth: 2, taper: 0, endTaper: false, curve: curve() },
+  airbrush: { kind: 'air', size: 80, opacity: 1, flow: 0.04, spacing: 0.15, rateHz: 60, timed: false, minWidth: 2, taper: 0, endTaper: false, curve: curve() },
   pencil:   { kind: 'pencil', size: 5, opacity: 0.85, spacing: 0.15, minWidth: 0.8, grain: 0.55, taper: 0, endTaper: false, curve: curve() },
   eraser:   { kind: 'round', size: 40, opacity: 1, spacing: 0.1, minWidth: 1, taper: 0, endTaper: false, erase: true, curve: curve() },
 };
@@ -83,11 +83,13 @@ export class BrushEngine {
     this.last = s;
   }
 
-  // The airbrush's clock. Called every frame with the current time; adds one dab per
-  // 1/rateHz seconds at the pen's last position, whether or not new samples arrived.
+  // The airbrush's clock, when "spray while held still" (timed) is on. Called every frame
+  // with the current time; adds one dab per 1/rateHz seconds at the pen's last position,
+  // whether or not new samples arrived. Off by default: most artists expect a digital
+  // airbrush to paint only as it moves, and turn the timed spray on when they want it.
   tick(nowMs) {
     const st = this.settings;
-    if (!this.active || st.kind !== 'air' || !(st.rateHz > 0)) return 0;
+    if (!this.active || st.kind !== 'air' || !st.timed || !(st.rateHz > 0)) return 0;
     const period = 1000 / st.rateHz;
     if (this.nextAirMs === null) { this.nextAirMs = nowMs + period; return 0; }
     let n = 0;

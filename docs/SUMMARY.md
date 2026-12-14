@@ -87,6 +87,7 @@
   * [View management](painting-app-ui/view-management.md)
   * [Layer management](painting-app-ui/layer-management.md)
   * [Colour picker](painting-app-ui/colour-picker.md)
+  * [The app shell](painting-app-ui/app-shell.md)
   * [Brush settings](painting-app-ui/brush-settings.md)
   * [Selection and transform tools](painting-app-ui/selection-and-transform-tools.md)
 * [Rendering options for paint apps](rendering-for-pen-apps.md)

@@ -47,6 +47,7 @@ How the engine does it: when it composites a clipping base, it keeps the base's 
 * **A hidden base hides the layers clipped to it.** They have nothing to clip to.
 * **A group can be a base**, if it is isolated: its finished picture's alpha is the base. A pass-through group has no single picture of its own, so it cannot be a base.
 * **A layer that is not clipped ends the run.** Clipped layers above it clip to it instead, if they are marked as clipped.
+* **Only a layer or an isolated group can be a base.** An adjustment layer has no pixels, and a pass-through group has no picture of its own, so neither has an alpha to clip to. An adjustment that is not clipped ends the run like a layer; a layer marked clipped directly above it has no base and is not shown. The app should not offer *Clip* there (grey it out), rather than let the artist make an invisible layer.
 * **The base's opacity does not fade the clipped layers** in this reference: only the base's pixels and mask set where they show. Apps differ here. Decide, and say which you chose.
 
 ## Masks
@@ -75,7 +76,7 @@ Every frame of a stroke, the area the brush touched must be composited again. In
 
 But while a stroke is painted, only one thing changes: the layer (or mask) being painted. **Everything composited before it is the same every frame.** So:
 
-1. **When the stroke starts**, find the first operation in the list that reads the node being painted: its layer operation, or the operation of anything clipped to it or masked by it. Run the operations before it once, over the whole document, and keep the resulting stack of pictures (and the clipping base's alpha, if one is open).
+1. **When the stroke starts**, find the first operation in the list that reads the node being painted: its layer operation, or the operation of anything clipped to it or masked by it. Run the operations before it once, over the whole document, and keep the resulting state: **the whole stack of pictures** (one for each isolated group still open at that point), **and, for each of them, the alpha of its clipping base** if a clip run is open there. Painting a clipped layer inside a group, the operation it resumes from is the clipped layer's own, after its base: without the base's alpha, the resumed layer would clip to nothing.
 2. **Each frame**, for the area the brush touched, copy that area out of the kept stack and run only the remaining operations.
 
 Because the operations are a flat list, "the state before operation k" is just the stack after running operations 0 to k − 1. Resuming from it gives **exactly** the same picture as compositing everything (check GM5 compares them value for value, in all nine places).

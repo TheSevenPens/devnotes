@@ -69,7 +69,8 @@ export class Doc {
           continue;
         }
         const reads = [c.id, ...through.map(t => t.id)];
-        const isBase = !c.clip && kids[i + 1]?.clip;
+        const canBase = c.kind === 'layer' || (c.kind === 'group' && c.isolated);
+        const isBase = !c.clip && canBase && kids[i + 1]?.clip;
         const base = c.clip ? this.#baseOf(kids, i) : null;
         if (c.clip && !base) continue;             // nothing to clip to: not shown
         // A clipping base must be a layer or an isolated group: a pass-through group has no
@@ -89,8 +90,17 @@ export class Doc {
     return ops;
   }
 
+  // The clipping base of the clipped node at i: the nearest node below it that is not
+  // clipped, if that is a visible layer or isolated group. An adjustment has no pixels and
+  // a pass-through group no picture of its own, so neither can be a base: a layer marked
+  // clipped above one is not shown (an app should not offer "clip" there).
   #baseOf(kids, i) {
-    for (let j = i - 1; j >= 0; j--) if (!kids[j].clip) return kids[j].visible ? kids[j] : null;
+    for (let j = i - 1; j >= 0; j--) {
+      const k = kids[j];
+      if (k.clip) continue;
+      const canBase = k.kind === 'layer' || (k.kind === 'group' && k.isolated);
+      return k.visible && canBase ? k : null;
+    }
     return null;
   }
 

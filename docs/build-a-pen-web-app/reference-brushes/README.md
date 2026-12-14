@@ -10,7 +10,7 @@ Brushes that move paint, brush dynamics, tips, textures, a stabiliser and symmet
 | `src/stabiliser.js` | The string ("pulled string") stabiliser, with catch-up |
 | `src/symmetry.js` | Mirrored and radial copies of a dab, with tilt, twist and tip flipped |
 | `test.mjs` | Checks SM1–SM5, DY1–DY4, ST1–ST2, SY1–SY2 |
-| `check-faults.mjs` | Puts 13 known mistakes back one at a time; each must fail its check |
+| `check-faults.mjs` | Puts 14 known mistakes back one at a time; each must fail its check |
 | `images.html`, `generate-images.mjs` | Draws the images on pages 8 to 10 with this code (needs Playwright) |
 
 ```

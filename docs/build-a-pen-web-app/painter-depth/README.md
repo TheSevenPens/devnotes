@@ -32,7 +32,7 @@ The [compositing reference](../reference-compositing/README.md) implements pages
 | GM1–GM6 | [6. Groups, clipping and masks](6-groups-clipping-and-masks.md#checks) |
 | AJ1–AJ3 | [7. Adjustment layers](7-adjustment-layers.md#checks) |
 
-`node test.mjs` runs all 13; `node check-faults.mjs` puts 15 known mistakes back one at a time, and each makes its check fail.
+`node test.mjs` runs all 13; `node check-faults.mjs` puts 16 known mistakes back one at a time, and each makes its check fail.
 
 The [brushes reference](../reference-brushes/README.md) implements pages 8 to 10: smudge and blender brushes, dynamics, tips and textures, the stabiliser and symmetry.
 
@@ -42,7 +42,7 @@ The [brushes reference](../reference-brushes/README.md) implements pages 8 to 10
 | DY1–DY4 | [9. Brush dynamics, tips and textures](9-dynamics-tips-and-textures.md#checks) |
 | ST1–ST2, SY1–SY2 | [10. Stabilisers and symmetry](10-stabilisers-and-symmetry.md#checks) |
 
-`node test.mjs` runs all 13; `node check-faults.mjs` puts 13 known mistakes back, and each makes its check fail.
+`node test.mjs` runs all 13; `node check-faults.mjs` puts 14 known mistakes back, and each makes its check fail.
 
 The [selections reference](../reference-selections/README.md) implements pages 11 to 13: selections as masks, the magic wand, transforms with resampling, and the fill bucket.
 
