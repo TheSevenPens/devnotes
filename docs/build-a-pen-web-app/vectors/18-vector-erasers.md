@@ -43,7 +43,7 @@ This mode stops at **crossings**: places where the touched stroke's centre line 
 
 ![Left: a thick vertical line ends with its ink overlapping a thick horizontal one, but its centre line (blue) stops short. Right: after erasing near its lower end, it has gone entirely.](images/centre-lines.png)
 
-This surprises artists in Clip Studio Paint, where it works the same way, so explain it in the app's notes. Inkers often end a line *on* another (a T-junction) by eye, and the centre line usually stops a little short or runs a little past. A future option could count a line that ends within a pixel or so of another as stopping there; for now this app does what Clip Studio Paint does.
+This surprises artists in Clip Studio Paint, where it works the same way (Seven checked it there, 13 December 2026: two thick strokes whose ink merged into one shape, but whose centre lines were apart; erasing up to intersection on one removed it entirely, exactly as *whole line* would have). Explain it in the app's notes. Inkers often end a line *on* another (a T-junction) by eye, and the centre line usually stops a little short or runs a little past. A future option could count a line that ends within a pixel or so of another as stopping there; for now this app does what Clip Studio Paint does.
 
 ### Which lines stop it
 

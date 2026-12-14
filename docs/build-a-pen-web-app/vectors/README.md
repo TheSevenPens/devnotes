@@ -16,7 +16,7 @@ Inkers use **vector layers** in Clip Studio Paint because a line drawn there sta
 
 ## Where it comes from
 
-The design follows Gemini's research into Clip Studio Paint, Krita, Fresco, Illustrator, Affinity and Inkscape ([#97](https://github.com/TheSevenPens/devnotes/issues/97)) and Seven's decisions on it ([#72](https://github.com/TheSevenPens/devnotes/issues/72)). That research came from documentation and from reverse-engineered `.clip` files, not from testing Clip Studio Paint itself: where these pages say "as Clip Studio Paint does", check it there before relying on the detail.
+The design follows Gemini's research into Clip Studio Paint, Krita, Fresco, Illustrator, Affinity and Inkscape ([#97](https://github.com/TheSevenPens/devnotes/issues/97)) and Seven's decisions on it ([#72](https://github.com/TheSevenPens/devnotes/issues/72)). That research came from documentation and from reverse-engineered `.clip` files, not from testing Clip Studio Paint itself: where these pages say "as Clip Studio Paint does", check it there before relying on the detail. Checked by Seven in Clip Studio Paint so far: only centre lines crossing stop *erase up to intersection* ([page 18](18-vector-erasers.md#centre-lines-cross-not-ink)).
 
 ## The reference and its checks
 
