@@ -26,7 +26,7 @@ const faults = [
   { check: 'GM2', file: 'src/composite.js', what: 'an adjustment treated as a clipping base',
     edits: [["const canBase = k.kind === 'layer' || (k.kind === 'group' && k.isolated);", 'const canBase = true;']] },
   { check: 'GM3', file: 'src/composite.js', what: 'masks ignored',
-    edits: [['let m = node.mask ? node.mask[i] / 255 : 1;', 'let m = 1;']] },
+    edits: [['let m = node.mask && node.maskEnabled !== false ? node.mask[i] / 255 : 1;', 'let m = 1;']] },
   { check: 'GM3', file: 'src/composite.js', what: 'the eraser on a mask reveals instead of hiding',
     edits: [['(s.erase ? 0 : s.grey) * a + m * (1 - a)', '(s.erase ? 1 : s.grey) * a + m * (1 - a)'],
             ['(s.erase ? 0 : s.grey) * a + node.mask[i] / 255 * (1 - a)', '(s.erase ? 1 : s.grey) * a + node.mask[i] / 255 * (1 - a)']] },

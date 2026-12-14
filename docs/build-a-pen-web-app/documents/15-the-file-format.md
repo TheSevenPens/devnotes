@@ -86,6 +86,7 @@ All in one namespace, a URI the app owns and never changes (the reference uses `
 | Layer mask | `src` is the layer with its mask applied | `pw:pixels` (the layer itself), `pw:mask` |
 | Clipped layer | `src` is the layer clipped (times its base's coverage); hidden if its base is hidden | `pw:pixels`, `pw:clip`, `pw:visible` |
 | Mask or clipping on a group | None: shown without | `pw:mask`, `pw:clip` |
+| A mask switched off | The layer without it (a disabled mask is not applied) | `pw:mask` and `pw:mask-enabled="false"` |
 | Adjustment layer | An empty layer with its name | `pw:type="adjustment"`, `pw:adjust` (its settings, as JSON) |
 | Paper | A layer called *Paper*, at the bottom | `pw:type="paper"`, `pw:color` |
 | Locks | None | `pw:locked`, `pw:alpha-lock` |
@@ -93,11 +94,12 @@ All in one namespace, a URI the app owns and never changes (the reference uses `
 
 * **`mergedimage.png` is always exactly the picture this app shows** (check OR3), so any viewer, file browser or app that only looks at it sees the right painting, adjustments and all.
 * **A fallback costs a second copy** of a masked or clipped layer: the picture other apps see, and the pixels this app edits. Painting files are mostly a few such layers; that is a fair price for other apps seeing them right. An app could offer to leave fallbacks out, for smaller files.
+* **Crop both copies to the same box**: the layer's own painted pixels. The fallback could be cropped smaller (a mask or clipping only removes paint), but then `pw:pixels` would need an offset of its own; with one box, the layer's `x` and `y` place both.
 * **Clipping baked into the fallback** uses the same rule as the engine (page 6): the clipped layer's alpha times its base's coverage (the base's own alpha times its mask, not its opacity). Another app that reads only OpenRaster then shows clipped and masked layers within 1/255 of this app (check OR3).
 
 ### A fallback that is out of date
 
-Another app might open the file, change a layer's pixels and save, keeping our attributes as they were. Our `pw:pixels` copy is then older than the picture in `src`. To notice, write **`pw:src-crc`**, the CRC of the fallback PNG as written. When reading, if the PNG's CRC differs, the other app's change wins: use `src` as a plain layer, without the mask and clipping that are already applied to it, and tell the artist (check OR6). Apps that drop attributes they do not know, which most do, simply give back a plain OpenRaster file, which reads as any other.
+Another app might open the file, change a layer's pixels and save, keeping our attributes as they were. Our `pw:pixels` copy is then older than the picture in `src`. To notice, write **`pw:src-crc`**, the CRC of the fallback PNG as written, on **every layer that has data of its own besides `src`**: `pw:pixels`, or a later layer type's `pw:data`. When reading, if the PNG's CRC differs, the other app's change wins: use `src` as a plain layer, without the mask and clipping that are already applied to it, and tell the artist (check OR6). Apps that drop attributes they do not know, which most do, simply give back a plain OpenRaster file, which reads as any other.
 
 ## Layer types to come: vector layers, text
 
@@ -110,7 +112,9 @@ This is what makes vector layers safe to add later. A vector layer, in its stage
 * **`pw:data`** is the truth: the strokes, with their points, pressures and widths, in a format that stage defines. This app reads it and the strokes stay strokes, editable and erasable.
 * **`src`** is the layer drawn as pixels, made at every save, so other apps show the lines.
 
-And the rule that keeps a file safe across versions: **a layer whose `pw:type` this version does not know is kept as it is.** Show its `src` picture as a locked layer, say why, and write it back with every attribute in our namespace and every file it names, byte for byte (check OR5). An artist who opens, in an older version, a file with vector layers made in a newer one, paints on another layer and saves, loses nothing. Likewise, keep attributes in our namespace that this version does not know, on any layer, and write them back.
+And the rule that keeps a file safe across versions: **a layer whose `pw:type` this version does not know is kept as it is.** Show its `src` picture as a locked layer, say why, and write it back with every attribute in our namespace and every file it names, byte for byte (check OR5). *Every file it names* means `src` and every attribute in our namespace whose value is the name of a file in the zip: a later layer type may use several (strokes, a brush, a texture), and an older version must keep them all without knowing what they are for.
+
+**If another app painted on such a layer's picture** (its `pw:src-crc` no longer matches), the picture no longer shows the layer's own data, and neither can be thrown away: the strokes are the artist's lines, the painting is the artist's work in the other app. **Keep both**: the layer as it was, with its data unchanged, and above it, hidden, the other app's picture as an ordinary pixel layer, named to say where it came from; tell the artist (check OR9). On saving, bring `pw:src-crc` up to date, so the same edit is not reported again at every opening. An artist who opens, in an older version, a file with vector layers made in a newer one, paints on another layer and saves, loses nothing. Likewise, keep attributes in our namespace that this version does not know, on any layer, and write them back.
 
 Bump `pw:version` when a file uses something older versions would misread, and warn when opening a file newer than the app (OR5).
 
@@ -136,7 +140,7 @@ premultiplied = round(straight × alpha / 255)
 
 This round trip is **exact** for every value at every alpha: the straight value is off by at most half a step, and multiplying back by alpha / 255, at most 1, keeps it under half a step, so rounding returns the original. The reference tries all 32,896 pairs. So save and open give back every pixel (check OR2).
 
-**Do not encode layers with `canvas.toBlob()` or `convertToBlob()`.** A 2D canvas keeps its pixels premultiplied inside the browser, and putting straight pixels in to get a PNG out rounds partly transparent colours on the way, differently in each browser; soft brush edges come back slightly changed, a little more at each save. Encode PNGs yourself: rows, a filter byte, `CompressionStream('deflate')`, chunks with CRCs; the reference's `png.js` is about 80 lines. Decoding with `createImageBitmap()` has the same problem for partly transparent pixels, so decode the PNGs this app writes yourself too, and use the browser only for kinds you do not handle.
+**Do not encode layers with `canvas.toBlob()` or `convertToBlob()`.** A 2D canvas keeps its pixels premultiplied inside the browser, and putting straight pixels in to get a PNG out rounds partly transparent colours on the way, differently in each browser; soft brush edges come back slightly changed, a little more at each save. Encode PNGs yourself: rows, a filter byte, `CompressionStream('deflate')`, chunks with CRCs; the reference's `png.js` is about 80 lines. **Two kinds of compression, easily mixed up:** PNG's image data is a *zlib* stream, `CompressionStream('deflate')`; a zip entry is *raw* deflate, `CompressionStream('deflate-raw')`. Each gives files the other cannot read. Decoding with `createImageBitmap()` has the same problem for partly transparent pixels, so decode the PNGs this app writes yourself too, and use the browser only for kinds you do not handle.
 
 ## The same document, the same bytes
 
@@ -158,13 +162,14 @@ From the [documents reference](../reference-documents/README.md):
 | Check | What it tests | Catches |
 | --- | --- | --- |
 | OR1 | A valid OpenRaster container: `mimetype` first and stored, the required files, every data file referenced, the thumbnail's size | A compressed or misplaced `mimetype`; missing required files |
-| OR2 | Save and open give back the same tree, settings and pixels, and the same picture | Any setting or feature not saved |
+| OR2 | Save and open give back the same tree, settings and pixels (disabled masks too), and the same picture | Any setting or feature not saved |
 | OR3 | An app reading only OpenRaster sees clipped and masked layers within 1/255; `mergedimage.png` is exactly this app's picture | Fallbacks that are missing or wrong |
 | OR4 | Other apps' files: order, offsets, pass-through groups; pixels off the canvas and missing modes reported | Reversed layers; silent changes |
 | OR5 | A layer type from a newer version is shown locked and saved back byte for byte | Losing a newer version's vector layers |
 | OR6 | A fallback changed by another app is noticed, and wins | Opening an out-of-date copy of the pixels |
 | OR7 | Saving is byte-for-byte deterministic | Times written into the file |
 | OR8 | Damaged files are refused with a message | Opening half a document |
+| OR9 | A later version's layer whose picture another app painted on: both kept, reported once | Losing the strokes, or the other app's work |
 
 ## Things that go wrong
 

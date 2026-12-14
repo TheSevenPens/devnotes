@@ -59,12 +59,12 @@ As well as [stage 4's](stage-4-documents.md#known-limitations):
 
 ## How it is checked
 
-1. **The guide's checks** for pages 15 and 16 (OR1–OR8, SV1–SV4), on the app's real files and storage, and page 14's again now that saving exists. Fault proofs. **Every earlier part's checks again.**
+1. **The guide's checks** for pages 15 and 16 (OR1–OR9, SV1–SV4), on the app's real files and storage, and page 14's again now that saving exists. Fault proofs. **Every earlier part's checks again.**
 2. **Tests that combine features:**
    * **Everything round-trips:** a document using every feature from stages 2 and 3 (every blend mode, both kinds of group, clipping to a layer and to a group, masks on a layer, a group and an adjustment, each adjustment kind, hidden layers, locks, alpha lock, an empty layer, a layer painted only near one corner, transparent paper and coloured paper) is saved and opened: the same tree, settings and pixels, and the same picture. Saving it again gives the same bytes.
    * **Other apps' view:** the saved file read with the app's extensions ignored gives clipped and masked layers within 1/255 of the app's picture; `mergedimage.png` matches exactly.
    * **Other apps' files:** hand-made OpenRaster files (top-first order, offsets including negative, a pass-through group, a blend mode the app lacks, a grey PNG) open as page 15 says, with the warnings.
-   * **A later version's layer:** a file with a layer of an unknown `pw:type` and its own data file opens with the layer locked; renaming it, painting on another layer and saving keeps its data byte for byte.
+   * **A later version's layer:** a file with a layer of an unknown `pw:type` and its own data files opens with the layer locked; renaming it, painting on another layer and saving keeps its data byte for byte. The same file with that layer's picture changed by another app opens with both: the layer unchanged, and the other app's picture as a hidden pixel layer above it (OR9).
    * **Saving while painting:** a stroke drawn during a slow save (slowed on purpose for the test) is not in the file, and the document is still unsaved after it.
    * **Only what changed:** saving after painting one layer of a ten-layer document encodes one layer (count it).
    * **Crashes:** the page is closed by the test in the middle of a snapshot; on reopening, the previous snapshot is offered and opens. Storage made full on purpose: the snapshot fails, the old one is kept, the artist is told once.

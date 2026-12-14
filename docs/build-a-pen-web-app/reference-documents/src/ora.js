@@ -23,8 +23,9 @@
 //   adjustment layer        an empty layer of the same name         pw:type="adjustment", pw:adjust
 //   paper colour            a layer called Paper, at the bottom     pw:type="paper", pw:color
 //   locks                   none                                    pw:locked, pw:alpha-lock
-//   a later layer type      its picture, as a normal layer          pw:type and its own files,
-//   (vector, text)                                                  kept byte for byte if unknown
+//   a later layer type      its picture, as a normal layer          pw:type, pw:src-crc and its own
+//   (vector, text)                                                  files, kept byte for byte if unknown
+//   disabled mask           not applied to the fallback             pw:mask-enabled="false"
 //
 // mergedimage.png is always exactly what this app shows, so any viewer shows the right
 // picture even where the layers cannot.
@@ -44,7 +45,7 @@ for (const m of ['multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-do
   'soft-light', 'difference', 'color', 'luminosity', 'hue', 'saturation']) { TO_ORA[m] = `svg:${m}`; FROM_ORA[`svg:${m}`] = m; }
 // Our names for which OpenRaster's is only the closest: written to pw:blend as well.
 const INEXACT = new Set(['add', 'exclusion']);
-const KNOWN_PW = new Set(['version', 'type', 'blend', 'pixels', 'mask', 'clip', 'visible', 'locked', 'alpha-lock',
+const KNOWN_PW = new Set(['version', 'type', 'blend', 'pixels', 'mask', 'mask-enabled', 'clip', 'visible', 'locked', 'alpha-lock',
   'src-crc', 'adjust', 'color']);
 
 const hex = c => '#' + c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
@@ -82,7 +83,8 @@ function coverage(doc, node) {
     const pic = solo.render(solo.full(), { paper: false });
     alpha = i => pic[i * 4 + 3];
   }
-  for (let i = 0; i < n; i++) cov[i] = alpha(i) * (node.mask ? node.mask[i] / 255 : 1);
+  const m = node.mask && node.maskEnabled !== false ? node.mask : null;
+  for (let i = 0; i < n; i++) cov[i] = alpha(i) * (m ? m[i] / 255 : 1);
   return cov;
 }
 
@@ -156,6 +158,7 @@ export function writeOra(doc, { cache = new Map(), stats = { encoded: 0 } } = {}
       if (n.mask) {
         const m = encoded(`${n.id}/mask`, `${n.id}.${n.rev ?? 0}`, () => ({ bytes: encodePng(n.mask, W, H, 1) }));
         const name = fresh('mask'); add(name, m.bytes); attrs.push(['pw:mask', name]);
+        if (n.maskEnabled === false) attrs.push(['pw:mask-enabled', 'false']);
       }
       if (n.clip) attrs.push(['pw:clip', 'true']);
       if (n.locked) attrs.push(['pw:locked', 'true']);
@@ -167,6 +170,7 @@ export function writeOra(doc, { cache = new Map(), stats = { encoded: 0 } } = {}
       if (n.mask) {
         const m = encoded(`${n.id}/mask`, `${n.id}.${n.rev ?? 0}`, () => ({ bytes: encodePng(n.mask, W, H, 1) }));
         const name = fresh('mask'); add(name, m.bytes); attrs.push(['pw:mask', name]);
+        if (n.maskEnabled === false) attrs.push(['pw:mask-enabled', 'false']);
       }
       return element('layer', [...attrs, ...pwAttrs(n)], null, ind);
     }
@@ -175,7 +179,11 @@ export function writeOra(doc, { cache = new Map(), stats = { encoded: 0 } } = {}
       // A layer type this version does not know: written back exactly as it was read, with
       // only the settings this app lets you change (name, visibility, opacity) updated.
       for (const [name, data] of n.foreign.files) add(name, data);
-      const attrs = n.foreign.attrs.map(([k, v]) => k === 'name' ? [k, n.name] : k === 'visibility' ? [k, n.visible ? 'visible' : 'hidden'] : k === 'opacity' ? [k, num(n.opacity)] : [k, v]);
+      // pw:src-crc is brought up to date with the picture being written, so a picture edited
+      // elsewhere (now kept as its own layer) is not reported again at every opening.
+      const srcName = n.foreign.attrs.find(a => a[0] === 'src')?.[1];
+      const attrs = n.foreign.attrs.map(([k, v]) => k === 'name' ? [k, n.name] : k === 'visibility' ? [k, n.visible ? 'visible' : 'hidden'] : k === 'opacity' ? [k, num(n.opacity)]
+        : k === 'pw:src-crc' && n.foreign.files.has(srcName) ? [k, crc32(n.foreign.files.get(srcName)).toString(16)] : [k, v]);
       for (const k of ['name', 'visibility', 'opacity']) if (!attrs.some(a => a[0] === k)) attrs.push(common(n, n.visible).find(a => a[0] === k));
       return element('layer', attrs, null, ind);
     }
@@ -183,7 +191,8 @@ export function writeOra(doc, { cache = new Map(), stats = { encoded: 0 } } = {}
     // A raster layer.
     const base = n.clip ? baseOf(kids, i) : null;
     const shown = n.visible && (!n.clip || !!base);
-    const baked = !!(n.mask || n.clip);
+    const maskOn = n.mask && n.maskEnabled !== false;
+    const baked = !!(maskOn || n.clip);
     const own = encoded(`${n.id}/pixels`, `${n.id}.${n.rev ?? 0}`, () => {
       const b = bounds(n.px, W, H);
       return { b, bytes: encodePng(toStraight(crop(n.px, W, b)), b.w, b.h) };
@@ -193,10 +202,10 @@ export function writeOra(doc, { cache = new Map(), stats = { encoded: 0 } } = {}
       const name = fresh('layer'); add(name, own.bytes); attrs.push(['src', name]);
     } else {
       // The fallback: what the layer looks like after its mask and clipping, as pixels.
-      const fb = encoded(`${n.id}/fallback`, `${sig(n)}|${base ? sig(base) : '-'}`, () => {
+      const fb = encoded(`${n.id}/fallback`, `${sig(n)}|${maskOn ? 'm' : '-'}|${base ? sig(base) : '-'}`, () => {
         const cov = base ? coverage(doc, base) : null, px = new Uint8ClampedArray(n.px.length);
         for (let p = 0; p < W * H; p++) {
-          const k = (n.mask ? n.mask[p] / 255 : 1) * (cov ? cov[p] : 1);
+          const k = (maskOn ? n.mask[p] / 255 : 1) * (cov ? cov[p] : 1);
           for (let c = 0; c < 4; c++) px[p * 4 + c] = Math.round(n.px[p * 4 + c] * k);
         }
         return { bytes: encodePng(toStraight(crop(px, W, own.b)), own.b.w, own.b.h) };
@@ -209,6 +218,7 @@ export function writeOra(doc, { cache = new Map(), stats = { encoded: 0 } } = {}
     if (n.mask) {
       const m = encoded(`${n.id}/mask`, `${n.id}.${n.rev ?? 0}`, () => ({ bytes: encodePng(n.mask, W, H, 1) }));
       const name = fresh('mask'); add(name, m.bytes); attrs.push(['pw:mask', name]);
+        if (n.maskEnabled === false) attrs.push(['pw:mask-enabled', 'false']);
     }
     if (n.clip) attrs.push(['pw:clip', 'true']);
     if (shown !== n.visible) attrs.push(['pw:visible', String(n.visible)]);
@@ -302,11 +312,12 @@ export function readOra(bytes, { extensions = true } = {}) {
   };
   const settings = el => {
     const vis = own(el, 'visible');
+    const maskOff = own(el, 'mask-enabled') === 'false';
     const op = parseFloat(el.attrs.opacity ?? '1');
     return {
       visible: vis !== undefined ? vis === 'true' : el.attrs.visibility !== 'hidden',
       opacity: Number.isFinite(op) ? Math.min(1, Math.max(0, op)) : 1,
-      locked: own(el, 'locked') === 'true', extra: extra(el), rev: 0,
+      locked: own(el, 'locked') === 'true', extra: extra(el), rev: 0, ...(maskOff ? { maskEnabled: false } : {}),
     };
   };
   // A PNG placed at x, y into a document-sized, premultiplied layer. Layers have fixed
@@ -354,6 +365,14 @@ export function readOra(bytes, { extensions = true } = {}) {
             else if (p !== 'xmlns' && c.scope[p] === PW) attrs.push([`pw:${local}`, v]);
           }
           warnings.push(`"${name}" is a ${type} layer, which this version cannot edit. It is shown, locked, and saved back unchanged.`);
+          // Another app painted on its picture and kept our attributes: the picture no longer
+          // shows the layer's own data. Keep both: the layer as it was, and, above it, hidden,
+          // the other app's picture as a pixel layer, so neither the data nor the edit is lost.
+          const crc = own(c, 'src-crc');
+          if (crc !== undefined && crc32(file(c.attrs.src)).toString(16) !== crc) {
+            warnings.push(`"${name}" was painted on in another app. Its ${type} data is kept unchanged; the other app's picture is in the hidden layer "${name} (edited elsewhere)" above it.`);
+            out.push(layer(`${name} (edited elsewhere)`, W, H, { ...settings(c), visible: false, locked: false, extra: [], px: place(c.attrs.src, c), blend: blendOf(c) }));
+          }
           out.push(layer(name, W, H, { ...settings(c), px: place(c.attrs.src, c), blend: blendOf(c), locked: true, foreign: { type, attrs, files } }));
           continue;
         }

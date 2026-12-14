@@ -98,7 +98,7 @@ The usual defaults; keep them unless there is a reason not to.
 
 | Key | What it does | Stage |
 | --- | --- | --- |
-| `[` and `]` | Smaller and larger brush, **in proportion**: each press changes the size by about 10 to 15%, at least 1 pixel, so a 3-pixel brush steps finely and a 300-pixel brush quickly | 2A |
+| `[` and `]` | Smaller and larger brush, **in proportion**: each press changes the size by about 10 to 15%, at least 1 pixel, so a 3-pixel brush steps finely and a 300-pixel brush quickly. Multiply going up and divide going down (`round(s × 1.12)`, `round(s / 1.12)`), so `]` then `[` comes back where it started; adding 12% and then subtracting 12% drifts (20 → 22 → 19) | 2A |
 | `B` | The brush (the last painting brush used, not the eraser) | 2A |
 | `E` | The eraser: **tap** to switch to it (tap again, or `B`, to switch back); **hold** to use it only while the key is down, then go back to the brush that was in use | 2A |
 | Space + drag | Pan | 2A |
