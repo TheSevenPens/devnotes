@@ -17,9 +17,42 @@ Each frame, in this order:
 3. **Composite the dirty tiles** into the display buffer, and **copy them into their tile bitmaps** ([The surface and the display](1-surface-and-display.md)).
 4. **Invalidate** the canvas control (`InvalidateVisual()`), and update the overlay and the readouts.
 
+**Two exceptions to "stop asking when there is no work":**
+
+* **Replay.** A recording knows when each point is due. Ask for the next frame only once the next point is due, not on every callback: in the first Windows run, asking on every callback ran the loop 297,171 times while replaying an 11.5-second recording, and waiting for the next due point brought it to 718. The recording's clock decides when points become available; the frame callback draws whatever is ready.
+* **A tool that works while held still**, such as an airbrush that sprays while held. Keep asking for frames, and **redraw the canvas on every frame while the tool is active**, even when no new paint landed. In the first Windows run, frames that drew nothing were the ones that came late: redrawing between spray deposits cut late frames on that test from 23 to 1 in about 1,200. Stop when the pen lifts, and check that the app goes idle again.
+
 Avalonia then renders: the canvas control's `Render(DrawingContext)` draws the tile bitmaps with the view's transform, on the UI thread, and the compositor shows the result on the render thread.
 
 **Do not use a `DispatcherTimer`** for the loop: it is not in step with the display, so it draws some frames twice and skips others. **Do not draw on every pen point** either: Wintab can deliver 200 or more points a second, and in Part 2 a single dab can cost more than a millisecond ([Part 2: draw once per frame](../build-a-pen-web-app/performance.md#part-2-draw-once-per-frame) applies as it stands).
+
+## How frames reach the screen: the graphics path
+
+Avalonia draws with the Skia library, which speaks **OpenGL**, a standard way for a program to tell a GPU what to draw. Windows' own graphics system is **Direct3D**, so on Windows Avalonia has two ways across:
+
+* **ANGLE**, a translation layer from Google (Chrome uses it), turns each OpenGL call into Direct3D. It behaves the same on most GPUs, and it is Avalonia's usual choice on Windows.
+* **WGL** ("Windows GL") connects OpenGL straight to the GPU maker's own OpenGL driver. When that driver is good, skipping the translation can be faster and steadier.
+
+Which one an app uses is a startup setting:
+
+```csharp
+AppBuilder.Configure<App>().UseWin32().UseSkia()
+    .With(new Win32PlatformOptions {
+        RenderingMode = [Win32RenderingMode.Wgl, Win32RenderingMode.AngleEgl, Win32RenderingMode.Software],
+    });
+```
+
+The list is an order of preference: the first that works is used, so the app still starts where WGL fails.
+
+**Measure both, early, on the target machine, and choose by how evenly frames arrive, not only by how fast the work is.** In the first Windows run (RTX 3060, 225%, [devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)), with the same stage 1 workloads:
+
+| Five Release runs each | ANGLE | WGL first |
+| --- | ---: | ---: |
+| Runs passing every check | 0 of 5 | 5 of 5 |
+| Late frames across all modes | 30 | 2 |
+| Longest gap between frames | 33.14 ms | 28.16 ms |
+
+In the painters, late frames fell from 262 to 7 (2A) and from 1,673 to 799 (2B). That is one GPU and one driver; integrated GPUs often have weaker OpenGL drivers. Do not prescribe WGL everywhere: keep ANGLE and software in the list as fallbacks, offer a switch to compare (the run used `--renderer=angle`), and record which path was used with every measurement.
 
 ## Threads
 
@@ -38,14 +71,33 @@ An Avalonia `WriteableBitmap` that has changed is drawn from its whole contents:
 
 ## Measuring
 
+**Keep three questions apart, and measure each on its own.** This was the strongest finding of the first Windows run: the answer to one repeatedly failed to predict the next.
+
+1. **Did the intended sample arrive?** Count and positions of the points delivered, against the points sent or recorded ([Live input](2-live-input.md#checks)).
+2. **Was the right pixel computed, and how long did it take?** The app's own work per frame, and the pixels it produced.
+3. **When did the artist see it?** How evenly frames reached the screen, and how late.
+
+A frame whose work took 3 ms can still reach the screen late. In that run the canvas finished drawing in under 4 ms, frame after frame, while the next frame callback still came 30 ms later. A pass on question 2 says nothing about question 3.
+
 Measure in a **Release build, run without the debugger** (`dotnet run -c Release`, or the built `.exe`), in a visible window on Seven's PC. A Debug build, or one with Visual Studio attached, can be several times slower and slow in different places.
 
 What to record, with `Stopwatch.GetTimestamp()`:
 
 * **App work per frame:** around steps 1 to 4 above.
-* **Dropped frames:** the time between successive `RequestAnimationFrame` callbacks while a stroke is drawn. Gaps longer than 1.5 frames are drops. Read the display's refresh rate rather than assuming 60 Hz: many tablet displays and pen monitors run at 120 Hz or more, and the budget is one of **their** frames.
+* **Late frames:** the time between successive `RequestAnimationFrame` callbacks while a stroke is drawn, or the pen hovers. A gap longer than 1.5 refresh periods is a late frame. Read the display's refresh rate rather than assuming 60 Hz: many tablet displays and pen monitors run at 120 Hz or more, and the budget is one of **their** frames. Report, separately: the work time, the number of callbacks, the elapsed time, the number of late frames, the longest gap, and each late gap's length. Keep the **first** interval of each test: it is often the late one, and dropping it as "warm-up" hides a real stall.
 * **Render time:** around the canvas's `Render`, separately. If app work is small and frames still drop, look here and at the bitmap uploads.
 * **Pen to drawn:** the pen's own clock cannot be compared with `Stopwatch` ([Live input](2-live-input.md#from-desktop-pixels-to-the-document)). Measure instead from when a point was **drained** to the end of the frame that drew it; that leaves out the wait in WinPenKit's queue, which is at most a frame. To see the whole path, from the pen to light on the screen, use outside tools: PresentMon or Windows Performance Analyzer for when frames reach the screen, and a high-speed camera for the rest, as the [Pen input on Windows](../pen-input-on-windows/pipeline/3-timing.md) pages discuss.
+
+**Repeat, and keep the failures.** One passing run can hide an intermittent late frame. Run each speed test **five times in a row** in Release, require every run to pass, and keep every result, the failed runs included. Repeat after any change to the shared UI or the drawing code.
+
+**Test the workloads that hide problems:**
+
+* a **sustained minute**, alternating drawing and hovering, with every brush;
+* **every brush at its largest size** (PF8), at **Fit and at 200%** separately: in the first run, a big imported picture at Fit was late on 98 frames of 99 while 200% was nearly clean;
+* **a tool held still** (the airbrush that sprays while held), where nothing new is drawn for a while;
+* each **lift**, with the history count and focus changes logged, so a missing stroke can be told apart from a late one.
+
+**Tracing, when the cause is below the app.** If the work is fast and frames still come late, the delay is in scheduling, the compositor or presentation, and no timer inside the app can see it. Windows' event tracing (ETW, recorded with Windows Performance Recorder and read in Windows Performance Analyzer) can line the app's frame callbacks up with thread scheduling, the desktop compositor's timing and the GPU's present events. Record the raw callback timestamps, the process and UI thread ids and the clock frequency, so the two logs can be matched. Keep tracing runs apart from the pass-or-fail runs, and do not take a present event as the moment light leaves the screen: it is when a frame was handed over, not when it was seen.
 
 When a measure fails, **break it down**, as the web page says: drain, dabs, compositing, bitmap copies (and how many bytes), render, readouts. Guessing which one is slow is how the wrong thing gets rewritten.
 
@@ -65,8 +117,12 @@ The PF checks of [Performance](../build-a-pen-web-app/performance.md#checks-for-
 | WP1 | A 64 × 64 change in one corner copies at most four tiles into bitmaps, at 100% and 300% scale; a hover sweep copies none | One bitmap for the whole canvas; marking everything dirty |
 | WP2 | After a warm-up, replaying the fast stroke with each brush allocates under 64 KB on the UI thread, whatever the stroke's length | Allocations per point or per dab, so garbage collections land mid-stroke |
 | WP3 | No `DispatcherTimer` drives drawing, and frames stop being requested when nothing changes (no callbacks for a second of idle) | A timer loop out of step with the display; an idle app that keeps drawing |
+| WP4 | Five Release runs in a row each pass the speed checks, with no late frame while hovering or drawing with any brush; the results of all five are kept | An intermittent late frame hidden by one lucky run |
+| WP5 | A sustained minute of alternating drawing and hovering, with every brush, has no late frame, and every stroke drawn is in the history | Late frames that only appear over time; strokes lost under load |
+| WP6 | A tool held still for two seconds keeps frames arriving on time, and the app goes idle after the pen lifts | A held airbrush that stalls the display; a loop that never stops |
+| WP7 | The report names the graphics path in use (WGL, ANGLE or software), and the speed checks have been run on both WGL and ANGLE at least once on the machine | A path chosen by default and never compared |
 
-Log one row per layer, as the web page asks, with the machine, the display's scale and refresh rate, the input API, and Release or Debug.
+Log one row per layer, as the web page asks, with the machine, the GPU, the display's scale and refresh rate, the graphics path, the input API and driver, and Release or Debug.
 
 ## Things that go wrong
 
@@ -75,3 +131,7 @@ Log one row per layer, as the web page asks, with the machine, the display's sca
 * **Timing a Debug build**, or the first stroke after starting.
 * **Allocating per point**, so the garbage collector stalls strokes at random.
 * **Assuming 60 Hz** on a 120 Hz pen display, so the budget is twice what it should be.
+* **Passing on work time alone**, while frames reach the screen late.
+* **One run**, which hides an intermittent stall.
+* **Asking for a frame on every callback during replay**, so the loop runs hundreds of times more than it draws.
+* **Never comparing graphics paths**, so a fixable stall looks like the app's fault.

@@ -17,21 +17,62 @@ description: The stages for the Windows track - what changes in each web stage s
 | The page starts every way it is opened (E1 to E4) | The app starts with `dotnet run --project …`, from the built `.exe`, and from any working directory (it finds its files next to itself, not in the current directory) |
 | Pointer Events, coalesced events, pointer capture | WinPenKit sessions, draining, the window-wide capture region ([Live input](2-live-input.md)) |
 | `devicePixelRatio`, canvas sizing | `RenderScaling`, tile bitmaps in device pixels ([The surface and the display](1-surface-and-display.md)) |
-| Checks at six emulated scales | Arithmetic at six scales in unit tests; screen checks at the machine's scale; never change display settings ([Testing](5-testing.md#display-scales)) |
+| Checks at six emulated scales | Arithmetic at [the track's seven scales](5-testing.md#the-core-checks-ported-by-id) in unit tests; screen checks at the machine's scale; never change display settings ([Testing](5-testing.md#display-scales)) |
 | Script-made events, DevTools Protocol input | Replay, then `InjectSyntheticPointerInput` for the Avalonia Pointer path ([Testing](5-testing.md#pen-input-without-a-person)) |
 | `requestAnimationFrame` | `TopLevel.RequestAnimationFrame` ([Frames and speed](3-frames-and-speed.md)) |
 | Light, dark and System themes as CSS variables | Avalonia's theme variants (`RequestedThemeVariant`: Light, Dark, Default for System) and resources, from 2A |
 | Plain browser controls (2A) | Plain Avalonia controls: `Slider`, `NumericUpDown`, a plain color field. 2B replaces them, as on the web |
 | Icon-only buttons with tooltip and `aria-label` | Icon-only buttons with `ToolTip.Tip` and `AutomationProperties.Name` |
+| The browser's compact default sizes | Avalonia's Fluent theme at **compact density**, and the sizes under [Layout](#layout) |
 | Target browser: Chrome on Windows and macOS | Windows 10 (1809 or later) and 11, x64. macOS and ARM64 are not tested |
+
+## Layout
+
+A full list of controls and a working canvas are not enough: the first Windows build had every control and still wasted space, with controls much larger than a desktop painting app's, values hidden behind steppers, and the Layers section floating halfway down a dock. **Layout is a condition for passing each stage.** These sizes come from the compact layouts Seven reviewed and approved in that run ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)); a fuller UI spec, shared by every framework, is planned ([devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117)).
+
+**How to measure.** Measure the window's client area, without the borders Windows draws. Sizes are in DIPs (CSS pixels on the web). Start from the default text size, every default section open, and no saved preferences. Allow one DIP for rounding. Drawing fidelity is measured separately, in device pixels ([The surface and the display](1-surface-and-display.md)).
+
+| Stage | Client size | What must hold, with no scrolling |
+| --- | --- | --- |
+| 1 | 960 × 680 | One toolbar 40 high; the right dock at most 264 wide; the canvas at least 696 × 640. The input API, brush and Clear line up. All the readouts and the whole pressure chart are visible |
+| 2A | 1240 × 800 | Two docks at most 240 wide each, their contents starting at the top; the canvas at least 760 × 700. Both tools, every default brush setting, the hex color, the layer actions, opacity and three layer rows are visible |
+| 2B | 1240 × 800 | The canvas and docks where 2A had them. The default Round brush's controls, the color wheel, the RGB values and all eight favorites are visible together. The layer actions sit in the Layers heading. Opening brush settings covers the canvas without changing its size |
+
+**Sizes and rules.**
+
+* Dock padding 10 to 12; section headers 28 high; setting rows 28 to 32 high; layer rows 36 to 44 high.
+* A label, its slider and its editable number on **one row**, with the number always visible. Test the widest value, sign included. RGB on one row.
+* The active tool and layer clearly marked. Reserve the space for a selection border, so selecting never moves neighbouring controls.
+* Keep pen targets usable: remove padding and redundant rows before shrinking text or targets.
+* Smaller windows or larger text: the docks scroll. Every control stays reachable, nothing is cut off sideways, and the canvas does not move as readouts update or sections fold.
+
+**Evidence in each stage's report:**
+* the canvas's measured bounds;
+* the last visible control;
+* any clipping or scrolling at the default and the smallest size, in light and dark themes, with long values and with sections folded;
+* screenshots at the client size above;
+* a check that fails when a row is made too tall or a dock is moved on purpose.
+
+**Build controls once, and give each a gallery.** Make each control (a slider with its value, a layer row, the color wheel, the status bar) one reusable component shared by every stage that uses it, not rebuilt per stage. Give the components a **gallery**: a separate window (`Pen.ControlGallery` in the first run) that shows each control alone. It needs:
+* a way to change its width (the first run used 210, 260, 320 and 380 DIPs);
+* a theme switch;
+* the disabled state;
+* a live **event log** of what the control reports.
+
+Test each control there, outside the app, then in the app. Galleries catch layout and event bugs where they live: in the first run, a gallery test at a narrow width pushed Reset out of a toolbar, a bug the full app hid.
 
 ## Stage by stage
 
-**Stage 1: pen tester.** The readouts gain what Windows has and the browser hides: the **input API** in use, with a selector (Wintab or Avalonia Pointer, [Live input](2-live-input.md#which-input-api)); desktop X and Y with their fractions as well as canvas X and Y; raw pressure and `MaxPressure` as well as 0 to 1; all three barrel buttons on Wintab; the cursor (pen or eraser) and proximity. The status line also says "Wintab: no driver" when Wintab is chosen and missing. The checks gain WS1 to WS5, WI1 to WI6 and WP1 to WP3. Who it is for is the same: someone told "open this and see whether you can draw". It must start with nothing installed but the .NET runtime, or publish as one self-contained `.exe` (say which).
+**Stage 1: pen tester.** The readouts gain what Windows has and the browser hides: the **input API** in use, with a selector (Wintab or Avalonia Pointer, [Live input](2-live-input.md#which-input-api)); desktop X and Y with their fractions as well as canvas X and Y; raw pressure and `MaxPressure` as well as 0 to 1; all three barrel buttons on Wintab; the cursor (pen or eraser) and proximity. The status line also says "Wintab: no driver" when Wintab is chosen and missing. The tilt direction readout uses the specs' angle, converted from WinPenKit's ([Live input](2-live-input.md#from-desktop-pixels-to-the-document)). The checks gain WS1 to WS5, WI1 to WI6 and WP1 to WP7, and the stage 1 layout above. Who it is for is the same: someone told "open this and see whether you can draw". It must start with nothing installed but the .NET runtime, or publish as one self-contained `.exe` (say which).
 
-**Stage 2A: painter engine.** No change beyond the table: the view, document, undo and pressure are the core's, and their checks port by ID.
+**Stage 2A: painter engine.** The view, document, undo and pressure are the core's, and their checks port by ID. The layout above starts here: build the docks compact from the first step of 2A, not as a fix at the end.
 
-**Stage 2B: painting app.** Keys: the app owns every key, so the shortcuts the browser takes (Ctrl+N, Ctrl+W, Ctrl+T, F11) can be used, and Alt opens the menu bar. *Import layer* and *Export PNG* use the storage provider's dialogs ([Files and autosave](4-files-and-autosave.md)); "ask the browser to warn before leaving" becomes `Window.Closing`. The layer menu opens by right-click, and by long press in the docks ([Live input](2-live-input.md#windows-own-pen-behaviours)).
+**Stage 2B: painting app.** Keys: the app owns every key, so the shortcuts the browser takes (Ctrl+N, Ctrl+W, Ctrl+T, F11) can be used, and Alt opens the menu bar. *Import layer* and *Export PNG* use the storage provider's dialogs ([Files and autosave](4-files-and-autosave.md)); "ask the browser to warn before leaving" becomes `Window.Closing`. The layer menu opens by right-click, and by long press in the docks ([Live input](2-live-input.md#windows-own-pen-behaviours)). Also:
+
+* **Closing with unsaved work** takes two steps: cancel the first close in `Window.Closing`, ask once, and close from code if the answer allows it. A flat PNG export cannot restore edits, so the warning stays after an export.
+* **Imported images** come from Windows' decoder as premultiplied BGRA; the core is premultiplied RGBA, and the PNGs it writes are straight RGBA. Check the conversion with one half-transparent red pixel, which the core stores as (128, 0, 0, 128) and the export writes as (255, 0, 0, 128), and with a ramp of one channel. Together they catch swapped red and blue, and premultiplying twice.
+* **The menu check** ("each element at its own centre" in the spec) needs two Avalonia allowances. A hit test at a menu item's centre can land on a label inside it: accept the item or anything inside it. A popup menu has its own window: hit-test within that window, not the main one.
+* **Select the layer before its menu acts.** Opening a layer's menu from code can skip the event that selects the row, so a Delete deletes another layer. Select on the menu's `Opened`, and keep a test that deletes an unselected row through its menu.
 
 **Stage 3 (A, B, C).** No change beyond the table.
 
@@ -132,7 +173,7 @@ You are on {{MACHINE}}. You can open windows and read the screen, so the app's `
 
 ### How it will be judged
 
-1. **Automated checks**: the web references' checks ported by ID, each shown to fail with its fault put back; the Windows checks (WA, WS, V, WI, WP and, later, WF); the app's `--selftest` and `--replay` passing at the machine's scale; the display arithmetic at all six scales.
+1. **Automated checks**: the web references' checks ported by ID, each shown to fail with its fault put back; the Windows checks (WA, WS, V, WI, WP and, later, WF); the app's `--selftest` and `--replay` passing at the machine's scale; the display arithmetic at all seven scales.
 2. **Each spec's *How it is checked* section**, as changed by the stages page.
 3. **The guide's evaluation checklist**, item by item, where it applies; say which items do not apply on Windows and why.
 4. **Speed:** the performance log for every stage, in a Release build, with the display's scale and refresh rate.

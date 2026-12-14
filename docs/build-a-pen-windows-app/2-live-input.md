@@ -26,18 +26,26 @@ In an Avalonia app, `AvaloniaPenApis.GetAvailable()` lists what can be offered:
 
 ## Starting a session
 
+**Who owns a contact.** Read this before the code, because the code follows from it. The pen session receives points over the **whole window**, not only the canvas. Each contact (from touch-down to release or cancel) gets an **owner** when it starts, and keeps it to the end:
+
+* A contact that **starts over the canvas** is a stroke. Every point of it goes to the stroke, even over a dock, until it lifts or is cancelled.
+* A contact that **starts over a dock** belongs to the dock's controls. It never becomes a stroke, even if it slides onto the canvas.
+* A contact that **closes a panel or menu** (a tap outside it, to dismiss it) is used up by the dismissing. None of its points reach the canvas.
+
+Test the four cases separately: dock to canvas, canvas to dock, a dismissing tap, and a still, held tool (below, under Cancelling).
+
 ```csharp
 var api = AvaloniaPenApis.GetAvailable().Contains(InputApi.WintabDigitizer)
     ? InputApi.WintabDigitizer : InputApi.AvaloniaPointer;
 IPenSession session = api == InputApi.AvaloniaPointer
-    ? new AvaloniaPointerSession(canvas)
+    ? new AvaloniaPointerSession(window)       // the window, not the canvas: see "Who owns a contact"
     : PenSessionFactory.Create(api);
 string? error = session.Start(hwnd);        // the main window's handle
 Activated += (_, _) => session.OnActivated();
 ```
 
 * **`OnActivated` on every activation.** Without it, Wintab loses the first stroke after the person comes back from another app: the driver has moved the app's context down its list. It does nothing on the pointer session, so call it always.
-* **Where the pen must be.** Wintab is desktop-wide unless scoped; `Start(hwnd)` scopes it to the window. **Scope it to the window, not to the canvas.** A stroke that starts on the canvas must keep going when the pen strays over a dock, as pointer capture does on the web; a capture region the size of the canvas cuts the stroke off at its edge with no "up". So: receive points over the whole window, start a stroke only if the pen touches down over the canvas, and once started, take every point of that stroke wherever it is.
+* **Where the pen must be.** Both kinds of session receive over the window: the Avalonia Pointer session by being given the window (an earlier version of this page gave it the canvas, which loses every contact that starts over a dock), and Wintab because `Start(hwnd)` scopes it to the window. **Never scope either to the canvas.** A stroke that starts on the canvas must keep going when the pen strays over a dock, as pointer capture does on the web; a session or capture region the size of the canvas cuts the stroke off at its edge with no "up". Filter only the **start** of a contact by the canvas's bounds, as "Who owns a contact" says.
 * **Display changes.** When a monitor is added or removed, or a scale changes, call `session.RefreshMapping()` (it re-reads Wintab's screen rectangle; the other sessions ignore it).
 * **An error is a message, not a crash.** If `Start` returns an error (no driver, the context could not be opened), fall back to Avalonia Pointer and say so in the status bar.
 
@@ -58,6 +66,13 @@ while ((n = session.DrainPoints(buf)) > 0)
 
 Every point is used. Do not keep only the latest one per frame: the points between frames are the stroke's shape ([Layer 6](../build-a-pen-web-app/6-live-input.md) explains why, for coalesced events).
 
+**The minimum contract with WinPenKit**, all in one place:
+
+* **Lifetime:** create the session, `Start(hwnd)`, drain every frame until a drain returns 0, `Stop()` and `Dispose()` when the window closes or the API is switched.
+* **Units:** `DesktopX` and `DesktopY` are desktop device pixels, with a fraction. `Pressure` runs from 0 to the session's `MaxPressure` (read it from the session, never assume 1024 or 8192). `TimestampMicroseconds` is microseconds from an unstated origin (below).
+* **Buttons:** feed **every** point to `PenButtonTracker`, the release included, and `Reset()` it whenever the contact is interrupted (cancel, deactivation, API switch).
+* **What the backend can't supply:** show it in the readouts as "not reported", never as 0. The Avalonia Pointer session has one barrel button, no proximity and a pressure range of 1,024.
+
 ## From desktop pixels to the document
 
 `PenPoint.DesktopX` and `DesktopY` are desktop device pixels with a fraction. The fraction is the point of a hi-res session; lose it and strokes become short straight steps. **Never pass the pen position through an API that takes or returns integers**: Avalonia's `PointToClient(PixelPoint)` and `PointToScreen` return `PixelPoint`, whose members are `int` ([Pen input on Windows, stage 5](../pen-input-on-windows/pipeline/5-desktop-to-canvas.md)). Convert the **canvas origin** through them (it is on a whole pixel), and subtract in `double`:
@@ -73,6 +88,18 @@ var doc = view.ViewToDocument(vx, vy);                     // Pen.Interaction: t
 ```
 
 Then build the core's sample: the document position, pressure as `pt.Pressure / (double)session.MaxPressure`, tilt turned by the view's rotation and mirroring ([The view](../build-a-pen-web-app/painter/1-view.md#tilt-and-rotation-through-the-view)), twist, the eraser flag, and the time from `pt.TimestampMicroseconds`.
+
+**Tilt direction: two conventions.** The stage specs give the tilt direction as an angle **clockwise from pointing right**, on the screen. WinPenKit's `PenPoint.Azimuth` measures from a different zero: it is `atan2(−tan TiltX, tan TiltY)` ([`PenTilt`](https://github.com/TheSevenPens/WinPenKit/blob/main/WinPenKit/PenTilt.cs)), so a pen leaning right reads 270°. Do not show the raw value under the spec's label. Convert, and check four directions and upright:
+
+| Pen leans toward | WinPenKit `Azimuth` | The specs' angle (clockwise from right) |
+| --- | --- | --- |
+| Right | 270° | 0° |
+| Down the screen (toward the person) | 0° | 90° |
+| Left | 90° | 180° |
+| Up the screen (away from the person) | 180° | 270° |
+| Nowhere: upright, within 0.5° | 0°, meaning "no direction" | No direction: show none, and turn no brush by it |
+
+So the specs' angle is `(Azimuth + 90) mod 360`, except when the pen is upright. Then the view's rotation and mirroring apply, as the view page says. Whether a Wintab driver's own azimuth matches WinPenKit's convention has not been measured against a pen held at a known angle; check it with a real pen when Wintab is first used.
 
 **Time.** `TimestampMicroseconds` has no stated origin: only differences between points of one session mean anything, consecutive points can share a value (a difference of 0 is normal; never divide by it), and a value of 0 everywhere means the backend gave no time. Wintab and Avalonia step in whole milliseconds; WinPenKit's [timestamp measurements](https://github.com/TheSevenPens/WinPenKit/blob/main/Docs/TIMESTAMPS.md) give each backend's resolution. Never compare it with `Stopwatch` or the frame clock. Brush speed (Part 3's dynamics) uses these differences, smoothed over several points.
 
@@ -92,7 +119,7 @@ On the web, `pointercancel` and lost capture cancel a stroke. On Windows, **canc
 
 * the window is deactivated mid-stroke (another window, the Start menu, Alt+Tab);
 * the session is stopped or switched;
-* no point has arrived for a stroke for longer than a timeout (500 ms is generous) while the last one was in contact: a driver that lost the pen sends no "up";
+* no point has arrived for a stroke for longer than a timeout (500 ms is generous) while the last one was in contact: a driver that lost the pen sends no "up". **Except** while a tool that works with the pen held still is active, such as an airbrush that sprays while held: a pen held perfectly still can send no points at all, which looks exactly like a lost release. Exempt that tool from the timeout while the window stays active, and rely on deactivation to cancel. Test a lost release with spray on;
 * Clear, New or Close runs during the stroke (I10).
 
 ## Windows' own pen behaviours
@@ -112,7 +139,7 @@ The web's I1 to I13 apply, with Windows events in place of Pointer Events. Run t
 
 | Check | What it tests | How |
 | --- | --- | --- |
-| I1 | 110 injected pen points arrive as 110 samples at the document positions aimed at, within 0.01 document pixel | Injected |
+| I1 | 110 injected pen points arrive as 110 samples at the document positions aimed at, within 0.01 document pixel. Report three positions for each point separately: where the test aimed, where Windows delivered it, and where the app mapped it (see below) | Injected |
 | I2 | Those samples drawn live, and replayed straight into the core, give identical pixels | Injected and replayed |
 | I4 | Touch and a right-button mouse press start no stroke | Injected |
 | I5 | During a pen stroke, touch and mouse produce no samples | Injected |
@@ -127,13 +154,22 @@ The web's I1 to I13 apply, with Windows events in place of Pointer Events. Run t
 | WI5 | Switching API mid-session (Wintab ↔ Avalonia Pointer) leaves no stroke open and the next stroke draws | Replayed, with the session switched by the test |
 | WI6 (`L0.gesture-query`) | The window answers the gesture query as designed, over the canvas and over a dock | No pen: the test sends the message |
 
+**Injection rounds positions.** Windows' pointer injection carries positions in its own units (HIMETRIC, hundredths of a millimetre) and rounds them, so an injected point can arrive hundredths of a pixel from where it was aimed, before the app has done anything. In the first Windows run all 110 points arrived, yet some missed I1's 0.01 pixel at arbitrary targets, while the app's own conversion, tested by replay, was exact to 2 × 10⁻¹³ pixel. So:
+
+* Start I1 with arbitrary targets, and publish what they give: that is the rounding of injection plus the app's error.
+* Then find targets that injection can represent exactly (a hover sweep over each axis shows which), label them as calibrated, and check those within 0.01 pixel.
+* Lift **in place**: the release point at the last contact position, or the release itself moves the stroke's end.
+* Before each injected stroke, check that the window under the target point is the app's (`WindowFromPoint`) and that the canvas has not moved.
+
 I3 (`touch-action`) and I12 (a hovering mouse keeping ownership) are browser problems and do not apply. I14 (predicted points) applies only if the app uses predictions; Wintab and Avalonia's pointer events supply none.
 
 ## Things that go wrong
 
 * **The pen position through `PointToClient` or `PointToScreen`**, so every point lands on a whole pixel and curves become polygons (WI1, WI2).
 * **The canvas origin cached**, wrong once the window moves (WI3).
-* **Wintab scoped to the canvas**, so a stroke that leaves it ends without an "up".
+* **A session given the canvas, or Wintab scoped to it**, so a stroke that leaves the canvas ends without an "up", and a contact that starts over a dock is lost.
+* **The raw `Azimuth` shown as the tilt direction**, a quarter-turn away from the specs' angle.
+* **A held, still airbrush cancelled** by the lost-release timeout.
 * **No `OnActivated`**, so the first stroke after switching back is lost.
 * **Only the latest point per frame** kept, so fast strokes lose their curves.
 * **Buttons read from `PenPoint.Buttons` directly**, so they work on one backend and silently not on the other.
