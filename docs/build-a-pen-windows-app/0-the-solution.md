@@ -62,12 +62,12 @@ LAUNCHER.md              the launcher: every stage built so far (below)
 
 ## Packages that work together
 
-Templates can fail before the first line of the app runs. In the first Windows run, the default xUnit template (xUnit v2) and `Avalonia.Headless.XUnit` 12.1.2 brought in two different definitions of the same test attribute, and the test project would not build. This set builds and runs, as used in that run ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)). Put the shared parts in a `Directory.Build.props` at the repository's root:
+Templates can fail before the first line of the app runs. In the first Windows run, the default xUnit template (xUnit v2) and `Avalonia.Headless.XUnit` 12.1.2 brought in two different definitions of the same test attribute, and the test project would not build. This set builds and runs, as used in that run ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)), which targeted .NET 10 with the .NET 11 SDK. New implementations target **.NET 11** (`net11.0-windows`), as below; the smoke test (below) is the first check that the set still works there, and a package that needs a newer version for .NET 11 is a finding for the report. Put the shared parts in a `Directory.Build.props` at the repository's root:
 
 ```xml
 <Project>
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net11.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AvaloniaVersion>12.1.2</AvaloniaVersion>   <!-- the version WinPenKit builds against -->
