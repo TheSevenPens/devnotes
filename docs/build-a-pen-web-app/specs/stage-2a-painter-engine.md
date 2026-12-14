@@ -24,11 +24,13 @@ In this order. Each Part 2 page says which Part 1 pages it builds on:
 
 ## The screen
 
-The app's **shell** is built now, in 2A, and later stages fill it in without moving anything: a menu bar, the canvas, a sidebar of collapsible sections, and a status bar with the view controls ([The app shell](../../painting-app-ui/app-shell.md)). In 2A the menus are nearly empty and the controls in the sidebar are plain.
+The app's **shell** is built now, in 2A, and later stages fill it in without moving anything: a menu bar, a tab strip, the canvas, a sidebar of collapsible sections, and a status bar with the view controls ([The app shell](../../painting-app-ui/app-shell.md)). In 2A the menus are nearly empty, the tab strip shows the one document's name (*Untitled*), and the controls in the sidebar are plain.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ Edit   View   Help                                                         │
+├──────────────────────────────────────────────────────────────────────────┤
+│ [ Untitled ]                                                               │
 ├──────────────────────────────────────────────┬───────────────────────────┤
 │                                              │ ▾ TOOLS  [✎ Brush][⌫ Eraser]│
 │                                              ├───────────────────────────┤

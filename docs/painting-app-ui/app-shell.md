@@ -16,6 +16,8 @@ So **build the shell in the first painter stage (2A)**, with menus that start ne
 ```
 ┌────────────────────────────────────────────────────────────────────────────┐
 │ File   Edit   Layer   Select   View   Help                                  │  menu bar
+├────────────────────────────────────────────────────────────────────────────┤
+│ [ Portrait • ×] [ pose-ref.jpg ×]  [+]                                   ▾ │  tab strip
 ├──────────────────────────────────────────────────────┬─────────────────────┤
 │                                                      │ ▾ TOOLS             │
 │                                                      │ [✎][⬚][▧][◉][⤢]     │
@@ -39,6 +41,7 @@ So **build the shell in the first painter stage (2A)**, with menus that start ne
 | Region | What goes there |
 | --- | --- |
 | **Menu bar** | `File`, `Edit`, `Layer`, `Select`, `View`, `Help`. Every command lives in a menu, with its shortcut shown beside it, even if it also has a button. Menus may start with one or two items; later stages add to them |
+| **Tab strip** | One tab per open document: its name, a **•** for unsaved changes, **×** to close; **+** for a new document ([Documents and tabs](../build-a-pen-web-app/documents/14-documents-and-tabs.md#tabs)). From 2A, with the one document; it holds still when documents are added in stage 4 |
 | **Canvas** | As large as possible. Nothing else changes its size or position, except the window and *hide the panels* (Tab) |
 | **Sidebar** | Collapsible sections, each with a header that folds it: **Tools**, **Tool options** (whose contents change with the tool), **Colour**, **Layers**. Layers takes whatever height the others leave, so folding them gives it room. When a tool needs its options visible (Transform's Apply and Cancel), its section opens itself |
 | **Status bar** | Left: what the artist is working with (zoom, angle, brush and size, current layer, undo memory). Right: the view controls (Fit, 100%, zoom out, the zoom menu, zoom in, rotation, mirroring), where artists look for them |
@@ -47,11 +50,13 @@ So **build the shell in the first painter stage (2A)**, with menus that start ne
 
 | Stage | Adds |
 | --- | --- |
-| **2A** | The whole shell. Menus: `Edit` (Undo, Redo), `View` (Fit, 100%, zoom, rotate, mirror), `Help` (*Notes and known limitations*). Tools: Brush, Eraser. Tool options: the brush settings, as plain controls. Colour: a plain colour field. Layers: the plain list. Status bar with the view controls |
+| **2A** | The whole shell, with one tab, *Untitled*. Menus: `Edit` (Undo, Redo), `View` (Fit, 100%, zoom, rotate, mirror), `Help` (*Notes and known limitations*). Tools: Brush, Eraser. Tool options: the brush settings, as plain controls. Colour: a plain colour field. Layers: the plain list. Status bar with the view controls |
 | **2B** | `File` (Import, Export). `Edit` gains Clear (Backspace). `Help` gains *Keyboard shortcuts* (from the shortcut registry, below). Tools gain the Eyedropper as a tool of its own, usable with the pen. Tool options become the real brush panel and *Brush settings…*; Colour becomes the colour picker; Layers the full panel |
 | **3A** | `Layer` menu (new layer, group, mask, adjustment, clip, merge). Layers becomes the tree, with the blend menu |
 | **3B** | Smudge and Blender in the brush list; *Brush settings…* gains dynamics, tips, textures, stabiliser and symmetry, inside the same Tool options |
 | **3C** | `Select` menu (all, none, reselect, invert, grow, shrink, feather, hide selection). Tools gain Select (remembering the last of rectangle, ellipse, lasso, polygon, magic wand), Fill and Transform, each with its options in the same Tool options section |
+| **4A** | Tabs for several documents. `File` gains New…, Open image… and Close; `View` gains Next and Previous document. The status bar's memory figure covers every open document |
+| **4B** | `File` gains Open…, Open recent, Save, Save as…; saving progress in the status bar; `Help` gains Storage |
 
 No stage moves a region. If a stage seems to need a new one, that is a finding worth reporting.
 
@@ -105,6 +110,8 @@ The usual defaults; keep them unless there is a reason not to.
 | Ctrl+A, Ctrl+D, Ctrl+Shift+D, Ctrl+Shift+I | Select all, deselect, reselect, invert selection | 3C |
 | Ctrl+T | Transform | 3C |
 | Ctrl+X, Ctrl+C, Ctrl+V | Cut, copy, paste as a new layer | 3C |
+| Ctrl+N, Ctrl+W; Ctrl+Tab, Ctrl+Shift+Tab | New document, close; next and previous document. **A browser tab keeps these for itself** ([Keys](../build-a-pen-web-app/documents/14-documents-and-tabs.md#keys)): give them menu items and buttons too | 4A |
+| Ctrl+O; Ctrl+S, Ctrl+Shift+S | Open; save, save as | 4B |
 
 ### Tap or hold
 
