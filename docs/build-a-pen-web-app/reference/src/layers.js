@@ -1,6 +1,6 @@
 // Layer 2: layers and compositing.
 //
-//   background  opaque paper colour
+//   background  opaque paper color
 //   paint       finished strokes
 //   stroke      the stroke being drawn; merged into paint when it ends
 //   overlay     things that are not paint: the brush outline, debug marks

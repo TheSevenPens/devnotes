@@ -20,15 +20,15 @@ A layer is one value per channel per pixel. Part 1 stored four 32-bit floats per
 | 4000 × 3000 | 192 MB | 48 MB |
 | 4000 × 4000 | 256 MB | 64 MB |
 
-A browser tab can usually use a few gigabytes at most, and undo needs memory too. So **the painter stores layers in 8 bits per channel**: a `Uint8ClampedArray`, premultiplied RGBA (as in Part 1, colour already multiplied by alpha). Krita's default is 8 bits per channel as well.
+A browser tab can usually use a few gigabytes at most, and undo needs memory too. So **the painter stores layers in 8 bits per channel**: a `Uint8ClampedArray`, premultiplied RGBA (as in Part 1, color already multiplied by alpha). Krita's default is 8 bits per channel as well.
 
-**The cost of 8 bits** is precision. Premultiplied colour at very low alpha keeps very few colour levels: a pixel at alpha 4/255 can only hold red values 0 to 4. Paint that is built up from many faint layers of colour can come out slightly off. For a first painting app this is a fair trade; higher precision (16-bit layers) is a later decision.
+**The cost of 8 bits** is precision. Premultiplied color at very low alpha keeps very few color levels: a pixel at alpha 4/255 can only hold red values 0 to 4. Paint that is built up from many faint layers of color can come out slightly off. For a first painting app this is a fair trade; higher precision (16-bit layers) is a later decision.
 
 ## The stroke is a mask, not a layer
 
-While a stroke is being drawn, it must not be merged into the layer yet: its opacity has to be applied once, at the end ([Layer 2](../2-layers.md) and [Opacity, flow and build-up](../5-brush-engine.md#opacity-flow-and-build-up)). Part 1 used a full colour layer for that. The painter uses something smaller: a **coverage mask**, one float per pixel from 0 (untouched) to 1 (fully covered).
+While a stroke is being drawn, it must not be merged into the layer yet: its opacity has to be applied once, at the end ([Layer 2](../2-layers.md) and [Opacity, flow and build-up](../5-brush-engine.md#opacity-flow-and-build-up)). Part 1 used a full color layer for that. The painter uses something smaller: a **coverage mask**, one float per pixel from 0 (untouched) to 1 (fully covered).
 
-This works because every dab of a stroke has the same colour. The colour, the stroke's opacity and whether it erases are stored once per stroke. Dabs only write coverage: a hard brush keeps the larger value (so overlapping dabs do not darken), and the airbrush adds on top (so it builds up). At 4000 × 3000 the mask is 48 MB, a quarter of a float colour layer.
+This works because every dab of a stroke has the same color. The color, the stroke's opacity and whether it erases are stored once per stroke. Dabs only write coverage: a hard brush keeps the larger value (so overlapping dabs do not darken), and the airbrush adds on top (so it builds up). At 4000 × 3000 the mask is 48 MB, a quarter of a float color layer.
 
 ## Tiles, for bookkeeping
 
@@ -51,7 +51,7 @@ result = paper
 for each visible layer, bottom to top:
     take the layer's pixel (premultiplied)
     if this is the active layer and a stroke is in progress:
-        painting: put the stroke's colour over it, at coverage × stroke opacity
+        painting: put the stroke's color over it, at coverage × stroke opacity
         erasing:  scale the whole pixel down by (1 − coverage × stroke opacity)
     result = pixel × layer opacity + result × (1 − pixel alpha × layer opacity)
 ```
@@ -63,9 +63,9 @@ Two details are easy to get wrong:
 
 ## A real eraser
 
-Painting over with the paper colour looks like erasing on a single white layer, and stops working as soon as there is a layer underneath or the paper is not white. A real eraser **removes** paint from the active layer, so whatever is below shows through.
+Painting over with the paper color looks like erasing on a single white layer, and stops working as soon as there is a layer underneath or the paper is not white. A real eraser **removes** paint from the active layer, so whatever is below shows through.
 
-With premultiplied colour this is one line: scale all four channels of the pixel by `1 − coverage × opacity`. A fully covered pixel becomes transparent; a half-covered one keeps half its paint. Check L2 tests that erasing the top layer shows the layer below, both while erasing and after.
+With premultiplied color this is one line: scale all four channels of the pixel by `1 − coverage × opacity`. A fully covered pixel becomes transparent; a half-covered one keeps half its paint. Check L2 tests that erasing the top layer shows the layer below, both while erasing and after.
 
 The pen's eraser end erases, as [Part 1 decided an app should decide](../6-live-input.md#tip-or-eraser). The reference also has an Erase button, which makes every input erase, so a mouse or a pen without an eraser end can erase too.
 
@@ -85,7 +85,7 @@ Saving "after" as well as "before" costs twice the memory but keeps redo exact w
 | Check | What it tests | Catches |
 | --- | --- | --- |
 | L1 | Red at 100% on a layer at 50% opacity, over white paper, gives (255, 128, 128) | Layer opacity ignored or applied twice |
-| L2 | Erasing the top layer shows the blue layer below, while erasing and after; the top layer's alpha becomes 0 | An "eraser" that paints the paper colour |
+| L2 | Erasing the top layer shows the blue layer below, while erasing and after; the top layer's alpha becomes 0 | An "eraser" that paints the paper color |
 | L3 | Committing an airbrush stroke (stroke opacity 0.6, layer opacity 0.7) changes no pixel on screen by more than 2/255 | The live stroke composited differently from the committed one |
 | L4 | Undo gives back the exact pixels; redo gives back the exact result | Undo that restores nothing, or restores the wrong tiles |
 | L5 | A 60-pixel stroke on a 2048 × 2048 document stores at most a few tiles for undo | Saving the whole layer for every stroke |
@@ -103,8 +103,8 @@ The checks above use small documents. To show that undo holds up in a real sessi
 
 ## Things that go wrong
 
-* **Running out of memory** on a large document: float layers, a full-colour stroke layer, or whole-layer undo copies.
-* **The stroke changes colour or darkness when the pen lifts.** The live stroke is composited differently from the committed one (L3).
-* **The eraser shows white over a lower layer.** It paints the paper colour instead of removing paint (L2).
+* **Running out of memory** on a large document: float layers, a full-color stroke layer, or whole-layer undo copies.
+* **The stroke changes color or darkness when the pen lifts.** The live stroke is composited differently from the committed one (L3).
+* **The eraser shows white over a lower layer.** It paints the paper color instead of removing paint (L2).
 * **A freeze when the pen lifts** after a long stroke: commit and undo walk the bounding box instead of the touched tiles.
 * **Undo is a slider's worth of steps.** Each slider movement recorded separately (L6).

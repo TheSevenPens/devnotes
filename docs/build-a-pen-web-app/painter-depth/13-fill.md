@@ -4,16 +4,16 @@ description: Part 3, page 13. The fill bucket - a flood fill on the current laye
 
 # 13. Fill
 
-> **Read alongside this page:** [11. Selections](11-selections.md) (the magic wand uses the same flood fill, and fills stay inside selections) and [5. Blend modes and colour](5-blend-modes-and-colour.md#where-8-bits-shows) (comparing 8-bit premultiplied pixels).
+> **Read alongside this page:** [11. Selections](11-selections.md) (the magic wand uses the same flood fill, and fills stay inside selections) and [5. Blend modes and color](5-blend-modes-and-colour.md#where-8-bits-shows) (comparing 8-bit premultiplied pixels).
 
-The **fill bucket** fills the area around a tapped point with colour. Artists use it mostly for **flats**: base colours under lineart, filled region by region before shading. That use decides what a bucket must do well, and it is more than "fill the connected area".
+The **fill bucket** fills the area around a tapped point with color. Artists use it mostly for **flats**: base colors under lineart, filled region by region before shading. That use decides what a bucket must do well, and it is more than "fill the connected area".
 
 ## The basic fill
 
 1. **Find the area:** every pixel connected to the tapped one that matches it, within a **tolerance** (how different a pixel can be and still be filled; the same comparison as the magic wand, page 11).
-2. **Fill it** with the colour, on the current layer, through the selection if there is one (check FL4).
+2. **Fill it** with the color, on the current layer, through the selection if there is one (check FL4).
 
-**Which picture to look at** matters for flats: the lineart is usually on its own layer, and the colour goes on a layer under it. So the area is found on a **reference**: the current layer, or **all visible layers**. With all visible layers, the bucket finds the regions the lineart encloses, and fills them on the flats layer.
+**Which picture to look at** matters for flats: the lineart is usually on its own layer, and the color goes on a layer under it. So the area is found on a **reference**: the current layer, or **all visible layers**. With all visible layers, the bucket finds the regions the lineart encloses, and fills them on the flats layer.
 
 ### Without recursion
 
@@ -37,9 +37,9 @@ A ring with a 3-pixel gap leaks without it, and stays inside with gap closing at
 
 ### Halos
 
-Anti-aliased lines have soft edges: pixels partly covered by the line, in between the line's colour and the paper's. They do not match the paper within a small tolerance, so they are not filled, and a thin pale **halo** stays between the fill and the line (check FL3 counts 68 such pixels inside the test ring).
+Anti-aliased lines have soft edges: pixels partly covered by the line, in between the line's color and the paper's. They do not match the paper within a small tolerance, so they are not filled, and a thin pale **halo** stays between the fill and the line (check FL3 counts 68 such pixels inside the test ring).
 
-**Expand** grows the fill by a pixel or two after it is found, under the line's soft edge, so the fill meets the solid part of the line. **Include the diagonal neighbours** in the first pixel of growth: along a curved line, many soft edge pixels touch the fill only at a corner, and growing to the four side neighbours only leaves a broken halo along every diagonal (the Gemini build found 88 such pixels on the test ring). For larger amounts, growing to everything within a circle of the radius, as page 11's *grow* does, is right. With the colour on a layer under the lineart, the line covers the overlap, and the halo is gone. Raising the tolerance instead fills some of those pixels but also leaks into other areas; expanding is the better tool.
+**Expand** grows the fill by a pixel or two after it is found, under the line's soft edge, so the fill meets the solid part of the line. **Include the diagonal neighbours** in the first pixel of growth: along a curved line, many soft edge pixels touch the fill only at a corner, and growing to the four side neighbours only leaves a broken halo along every diagonal (the Gemini build found 88 such pixels on the test ring). For larger amounts, growing to everything within a circle of the radius, as page 11's *grow* does, is right. With the color on a layer under the lineart, the line covers the overlap, and the halo is gone. Raising the tolerance instead fills some of those pixels but also leaks into other areas; expanding is the better tool.
 
 ## Speed
 
@@ -63,4 +63,4 @@ From the [selections reference](../reference-selections/README.md):
 * **Filling the lineart layer** when the artist meant the flats layer: sample all layers, fill the current one.
 * **No gap closing.** One small break floods the picture, and the artist has to undo and repair the line.
 * **A pale halo round every flat.** Expand.
-* **Tolerance compared on straight colour** at transparent pixels, which have no real colour: compare premultiplied values, alpha included.
+* **Tolerance compared on straight color** at transparent pixels, which have no real color: compare premultiplied values, alpha included.

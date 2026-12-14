@@ -149,7 +149,7 @@ export class Doc {
     const i = y * this.width + x, s = this.stroke;
     let m = node.mask && node.maskEnabled !== false ? node.mask[i] / 255 : 1;   // a disabled mask is kept, not applied
     if (s && s.target === 'mask' && s.node === node) {
-      // Painting on the mask: grey from the colour's lightness; the eraser hides.
+      // Painting on the mask: grey from the color's lightness; the eraser hides.
       const a = s.mask[i] * s.opacity;
       if (a > 0) m = (s.erase ? 0 : s.grey) * a + m * (1 - a);
     }

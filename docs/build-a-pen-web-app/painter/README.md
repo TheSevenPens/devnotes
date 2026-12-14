@@ -13,7 +13,7 @@ A painting app needs more than that, and each addition breaks an assumption Part
 | Before building | Read together | Check before moving on |
 | --- | --- | --- |
 | The view: pan, zoom, rotate, tilt | [Display and coordinates](../3-display.md), then [1. The view](1-view.md) | At a 225% display scale, 100% is exact on screen and the pen lands under the tip; turned 90°, a tilted pencil mark points the right way |
-| Layers, erasing and undo | [Surface](../1-surface.md), [Layers and compositing](../2-layers.md), then [2. Layers, eraser and undo](2-layers-and-undo.md) | Erasing shows the coloured layer below; undo gives back the exact pixels |
+| Layers, erasing and undo | [Surface](../1-surface.md), [Layers and compositing](../2-layers.md), then [2. Layers, eraser and undo](2-layers-and-undo.md) | Erasing shows the colored layer below; undo gives back the exact pixels |
 | Pressure, smoothing and taper | [Live pen input](../6-live-input.md), [Brush engine](../5-brush-engine.md), then [3. Pressure and smoothing](3-pressure-and-smoothing.md) | Pressing lightly into the dead zone and out again leaves a gap, not a joining line; smoothed strokes end where the pen lifted |
 | Brush spacing, opacity and flow | [Brush engine](../5-brush-engine.md), then [4. Brushes and tools](4-brushes-and-tools.md) | A faint round stroke keeps its opacity where it crosses itself; the airbrush builds up while the pen holds still |
 | Replay and timing | [Recorded strokes](../4-recordings.md), [Time is not used, except by the airbrush](../5-brush-engine.md#time-is-not-used-except-by-the-airbrush) | Replaying the same samples at a different speed gives the same paint; a live airbrush held still keeps building up |

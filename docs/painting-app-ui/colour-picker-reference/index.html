@@ -3,20 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Colour picker reference</title>
+<title>Color picker reference</title>
 <style>
   body { margin: 0; font: 13px system-ui, sans-serif; color: #222; display: grid; grid-template-columns: 260px 1fr; height: 100vh; }
   #panel { padding: 10px; border-right: 1px solid #ccc; background: #f7f7f9; }
   h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #666; margin: 12px 0 4px; }
-  #pickerRow { display: grid; grid-template-columns: 1fr 22px; gap: 8px; }
-  /* The square is square. */
-  #sv { width: 100%; aspect-ratio: 1; display: block; border-radius: 3px; cursor: crosshair; }
-  #hue { width: 22px; height: 100%; display: block; border-radius: 3px; cursor: ns-resize; }
+  /* The wheel is round: a square canvas. */
+  #wheel { width: 228px; aspect-ratio: 1; display: block; margin: 4px auto; cursor: crosshair; }
   #swatches { position: relative; width: 64px; height: 56px; margin: 8px 0; }
   #fg, #bg { position: absolute; width: 38px; height: 38px; border: 2px solid #fff; outline: 1px solid #888; }
   #fg { left: 0; top: 0; z-index: 1; } #bg { left: 22px; top: 16px; }
-  #recent { display: flex; gap: 4px; flex-wrap: wrap; min-height: 24px; }
-  #recent button { width: 24px; height: 24px; border: 1px solid #888; padding: 0; cursor: pointer; }
+  #favorites { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  #favorites button { height: 24px; border: 1px solid #888; padding: 0; cursor: pointer; touch-action: none; }
+  #favorites button.empty { background: transparent; border-style: dashed; }
+  #favorites button.target { outline: 2px solid #2563eb; }
+  #favMenu { position: fixed; display: none; background: #fff; border: 1px solid #aaa; box-shadow: 0 4px 12px rgba(0,0,0,.2); z-index: 10; }
+  #favMenu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 12px; font: inherit; cursor: pointer; }
+  #favMenu button:hover { background: #2563eb; color: #fff; }
   #readout { font: 11px ui-monospace, Consolas, monospace; white-space: pre; color: #333; }
   #stage { position: relative; }
   #canvas { position: absolute; inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px); background: #fff; border: 1px solid #ccc; box-sizing: border-box; cursor: crosshair; }
@@ -25,42 +28,87 @@
 </head>
 <body>
 <div id="panel">
-  <h3>Colour</h3>
-  <div id="pickerRow"><canvas id="sv" aria-label="Saturation and value"></canvas><canvas id="hue" aria-label="Hue"></canvas></div>
+  <h3>Color</h3>
+  <canvas id="wheel" aria-label="Hue ring, and saturation and value triangle"></canvas>
   <label>Hex <input id="hex" size="8" spellcheck="false"></label>
   <div id="swatches"><div id="fg" title="Foreground"></div><div id="bg" title="Background"></div></div>
   <button id="swap" title="Swap foreground and background (X)">Swap ⇄</button>
-  <h3>Recent</h3>
-  <div id="recent"></div>
+  <h3>Favorites</h3>
+  <div id="favorites" aria-label="Favorite colors"></div>
+  <div id="favMenu" role="menu"></div>
   <h3>Readout</h3>
   <div id="readout"></div>
-  <p style="font-size:11px;color:#666">Draw on the canvas. Alt + pen contact or click: pick a colour. X: swap. <a href="?selftest">Self-test</a></p>
+  <p style="font-size:11px;color:#666">Draw on the canvas. Alt + pen contact or click: pick a color. X: swap. <a href="?selftest">Self-test</a></p>
 </div>
 <div id="stage"><canvas id="canvas"></canvas></div>
 <div id="results"></div>
 <script type="module">
-  import { ColourPicker } from './src/picker.js';
-  import { rgbToHex, rgbToOklch, pushRecent, hexToRgb } from './src/colour.js';
+  import { ColorPicker } from './src/picker.js';
+  import { rgbToHex, rgbToOklch, hexToRgb, setFavorite, clearFavorite, moveFavorite, saveFavorites, loadFavorites } from './src/colour.js';
   import { Display } from '../../build-a-pen-web-app/reference/src/display.js';
   import { PenInput } from '../../build-a-pen-web-app/reference/src/input.js';
 
   const $ = id => document.getElementById(id);
-  const app = window.app = { fg: { r: 30, g: 60, b: 160 }, bg: { r: 255, g: 255, b: 255 }, recent: [], keys: new Set(), dabs: 0 };
+  const app = window.app = { fg: { r: 30, g: 60, b: 160 }, bg: { r: 255, g: 255, b: 255 }, keys: new Set(), dabs: 0 };
+  // Favorites are a preference, kept between sessions. The self-test uses its own storage
+  // so it never touches the artist's.
+  app.storage = new URLSearchParams(location.search).has('selftest') ? new Map() : localStorage;
+  if (app.storage instanceof Map) { app.storage.getItem = k => app.storage.get(k) ?? null; app.storage.setItem = (k, v) => app.storage.set(k, v); }
+  app.favorites = loadFavorites(app.storage);
+  app.setFavorites = f => { app.favorites = f; saveFavorites(app.storage, f); show(); };
 
-  const picker = app.picker = new ColourPicker({ square: $('sv'), hue: $('hue'), hex: $('hex') }, { onChange: rgb => { app.fg = rgb; show(); } });
+  const picker = app.picker = new ColorPicker({ wheel: $('wheel'), hex: $('hex') }, { onChange: rgb => { app.fg = rgb; show(); } });
   picker.setRgb(app.fg, { notify: false });
 
   function show() {
     $('fg').style.background = rgbToHex(app.fg); $('bg').style.background = rgbToHex(app.bg);
     const o = rgbToOklch(app.fg), h = picker.hsv;
     $('readout').textContent = `rgb  ${app.fg.r}, ${app.fg.g}, ${app.fg.b}\nhsv  ${h.h.toFixed(0)}°, ${(h.s * 100).toFixed(0)}%, ${(h.v * 100).toFixed(0)}%\nOKLCH lightness ${(o.l * 100).toFixed(0)}%`;
-    $('recent').textContent = '';
-    for (const hex of app.recent) {
-      const b = document.createElement('button'); b.style.background = hex; b.title = hex;
-      b.onclick = () => { picker.setRgb(hexToRgb(hex)); };
-      $('recent').append(b);
-    }
+    $('favorites').textContent = '';
+    app.favorites.forEach((hex, i) => {
+      const b = document.createElement('button'); b.dataset.slot = i; b.className = hex ? '' : 'empty';
+      if (hex) b.style.background = hex;
+      b.title = hex ? `${hex}: tap to use; right-click or hold to replace or clear; drag to move` : 'Empty: tap to save the current color here';
+      $('favorites').append(b);
+    });
   }
+
+  // A tap on a filled slot picks it; on an empty slot, saves the current color there.
+  // Right-click (the pen's barrel button, or press and hold under Windows Ink) opens a menu.
+  // Dragging a slot onto another swaps them. Painting never changes the favorites.
+  app.tapSlot = i => { const hex = app.favorites[i]; if (hex) picker.setRgb(hexToRgb(hex)); else app.setFavorites(setFavorite(app.favorites, i, app.fg)); };
+  const menu = $('favMenu');
+  app.openSlotMenu = (i, x, y) => {
+    menu.textContent = '';
+    const item = (label, run) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { run(); menu.style.display = 'none'; }; menu.append(b); };
+    if (app.favorites[i]) { item('Replace with current color', () => app.setFavorites(setFavorite(app.favorites, i, app.fg))); item('Clear slot', () => app.setFavorites(clearFavorite(app.favorites, i))); }
+    else item('Save current color here', () => app.setFavorites(setFavorite(app.favorites, i, app.fg)));
+    menu.style.left = `${Math.min(x, innerWidth - 200)}px`; menu.style.top = `${Math.min(y, innerHeight - 80)}px`; menu.style.display = 'block';
+  };
+  addEventListener('pointerdown', e => { if (!menu.contains(e.target)) menu.style.display = 'none'; }, true);
+  const favs = $('favorites');
+  let drag = null;
+  const slotAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.parentElement === favs ? Number(el.dataset.slot) : null; };
+  favs.addEventListener('contextmenu', e => { e.preventDefault(); const i = slotAt(e.clientX, e.clientY); if (i !== null) app.openSlotMenu(i, e.clientX, e.clientY); });
+  favs.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    const i = slotAt(e.clientX, e.clientY); if (i === null) return;
+    drag = { i, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+    try { favs.setPointerCapture(e.pointerId); } catch { /* script-made events in tests */ }
+  });
+  favs.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) drag.moved = true;
+    for (const b of favs.children) b.classList.toggle('target', drag.moved && Number(b.dataset.slot) === slotAt(e.clientX, e.clientY));
+  });
+  favs.addEventListener('pointerup', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const to = slotAt(e.clientX, e.clientY), from = drag.i, moved = drag.moved; drag = null;
+    if (!moved) app.tapSlot(from);
+    else if (to !== null && to !== from && app.favorites[from]) app.setFavorites(moveFavorite(app.favorites, from, to));
+    else show();
+  });
+  favs.addEventListener('pointercancel', () => { drag = null; show(); });
   app.swap = () => { [app.fg, app.bg] = [app.bg, app.fg]; picker.setRgb(app.fg, { notify: false }); show(); };
   $('swap').onclick = app.swap;
   addEventListener('keydown', e => {
@@ -72,7 +120,7 @@
   addEventListener('keyup', e => app.keys.delete(e.key));
   addEventListener('blur', () => app.keys.clear());
 
-  // ---- a canvas to paint on, with colour bars to pick from ------------------------------
+  // ---- a canvas to paint on, with color bars to pick from ------------------------------
   const cv = $('canvas'), display = new Display(cv), ctx = cv.getContext('2d', { willReadFrequently: false });
   app.ready = new Promise(resolve => { display.onResize = () => { drawBars(); resolve(); }; });
   function drawBars() {
@@ -83,11 +131,11 @@
   }
   // The eyedropper reads this app's own pixels. (A painting app reads its document's
   // layer data instead; here the canvas is the document.)
-  app.colourAt = (x, y) => { const d = ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data; return { r: d[0], g: d[1], b: d[2] }; };
+  app.colorAt = (x, y) => { const d = ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data; return { r: d[0], g: d[1], b: d[2] }; };
   let last = null, picking = false, used = null;
   new PenInput(cv, display, s => {
     if (s.phase === 'd') { picking = app.keys.has('Alt'); used = { ...app.fg }; }
-    if (picking && (s.phase === 'd' || s.phase === 'm')) { picker.setRgb(app.colourAt(s.x, s.y)); return; }
+    if (picking && (s.phase === 'd' || s.phase === 'm')) { picker.setRgb(app.colorAt(s.x, s.y)); return; }
     if (s.phase === 'd' || s.phase === 'm') {
       const r = 6 * devicePixelRatio * (s.pointerType === 'mouse' ? 1 : Math.max(0.15, s.pressure));
       ctx.fillStyle = rgbToHex(used);
@@ -95,9 +143,6 @@
       for (let i = 1; i <= n; i++) { ctx.beginPath(); ctx.arc(from.x + (s.x - from.x) * i / n, from.y + (s.y - from.y) * i / n, r, 0, 7); ctx.fill(); app.dabs++; }
       last = s;
     } else if (s.phase === 'u' || s.phase === 'c') {
-      // A colour joins "recent" when it has been used for a stroke, not on every drag
-      // of the picker.
-      if (!picking && s.phase === 'u' && used) { app.recent = pushRecent(app.recent, used); show(); }
       last = null; picking = false; used = null;
     }
   });

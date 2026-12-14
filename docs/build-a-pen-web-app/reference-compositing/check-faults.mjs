@@ -10,7 +10,7 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const faults = [
   { check: 'BM1', file: 'src/blend.js', what: 'screen without the product term',
     edits: [['const screen = (cb, cs) => cb + cs - cb * cs;', 'const screen = (cb, cs) => Math.min(1, cb + cs);']] },
-  { check: 'BM1', file: 'src/blend.js', what: 'colour dodge dividing by the source instead of by its complement',
+  { check: 'BM1', file: 'src/blend.js', what: 'color dodge dividing by the source instead of by its complement',
     edits: [['Math.min(1, cb / (1 - cs))', 'Math.min(1, cb / cs)']] },
   { check: 'BM5', file: 'src/composite.js', what: 'mask strength as mask / 256, so a full mask still dims a little',
     edits: [['let m = node.mask && node.maskEnabled !== false ? node.mask[i] / 255 : 1;', 'let m = node.mask && node.maskEnabled !== false ? node.mask[i] / 256 : 1;']] },
@@ -18,7 +18,7 @@ const faults = [
     edits: [['mixed = [(1 - ba) * cs[0] + ba * B[0], (1 - ba) * cs[1] + ba * B[1], (1 - ba) * cs[2] + ba * B[2]];', 'mixed = B;']] },
   { check: 'BM3', file: 'src/blend.js', what: 'luminosity as a plain average of the channels',
     edits: [['export const lum = ([r, g, b]) => 0.3 * r + 0.59 * g + 0.11 * b;', 'export const lum = ([r, g, b]) => (r + g + b) / 3;']] },
-  { check: 'BM4', file: 'src/composite.js', what: 'colours mixed in linear light (gamma 2.2) instead of as stored',
+  { check: 'BM4', file: 'src/composite.js', what: 'colors mixed in linear light (gamma 2.2) instead of as stored',
     edits: [['pic[q] = sa * mixed[0] + k * pic[q]; pic[q + 1] = sa * mixed[1] + k * pic[q + 1];',
              'const L = v => v ** 2.2, S = v => v ** (1 / 2.2); pic[q] = S(sa * L(mixed[0]) + k * L(pic[q])); pic[q + 1] = S(sa * L(mixed[1]) + k * L(pic[q + 1]));']] },
   { check: 'GM1', file: 'src/composite.js', what: 'every group treated as pass-through',

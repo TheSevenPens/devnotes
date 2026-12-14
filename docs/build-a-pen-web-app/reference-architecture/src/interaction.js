@@ -1,5 +1,5 @@
 // Layer 2, the interaction model: everything about HOW the artist works that is not about
-// what it looks like. The chosen tool, brush and colour; the commands; which modifiers are
+// what it looks like. The chosen tool, brush and color; the commands; which modifiers are
 // held; what a pen stroke does with the current tool. It reads no keys, no touches, no
 // screen positions and no clock of its own: shells (layer 3) turn those into intents, and
 // pass in times and document coordinates.
@@ -16,7 +16,7 @@
 export class Interaction {
   constructor(doc) {
     this.doc = doc;
-    this.state = { tool: 'brush', previousTool: null, brush: { size: 12, colour: '#202020' }, view: { zoom: 1, panX: 0, panY: 0 } };
+    this.state = { tool: 'brush', previousTool: null, brush: { size: 12, color: '#202020' }, view: { zoom: 1, panX: 0, panY: 0 } };
     this.held = new Map();          // modifier -> set of sources holding it
     this.listeners = new Set();
     this.stroke = null;
@@ -27,7 +27,7 @@ export class Interaction {
       'brush.size.set': ({ size }) => this.setBrush({ size: Math.max(1, Math.min(500, Math.round(size))) }),
       'brush.size.bigger': () => this.setBrush({ size: Math.max(this.state.brush.size + 1, Math.round(this.state.brush.size * 1.12)) }),
       'brush.size.smaller': () => this.setBrush({ size: Math.max(1, Math.min(this.state.brush.size - 1, Math.round(this.state.brush.size / 1.12))) }),
-      'colour.set': ({ colour }) => this.setBrush({ colour }),
+      'color.set': ({ color }) => this.setBrush({ color }),
       'edit.undo': () => { this.doc.undo(); this.emit(); },
       'edit.redo': () => { this.doc.redo(); this.emit(); },
       'view.zoom.set': ({ zoom }) => this.set({ view: { ...this.state.view, zoom } }),
@@ -61,14 +61,14 @@ export class Interaction {
   // ---- the pen, in document coordinates ---------------------------------------------------------
   penDown(p) {
     const tool = this.effectiveTool();
-    if (tool === 'eyedropper') { this.setBrush({ colour: this.doc.colourAt(p.x, p.y) }); this.stroke = null; return; }
+    if (tool === 'eyedropper') { this.setBrush({ color: this.doc.colorAt(p.x, p.y) }); this.stroke = null; return; }
     this.stroke = { tool, points: [p] };
   }
   penMove(p) { if (this.stroke) this.stroke.points.push(p); }
   penUp() {
     const s = this.stroke; this.stroke = null;
     if (!s) return;
-    if (s.tool === 'brush') this.doc.addMark({ points: s.points, size: this.state.brush.size, colour: this.state.brush.colour });
+    if (s.tool === 'brush') this.doc.addMark({ points: s.points, size: this.state.brush.size, color: this.state.brush.color });
     else if (s.tool === 'eraser') this.doc.eraseMarksAlong(s.points, this.state.brush.size / 2);
     this.emit();
   }

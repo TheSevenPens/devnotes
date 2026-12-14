@@ -25,33 +25,28 @@ In this order. Each Part 2 page says which Part 1 pages it builds on:
 
 ## The screen
 
-The app's **shell** is built now, in 2A, and later stages fill it in without moving anything: a menu bar, a tab strip, the canvas, a sidebar of collapsible sections, and a status bar with the view controls ([The app shell](../../painting-app-ui/app-shell.md)). In 2A the menus are nearly empty, the tab strip shows the one document's name (*Untitled*), and the controls in the sidebar are plain.
+The app's **shell** is built now, in 2A, and later stages fill it in without moving anything: a menu bar, a tab strip, a **left dock** (tools, tool options, color), the canvas, a **right dock** (layers), and a status bar with the view controls ([The app shell](../../painting-app-ui/app-shell.md)). In 2A the menus are nearly empty, the tab strip shows the one document's name (*Untitled*), and the controls in the docks are plain. Two things are built now because they are expensive to add later: every color the interface uses is a **theme variable**, with light and dark themes and *System* ([Themes](../../painting-app-ui/app-shell.md#themes)), and tool buttons are **icons**, with their names in tooltips ([Icons](../../painting-app-ui/app-shell.md#icons)).
 
 ```
-┌──────────────────────────────────────────────────────────────────────────┐
-│ Edit   View   Help                                                         │
-├──────────────────────────────────────────────────────────────────────────┤
-│ [ Untitled ]                                                               │
-├──────────────────────────────────────────────┬───────────────────────────┤
-│                                              │ ▾ TOOLS  [✎ Brush][⌫ Eraser]│
-│                                              ├───────────────────────────┤
-│                                              │ ▾ TOOL OPTIONS            │
-│                                              │ Size     [====•---] 16    │
-│             Drawing canvas                   │ Opacity  [=======•] 100%  │
-│       largest area, ready to draw            │ Curve low [0] high [100] bend [0]
-│                                              │ Smoothing position [ ] pressure [ ]
-│                                              │ Taper [ ] end ☐ min width [ ]
-│                                              ├───────────────────────────┤
-│                                              │ ▾ COLOUR  [■]             │
-│                                              ├───────────────────────────┤
-│                                              │ ▾ LAYERS          [+] [🗑] │
-│                                              │ 👁 Layer 3           100%  │
-│                                              │ 👁 Layer 2  ◀        100%  │
-│                                              │ 👁 Layer 1           100%  │
-│                                              │ Opacity  [=======•]       │
-├──────────────────────────────────────────────┴───────────────────────────┤
+┌─────────────────────────────────────────────────────────────────────────────────────┐
+│ Edit   View   Help                                                                   │
+├─────────────────────────────────────────────────────────────────────────────────────┤
+│ [ Untitled ]                                                                         │
+├──────────────────────────┬─────────────────────────────────────┬────────────────────┤
+│ ▾ TOOLS  [✎][⌫]          │                                     │ ▾ LAYERS   [+] [🗑] │
+│ ▾ TOOL OPTIONS           │                                     │ 👁 Layer 3     100% │
+│ Size     [====•---] 16   │                                     │ 👁 Layer 2 ◀   100% │
+│ Opacity  [=======•] 100% │         Drawing canvas              │ 👁 Layer 1     100% │
+│ Curve low [0] high [100] │   largest area, ready to draw       │ Opacity [=====•]   │
+│   bend [0]               │                                     │                    │
+│ Smoothing position [ ]   │                                     │                    │
+│   pressure [ ]           │                                     │                    │
+│ Taper [ ] end ☐          │                                     │                    │
+│   min width [ ]          │                                     │                    │
+│ ▾ COLOR  [■]             │                                     │                    │
+├──────────────────────────┴─────────────────────────────────────┴────────────────────┤
 │ 67% · 0° · flipped H · Layer 2 · 4000 × 3000 · undo 12.5 MB │ Fit 100% − + ⟲ [0°] ⟳ ⇋ ⇅ │
-└──────────────────────────────────────────────────────────────────────────┘
+└─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Plain browser controls are fine inside the sections: sliders, number fields and `<input type="color">`. 2B replaces them; the shell stays.
@@ -63,7 +58,7 @@ Plain browser controls are fine inside the sections: sliders, number fields and 
 | Menu | Items in 2A |
 | --- | --- |
 | Edit | Undo (Ctrl+Z), Redo (Ctrl+Shift+Z or Ctrl+Y) |
-| View | Fit (Ctrl+0), 100% (Ctrl+1), Zoom in (Ctrl+plus), Zoom out (Ctrl+minus), Rotate left, Rotate right, Reset rotation, Mirror left–right, Mirror top–bottom |
+| View | Fit (Ctrl+0), 100% (Ctrl+1), Zoom in (Ctrl+plus), Zoom out (Ctrl+minus), Rotate left, Rotate right, Reset rotation, Mirror left–right, Mirror top–bottom; **Theme: System, Light, Dark**, with a check beside the one in use, kept as a preference. System follows the operating system, and changes with it while the app is open |
 | Help | *Notes and known limitations* |
 
 Menus show each item's shortcut, close with Escape or a tap outside (which never paints), and open where they can be seen and tapped ([The app shell](../../painting-app-ui/app-shell.md#rules-that-keep-the-canvas-still)).
@@ -107,9 +102,9 @@ The largest area, ready for a first stroke the moment the page opens. Everything
 | Smoothing | Position and pressure, separately |
 | Taper, end taper, minimum width | As in [Taper and minimum width](../painter/3-pressure-and-smoothing.md#taper-and-minimum-width). A tapered end must join up at every size, up to 300 px |
 
-### Colour
+### Color
 
-A plain colour field, in its own section.
+A plain color field, in its own section.
 
 ### Layers
 
@@ -124,7 +119,7 @@ Topmost first. A document of **4000 × 3000** with three layers to start with ("
 
 ## Left for 2B
 
-The File menu, the shortcut registry and *Help → Keyboard shortcuts*, Backspace to clear, Airbrush, Pencil, the eyedropper, painting or erasing with any brush, hardness, the brush settings panel and its curve editor and preview, the colour picker and recent colours, reordering, renaming, duplicating, clearing and locking layers, alpha lock, thumbnails, import, export, Tab to hide the panels, the zoom menu, the unsaved-changes warning.
+The File menu, the shortcut registry and *Help → Keyboard shortcuts*, Backspace to clear, Airbrush, Pencil, the eyedropper, painting or erasing with any brush, hardness, the brush settings panel and its curve editor and preview, the color picker and favorites, reordering, renaming, duplicating, clearing and locking layers, alpha lock, thumbnails, import, export, Tab to hide the panels, the zoom menu, the unsaved-changes warning.
 
 ## Known limitations
 
@@ -132,7 +127,7 @@ As well as stage 2's:
 
 * Plain browser controls, and only the Round brush and the Eraser: the real interface and the other brushes come in 2B.
 * No locks, reordering, renaming, import or export: 2B.
-* Layers are 8 bits per channel: very faint colour built up over many strokes can come out slightly off ([Layers, eraser and undo](../painter/2-layers-and-undo.md#how-big-is-a-document)).
+* Layers are 8 bits per channel: very faint color built up over many strokes can come out slightly off ([Layers, eraser and undo](../painter/2-layers-and-undo.md#how-big-is-a-document)).
 
 ## How it is checked
 
@@ -143,7 +138,7 @@ As well as stage 2's:
    * **History across edits:** paint on a layer, add a layer above, paint on it, change its opacity, hide the lower one, delete the top one. Undo and redo each step; compare pixels, layer order and selection each time.
    * **Brush independence:** set Round's curve to 10% and 80% with no bend, change the Eraser's, return to Round. At 5%, 45% and 80% pressure, a 32-pixel Round brush paints 0, 16 and 32 pixels wide. Check the pixels, not only the controls.
    * **Brush keys:** `]` ten times from 3 px and from 300 px grows each by roughly the same proportion, never by less than 1 px; a quick tap of `E` leaves the Eraser chosen and `B` brings back the brush with its own settings; holding `E`, drawing a stroke, then releasing erases with that stroke and leaves the brush chosen.
-   * **The shell holds still:** open and close each menu, fold and unfold each sidebar section, switch tools: the canvas's position and size do not change. Every menu item, once its menu is open, is the element at its own centre (`document.elementFromPoint`).
+   * **The shell holds still:** open and close each menu, fold and unfold each section of both docks, switch tools and switch themes: the canvas's position and size do not change. Every menu item, once its menu is open, is the element at its own centre (`document.elementFromPoint`).
 3. **Undo over a long session:** the [long-session test](../painter/2-layers-and-undo.md#a-long-session-test) at 4000 × 3000, promising at least the last 50 edits, and once more under a budget small enough to force dropping.
 4. **The [evaluation checklist](../checklist.md)**, the items that apply to what 2A builds, including M29 to M35, M37 to M39, M49 and M50.
 5. **Speed**, in the [performance log](../performance.md), on the 4000 × 3000 document at a 2.25 display scale: PF6 and PF7, the fast stroke at Fit and at 200% with each brush, and **PF8**, Round and the Eraser at 300 px. Report each second of PF8 separately, and the pen-up frame on its own.

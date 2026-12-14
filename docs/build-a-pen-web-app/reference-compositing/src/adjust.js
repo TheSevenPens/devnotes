@@ -4,8 +4,8 @@
 //   { kind: 'hsl', hue, saturation, lightness }     hue in degrees; the others -1..1
 //   { kind: 'levels', inBlack, inWhite, gamma, outBlack, outWhite }   0..1, gamma > 0
 //
-// Each works on the colour as it looks (not premultiplied), keeps alpha, and is mixed
-// with the unchanged colour by its strength (opacity times mask): strength 0 changes
+// Each works on the color as it looks (not premultiplied), keeps alpha, and is mixed
+// with the unchanged color by its strength (opacity times mask): strength 0 changes
 // nothing, which is why hiding an adjustment gives back exactly the picture below.
 
 export function adjustColor(adj, [r, g, b]) {

@@ -11,7 +11,7 @@ const faults = [
   { check: 'LM1', what: 'duplicate shares the original\'s pixels', edits: [['if (node.px) copy.px = node.px.slice();', '']] },
   { check: 'LM2', what: 'moving a layer is not recorded in the history', edits: [["this.#record(`move ${from.node.name}`, () => { to.children.splice(to.children.indexOf(from.node), 1); fromParent.children.splice(fromIndex, 0, from.node); }, doIt);", '']] },
   { check: 'LM3', what: 'locks on groups not inherited', edits: [['if (this.effectivelyLocked(id)) return', 'if (node.locked) return']] },
-  { check: 'LM4', what: 'alpha lock ignored when painting', edits: [['      if (node.alphaLocked) {\n        // Recolour only', '      if (false) {\n        // Recolour only']] },
+  { check: 'LM4', what: 'alpha lock ignored when painting', edits: [['      if (node.alphaLocked) {\n        // Recolor only', '      if (false) {\n        // Recolor only']] },
   { check: 'LM5', what: 'visibility not inherited from groups', edits: [['return chain.every(n => n.visible);', 'return chain[0].visible;']] },
   { check: 'LM6', what: 'undoing a delete does not restore the selection', edits: [['this.#record(`delete ${node.name}`, () => { parent.children.splice(index, 0, node); restoreSel(); }, doIt);', 'this.#record(`delete ${node.name}`, () => { parent.children.splice(index, 0, node); }, doIt);']] },
   { check: 'LM7', what: 'isolated groups composited as pass-through', edits: [['        if (c.isolated) {', '        if (false) {']] },

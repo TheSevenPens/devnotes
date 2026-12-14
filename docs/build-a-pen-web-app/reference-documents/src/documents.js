@@ -3,7 +3,7 @@
 // What belongs to a document and what to the app:
 //   each document   its layers, its view (zoom, pan, rotation, flip), its undo history,
 //                   its selection, its file (name and handle), whether it has unsaved changes
-//   the app         the tools, the brush and its settings, the colours, the panels, the
+//   the app         the tools, the brush and its settings, the colors, the panels, the
 //                   shortcuts: switching tabs keeps the brush in your hand, as in Krita,
 //                   Clip Studio Paint and Photoshop
 //

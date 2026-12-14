@@ -26,7 +26,7 @@ const faults = [
     edits: [['const x = Math.floor(u), y = Math.floor(v); for', 'const x = Math.round(u), y = Math.round(v); for']] },
   { check: 'TR2', file: 'src/transform.js', what: 'no warning of what will be cut off',
     edits: [['if (u < 0 || v < 0 || u >= fl.w || v >= fl.h) out += al;', '']] },
-  { check: 'TR4', file: 'src/transform.js', what: 'bilinear resampling of straight (not premultiplied) colour',
+  { check: 'TR4', file: 'src/transform.js', what: 'bilinear resampling of straight (not premultiplied) color',
     edits: [['  if (mode === \'bilinear\') {\n', "  if (mode === 'bilinear') {\n    const g0 = get; const get2 = (x, y, ch) => ch === 3 ? g0(x, y, 3) : (g0(x, y, 3) > 0 ? g0(x, y, ch) / g0(x, y, 3) : 0);\n    for (let ch = 0; ch < 4; ch++) out[ch] = (get2(x0, y0, ch) * (1 - fx) + get2(x0 + 1, y0, ch) * fx) * (1 - fy) + (get2(x0, y0 + 1, ch) * (1 - fx) + get2(x0 + 1, y0 + 1, ch) * fx) * fy;\n    for (let ch = 0; ch < 3; ch++) out[ch] *= out[3];\n    return out;\n"]] },
   { check: 'FL1', file: 'src/fill.js', what: 'tolerance ignored',
     edits: [['matches(ref, i * 4, seed, tolerance)', 'matches(ref, i * 4, seed, 255)']] },

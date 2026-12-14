@@ -2,8 +2,8 @@
 // without any user interface. Small pictures (a few pixels) are enough to test it, and
 // the rules carry over unchanged to a full-size painting app.
 //
-// Colour is straight (not premultiplied) RGBA, each 0..1, in a Float32Array per layer.
-// Compositing follows the W3C "Compositing and Blending" rules: blend the colours, then
+// Color is straight (not premultiplied) RGBA, each 0..1, in a Float32Array per layer.
+// Compositing follows the W3C "Compositing and Blending" rules: blend the colors, then
 // put the result over the backdrop with ordinary source-over.
 //
 // Every layer has an `id` that never changes. Undo steps refer to layers by id, never
@@ -26,7 +26,7 @@ export function adjustmentLayer(name, { amount = 1 } = {}) {
 export class LayerStack {
   constructor(width, height, { paper = [1, 1, 1] } = {}) {
     this.width = width; this.height = height;
-    // The paper: a solid colour under everything. Not a bitmap, not paintable, and left
+    // The paper: a solid color under everything. Not a bitmap, not paintable, and left
     // out of a transparent export.
     this.paper = { color: paper, visible: true };
     this.root = groupLayer('root', []);
@@ -129,7 +129,7 @@ export class LayerStack {
   }
 
   // Paint `color` at `alpha` over the pixels in `rect`, on layer `id`. With alpha lock
-  // on, only the colour of existing paint changes: every pixel keeps its alpha exactly.
+  // on, only the color of existing paint changes: every pixel keeps its alpha exactly.
   paint(id, rect, color, alpha = 1, { erase = false } = {}) {
     const why = this.whyBlocked(id);
     if (why) return { blocked: why };
@@ -143,11 +143,11 @@ export class LayerStack {
         continue;
       }
       if (node.alphaLocked) {
-        // Recolour only: mix the colour in by `alpha`, keep the pixel's alpha as it was.
+        // Recolor only: mix the color in by `alpha`, keep the pixel's alpha as it was.
         for (let k = 0; k < 3; k++) p[j + k] = p[j + k] + (color[k] - p[j + k]) * alpha;
         continue;
       }
-      const oa = alpha + da * (1 - alpha);             // source-over, straight colour
+      const oa = alpha + da * (1 - alpha);             // source-over, straight color
       for (let k = 0; k < 3; k++) p[j + k] = oa > 0 ? (color[k] * alpha + p[j + k] * da * (1 - alpha)) / oa : 0;
       p[j + 3] = oa;
     }
@@ -166,7 +166,7 @@ export class LayerStack {
   }
 
   // ---- compositing -----------------------------------------------------------------------
-  // The picture: [r, g, b, a] per pixel, straight colour. With `paper: false`, the paper
+  // The picture: [r, g, b, a] per pixel, straight color. With `paper: false`, the paper
   // is left out (a transparent export); painted white stays opaque white.
   composite({ paper = true } = {}) {
     const n = this.width * this.height, out = new Float32Array(n * 4);
@@ -206,7 +206,7 @@ export const BLEND = {
 };
 
 // Put `src` (straight RGBA) onto `dst` (straight RGBA) with `opacity` and `mode`:
-//   blended colour  Cs' = (1 - ab) * Cs + ab * B(Cb, Cs)
+//   blended color  Cs' = (1 - ab) * Cs + ab * B(Cb, Cs)
 //   then source-over with alpha as = src alpha * opacity
 export function blendOnto(dst, src, opacity, mode) {
   const B = BLEND[mode];

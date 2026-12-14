@@ -100,7 +100,7 @@ export function grow(a, n, shrink = false) {
   return out;
 }
 
-// ---- matching colours: the magic wand, and the fill bucket's reference ------------------
+// ---- matching colors: the magic wand, and the fill bucket's reference ------------------
 // Two premultiplied 8-bit pixels match if no channel (alpha included) differs by more
 // than the tolerance (0..255).
 export function matches(px, i, seed, tolerance) {
@@ -141,7 +141,7 @@ export function magicWand(px, w, h, x, y, { tolerance = 32, contiguous = true } 
 }
 
 // Painting through a selection: whatever coverage a tool computed is multiplied by the
-// selection before it touches the layer. Here, painting a colour over premultiplied 8-bit
+// selection before it touches the layer. Here, painting a color over premultiplied 8-bit
 // pixels with a coverage mask.
 export function paintThrough(layer, coverage, sel, [r, g, b]) {
   for (let i = 0; i < coverage.length; i++) {

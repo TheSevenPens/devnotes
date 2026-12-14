@@ -4,9 +4,9 @@ description: Part 3, page 6. Compositing a layer tree in a painting app's engine
 
 # 6. Groups, clipping and masks in the engine
 
-> **Read alongside this page:** [Layer management](../../painting-app-ui/layer-management.md#groups), which describes how groups, clipping and masks behave for the artist; [5. Blend modes and colour](5-blend-modes-and-colour.md), for the formula every layer goes through; and [Performance](../performance.md), because this page is as much about speed as about pixels.
+> **Read alongside this page:** [Layer management](../../painting-app-ui/layer-management.md#groups), which describes how groups, clipping and masks behave for the artist; [5. Blend modes and color](5-blend-modes-and-colour.md), for the formula every layer goes through; and [Performance](../performance.md), because this page is as much about speed as about pixels.
 
-Part 2's document was a flat list of layers, put on the paper one after another. Artists organise layers into **groups**, **clip** layers to the one below so shading stays inside the flat colour, and hide parts of a layer with a **mask** instead of erasing them. *Layer management* describes how those behave; this page is about building them into the engine: getting the pixels right at 4000 × 3000, keeping the stroke in progress right on every kind of layer, and keeping strokes fast when there are many layers.
+Part 2's document was a flat list of layers, put on the paper one after another. Artists organise layers into **groups**, **clip** layers to the one below so shading stays inside the flat color, and hide parts of a layer with a **mask** instead of erasing them. *Layer management* describes how those behave; this page is about building them into the engine: getting the pixels right at 4000 × 3000, keeping the stroke in progress right on every kind of layer, and keeping strokes fast when there are many layers.
 
 ## Groups: isolated and pass-through
 
@@ -32,15 +32,15 @@ A tree is naturally composited by a recursive function. This guide does somethin
 | `adjust` | Change the top picture (an adjustment layer, page 7) |
 | `pop` | An isolated group ends: take its picture off the stack and composite it onto the one below, like a layer |
 
-A pass-through group adds no operations of its own: its children's operations carry its opacity and mask with them. Hidden layers and groups add none at all. For a document of paper, a sketch, an isolated group of three colour layers, a pass-through group and an ink layer, the list is `layer, push, layer, layer, layer, pop, layer, layer` and the stack never holds more than two pictures.
+A pass-through group adds no operations of its own: its children's operations carry its opacity and mask with them. Hidden layers and groups add none at all. For a document of paper, a sketch, an isolated group of three color layers, a pass-through group and an ink layer, the list is `layer, push, layer, layer, layer, pop, layer, layer` and the stack never holds more than two pictures.
 
 The list is rebuilt whenever the tree changes (a layer added, moved, hidden, a group switched between isolated and pass-through), which is cheap: it is a walk over the layers, not over the pixels.
 
 ## Clipping
 
-A **clipped** layer is shown only where the layer below it has paint. The layer below is its **clipping base**; several layers in a row can clip to the same base. It is how artists shade: flat colour on one layer, a multiply layer of shadow clipped to it, and the shadow can be painted freely without going over the edge.
+A **clipped** layer is shown only where the layer below it has paint. The layer below is its **clipping base**; several layers in a row can clip to the same base. It is how artists shade: flat color on one layer, a multiply layer of shadow clipped to it, and the shadow can be painted freely without going over the edge.
 
-![Flat colour; a multiply layer of shadow on top, spilling over; the same shadow clipped to the flats, shown only inside the shape.](images/clipping.png)
+![Flat color; a multiply layer of shadow on top, spilling over; the same shadow clipped to the flats, shown only inside the shape.](images/clipping.png)
 
 How the engine does it: when it composites a clipping base, it keeps the base's alpha (its own alpha times its mask) for the area being drawn. Each clipped layer above it then has its alpha multiplied by that kept alpha before step 2 of page 5. So at a pixel where the base is half transparent, the clipped layer shows at half strength (check GM2). Rules:
 
@@ -56,7 +56,7 @@ A **mask** is a greyscale image attached to a layer, a group or an adjustment: w
 
 Store a mask like a layer, at document size, in 8 bits: 255 is fully shown. Then:
 
-* **Painting on a mask** uses the same brushes as painting on a layer, with one difference: the brush paints grey, taken from the current colour's lightness, instead of colour. Always show whether the brush is painting the layer or its mask.
+* **Painting on a mask** uses the same brushes as painting on a layer, with one difference: the brush paints grey, taken from the current color's lightness, instead of color. Always show whether the brush is painting the layer or its mask.
 * **The eraser on a mask hides** (paints black) in this reference: erasing means "less of this layer here", whatever is being painted. This has not been checked against every app, and some let the artist choose; say what yours does.
 * **A mask can be disabled** (Shift-click its thumbnail, in most apps): it stays, unchanged, but is not applied, so the artist can compare with and without it. Keep it as a flag on the node, and save it ([page 15](../documents/15-the-file-format.md#the-apps-extensions)).
 * **A mask on an isolated group** hides the group's finished picture; on a pass-through group, it applies to each child; on an adjustment, it sets where the adjustment applies (page 7).

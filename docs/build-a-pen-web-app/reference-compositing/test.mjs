@@ -11,7 +11,7 @@ const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 const fmt = v => Array.from(v).map(n => +(+n).toFixed(4)).join(', ');
 const W = 8, H = 4;
 
-// Paint a layer pixel: straight colour 0..1 and alpha 0..1, stored premultiplied 8-bit.
+// Paint a layer pixel: straight color 0..1 and alpha 0..1, stored premultiplied 8-bit.
 function put(l, x, y, [r, g, b], a = 1) { l.px.set([r * a * 255, g * a * 255, b * a * 255, a * 255].map(Math.round), (y * l.w + x) * 4); }
 function fill(l, rgb, a = 1) { for (let y = 0; y < l.h; y++) for (let x = 0; x < l.w; x++) put(l, x, y, rgb, a); }
 const at = (pic, x, y, w = W) => pic.slice((y * w + x) * 4, (y * w + x) * 4 + 4);
@@ -36,7 +36,7 @@ const maxDiff = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) m = Ma
     bad.join('; ') || `${Object.keys(table).length} modes match`);
 }
 {
-  // On an empty backdrop every mode shows the layer's own colour; over a half-transparent
+  // On an empty backdrop every mode shows the layer's own color; over a half-transparent
   // backdrop the (1 − αb) term matters; opacity 0 is the layer hidden.
   const bad = [];
   for (const mode of MODES) {
@@ -45,7 +45,7 @@ const maxDiff = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) m = Ma
     const p = d.render(undefined, { paper: false });
     if (!near(p[0], 0.8, 0.003) || !near(p[1], 0.4, 0.003) || !near(p[2], 0.2, 0.003) || !near(p[3], 1)) bad.push(`${mode} on empty: ${fmt(p)}`);
   }
-  // Half-transparent backdrop of colour 0.6 (premultiplied 0.3, alpha 0.5), multiply 0.3:
+  // Half-transparent backdrop of color 0.6 (premultiplied 0.3, alpha 0.5), multiply 0.3:
   // mixed = 0.5 × 0.3 + 0.5 × 0.18 = 0.24, alpha 1.
   const d = new Doc(1, 1), under = layer('under', 1, 1), over = layer('over', 1, 1, { blend: 'multiply' });
   put(under, 0, 0, [0.6, 0.6, 0.6], 0.5); put(over, 0, 0, [0.3, 0.3, 0.3]);
@@ -54,16 +54,16 @@ const maxDiff = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) m = Ma
   const hidden = new Doc(1, 1), h1 = layer('a', 1, 1), h2 = layer('b', 1, 1, { blend: 'difference', opacity: 0 });
   put(h1, 0, 0, [0.6, 0.2, 0.9]); put(h2, 0, 0, [1, 1, 1]); hidden.root.children.push(h1, h2);
   const zero = hidden.render();
-  check('BM2', 'on an empty backdrop every mode shows the layer\'s own colour; over a half-transparent backdrop the (1 − αb) term gives 0.24; at opacity 0 the layer changes nothing',
+  check('BM2', 'on an empty backdrop every mode shows the layer\'s own color; over a half-transparent backdrop the (1 − αb) term gives 0.24; at opacity 0 the layer changes nothing',
     bad.length === 0 && near(half[0], 0.24, 0.003) && near(half[3], 1) && near(zero[0], 0.6, 0.003) && near(zero[1], 0.2, 0.003),
-    `${bad.join('; ') || 'all modes show their colour on empty'}; half-transparent multiply: ${fmt(half)}; opacity 0: ${fmt(zero)}`);
+    `${bad.join('; ') || 'all modes show their color on empty'}; half-transparent multiply: ${fmt(half)}; opacity 0: ${fmt(zero)}`);
 }
 {
   // Non-separable modes, worked by hand on the page: backdrop (0.2, 0.4, 0.6), source (0.9, 0.1, 0.1).
   const cb = [0.2, 0.4, 0.6], cs = [0.9, 0.1, 0.1];
   const want = { color: [0.922, 0.122, 0.122], luminosity: [0.178, 0.378, 0.578], hue: [0.642, 0.242, 0.242], saturation: [0.038, 0.438, 0.838] };
   const bad = Object.entries(want).filter(([m, v]) => blendColor(m, cb, cs).some((c, i) => !near(c, v[i], 1e-9))).map(([m]) => `${m}: ${fmt(blendColor(m, cb, cs))}`);
-  check('BM3', 'hue, saturation, colour and luminosity give the page\'s worked values', bad.length === 0, bad.join('; ') || 'all four match');
+  check('BM3', 'hue, saturation, color and luminosity give the page\'s worked values', bad.length === 0, bad.join('; ') || 'all four match');
 }
 {
   // The engine blends in sRGB, as stored: 50% red over green gives (0.5, 0.5, 0), which is
@@ -72,7 +72,7 @@ const maxDiff = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) m = Ma
   put(g, 0, 0, [0, 1, 0]); put(r, 0, 0, [1, 0, 0]); d.root.children.push(g, r);
   const out = bytes(d.render());
   const linear = Math.round(toSrgb(0.5 * toLinear(1)) * 255);
-  check('BM4', 'colours mix in sRGB, as stored: 50% red over green is (128, 128, 0); in linear light it would be about (188, 188, 0)',
+  check('BM4', 'colors mix in sRGB, as stored: 50% red over green is (128, 128, 0); in linear light it would be about (188, 188, 0)',
     out[0] === 128 && out[1] === 128 && out[2] === 0 && linear === 188, `sRGB: ${fmt(out.slice(0, 3))}; linear would be ${linear}`);
 }
 
@@ -144,7 +144,7 @@ function scene() {
   const flats = layer('flats', W, H); for (let x = 1; x < 7; x++) for (let y = 0; y < H; y++) put(flats, x, y, [0.9, 0.7, 0.5], x === 1 ? 0.5 : 1);
   const shadow = layer('shadow', W, H, { clip: true, blend: 'multiply', opacity: 0.8 }); for (let x = 3; x < 8; x++) for (let y = 0; y < H; y++) put(shadow, x, y, [0.5, 0.4, 0.7]);
   const light = layer('light', W, H, { clip: true, blend: 'screen' }); put(light, 2, 1, [0.4, 0.4, 0.2]);
-  const iso = group('colours', [flats, shadow, light], { opacity: 0.85 });
+  const iso = group('colors', [flats, shadow, light], { opacity: 0.85 });
   addMask(iso, W, H).fill(200, 0, W);
   const pt1 = layer('pt child', W, H, { blend: 'overlay' }); for (let x = 0; x < 4; x++) put(pt1, x, 2, [0.2, 0.8, 0.3], 0.7);
   const pass = group('effects', [pt1], { isolated: false, opacity: 0.6 });

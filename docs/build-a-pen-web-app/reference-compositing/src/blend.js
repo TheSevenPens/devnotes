@@ -1,12 +1,12 @@
-// Blend modes: how a layer's colour combines with the colour below it.
+// Blend modes: how a layer's color combines with the color below it.
 //
 // Every formula here is from the W3C "Compositing and Blending Level 1" specification,
 // except Add, which it does not define (it is the "linear dodge" of painting apps).
-// Colours are 0..1 and NOT premultiplied: a blend mode works on colours as they look,
+// Colors are 0..1 and NOT premultiplied: a blend mode works on colors as they look,
 // whatever their transparency. Transparency is handled afterwards (composite.js).
 //
-//   cb  the backdrop's colour (what is below)
-//   cs  the source's colour (the layer being added)
+//   cb  the backdrop's color (what is below)
+//   cs  the source's color (the layer being added)
 
 // ---- separable modes: each channel on its own ---------------------------------------------
 const multiply = (cb, cs) => cb * cs;
@@ -42,7 +42,7 @@ function clipColor(c) {
 }
 export function setLum(c, l) { const d = l - lum(c); return clipColor(c.map(v => v + d)); }
 export const sat = c => Math.max(...c) - Math.min(...c);
-// Give colour c the saturation s, keeping its hue: the largest channel becomes s, the
+// Give color c the saturation s, keeping its hue: the largest channel becomes s, the
 // smallest 0, the middle one in proportion.
 export function setSat(c, s) {
   const idx = [0, 1, 2].sort((a, b) => c[a] - c[b]);
@@ -80,7 +80,7 @@ export function blendColor(mode, cb, cs) {
 }
 
 // ---- sRGB and linear light ------------------------------------------------------------------
-// Stored colour values are sRGB: gamma-encoded, so equal steps look roughly equal to the
+// Stored color values are sRGB: gamma-encoded, so equal steps look roughly equal to the
 // eye. Light adds up in linear values. These convert one channel, 0..1.
 export const toLinear = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 export const toSrgb = v => v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055;

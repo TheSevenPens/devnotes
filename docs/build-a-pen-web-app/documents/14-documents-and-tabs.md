@@ -6,7 +6,7 @@ description: Part 4, page 14. Several documents open at once, in tabs - what bel
 
 > **Read alongside this page:** [2. Layers, eraser and undo](../painter/2-layers-and-undo.md), because unsaved changes are tracked through the undo history, and [The app shell](../../painting-app-ui/app-shell.md) for where the tabs go.
 
-Until now the app has had one document, made when the page loads. Artists work with several. The most common reason is not several paintings at once but **a reference image**: a photo, a pose, a colour study, open in its own tab beside the painting, to look at and pick colours from. Krita, Clip Studio Paint and Photoshop all show open documents as **tabs** above the canvas, and that is what this page builds.
+Until now the app has had one document, made when the page loads. Artists work with several. The most common reason is not several paintings at once but **a reference image**: a photo, a pose, a color study, open in its own tab beside the painting, to look at and pick colors from. Krita, Clip Studio Paint and Photoshop all show open documents as **tabs** above the canvas, and that is what this page builds.
 
 ## What belongs to a document, and what to the app
 
@@ -15,13 +15,13 @@ Get this split right first; most of the rest follows from it.
 | Each document has its own | The app has one of each, shared by all documents |
 | --- | --- |
 | Layers and their pixels, masks, adjustments; size; paper | Tools, brushes and their settings, the brush size |
-| The **view**: zoom, pan, rotation, mirroring | The colours (foreground, background, recent) |
+| The **view**: zoom, pan, rotation, mirroring | The colors (foreground, background, recent) |
 | The **undo history** | The panels, their sizes and which are folded |
 | The selection (and what *reselect* brings back) | Shortcuts |
 | The file it came from or was saved to, and its name | The clipboard |
 | Whether it has unsaved changes | Preferences |
 
-Switching tabs keeps the brush in the artist's hand, at its size and colour, as in every desktop app: they pick a colour from the reference tab, switch back, and paint with it. And switching back to a document shows it exactly as it was left: the same zoom, pan and angle, the same layer selected (check DC3).
+Switching tabs keeps the brush in the artist's hand, at its size and color, as in every desktop app: they pick a color from the reference tab, switch back, and paint with it. And switching back to a document shows it exactly as it was left: the same zoom, pan and angle, the same layer selected (check DC3).
 
 ## Making a new document
 
@@ -33,7 +33,7 @@ Switching tabs keeps the brush in the artist's hand, at its size and colour, as 
 │ Preset      [ Screen 1920 × 1080              ▾ ]     │
 │ Width       [ 1920 ] px     ⇄                         │
 │ Height      [ 1080 ] px                               │
-│ Background  (•) White  ( ) Transparent  ( ) Colour ■  │
+│ Background  (•) White  ( ) Transparent  ( ) Color ■  │
 │                                                       │
 │ One layer: 7.9 MB · memory in use: 312 MB of 2048 MB  │
 │                                   [ Cancel ] [Create] │
@@ -43,7 +43,7 @@ Switching tabs keeps the brush in the artist's hand, at its size and colour, as 
 * **Pixels only.** No DPI, no centimetres, no print size: the app paints pixels, and a size in pixels is the one fact that matters. A preset such as *A4, 300 dpi* is simply its pixel size, 2480 × 3508, with the name telling artists where the numbers came from. Physical sizes can come with printing, if that is ever added.
 * **Presets** that artists use: the screen sizes (1920 × 1080, 2560 × 1440, 3840 × 2160), square (2048 × 2048, 4096 × 4096), common paper sizes at 300 dpi (A4, A5, US Letter), and *the size of the clipboard image* when there is one. The last-used size is remembered.
 * **⇄ swaps** width and height (portrait and landscape).
-* **Background:** white paper, transparent, or a colour: the document's paper from 2B, which the file format keeps (page 15).
+* **Background:** white paper, transparent, or a color: the document's paper from 2B, which the file format keeps (page 15).
 * **Limits, checked before anything is made** (check DC6): whole numbers, 1 to 16384 pixels on each side, and enough memory left (below). Say what is wrong in the dialog, next to the field, and keep Create disabled; do not make the document and then fail.
 
 A new document opens in a new tab, to the right of the current one, and comes to the front, fitted to the window.
@@ -136,7 +136,7 @@ From the [documents reference](../reference-documents/README.md):
 
 * **One global "dirty" flag** set by any change: undoing back to the saved state still asks to save, and artists learn to click *Don't save* without reading.
 * **Undo's memory budget drops the oldest steps** and the saved position, counted as an index into the history, now points at the wrong step. Shift it with the steps dropped, or count positions from the start of the session.
-* **The brush, or the colour, belongs to the document**, so switching to the reference tab and back changes the brush.
+* **The brush, or the color, belongs to the document**, so switching to the reference tab and back changes the brush.
 * **The view is reset when switching tabs,** or shared between them.
 * **Switching documents in the middle of a stroke** (a key pressed while the pen is down), leaving half a stroke on one document and the rest on another.
 * **Relying on Ctrl+N, Ctrl+W or Ctrl+Tab** in a browser tab.

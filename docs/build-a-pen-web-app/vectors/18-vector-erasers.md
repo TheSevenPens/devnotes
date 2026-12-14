@@ -1,5 +1,5 @@
 ---
-description: Part 5, page 18. The vector eraser in its three modes - whole line, up to intersection, touched part only - what counts as touching and as crossing (centre lines, not ink), loops and closed shapes, which layers can stop it, why a swipe is worked out from the strokes as they were at pen-down, and the trap of erasing with a transparent colour.
+description: Part 5, page 18. The vector eraser in its three modes - whole line, up to intersection, touched part only - what counts as touching and as crossing (centre lines, not ink), loops and closed shapes, which layers can stop it, why a swipe is worked out from the strokes as they were at pen-down, and the trap of erasing with a transparent color.
 ---
 
 # 18. Vector erasers
@@ -19,8 +19,8 @@ The vector eraser is the main reason inkers use vector layers. It removes **whol
 ## Rules for all three modes
 
 * **A stroke is touched where its centre line comes within the eraser's radius,** not where its ink does. Rubbing the soft edge of a thick line does nothing (check VE1); the artist aims at the line itself. This is how Clip Studio Paint behaves.
-* **Erasing removes and cuts strokes. It never adds anything.** In Clip Studio Paint, a brush painting with the *transparent* colour on a vector layer does not erase: it adds an invisible stroke, which still counts as a line for *erase up to intersection* and for filling, and confuses both. In this app, **every** way of erasing on a vector layer (the eraser, a brush in erase mode, the pen's eraser end) is the vector eraser.
-* **What is left is exactly what was there.** Pieces are cut exactly ([page 17](17-vector-layers.md#cutting-a-stroke-exactly)), keep the stroke's brush, colour, seed and dabs, and are strokes in their own right, editable and erasable. A piece shorter than half a pixel is dropped.
+* **Erasing removes and cuts strokes. It never adds anything.** In Clip Studio Paint, a brush painting with the *transparent* color on a vector layer does not erase: it adds an invisible stroke, which still counts as a line for *erase up to intersection* and for filling, and confuses both. In this app, **every** way of erasing on a vector layer (the eraser, a brush in erase mode, the pen's eraser end) is the vector eraser.
+* **What is left is exactly what was there.** Pieces are cut exactly ([page 17](17-vector-layers.md#cutting-a-stroke-exactly)), keep the stroke's brush, color, seed and dabs, and are strokes in their own right, editable and erasable. A piece shorter than half a pixel is dropped.
 * **One swipe, from pen-down to pen-up, is one undo step,** however many strokes it changed (check VE1).
 
 ## Up to intersection

@@ -23,7 +23,7 @@ Pressure for a shape is the brush's at full pressure, unless the tool offers a t
 **The object tool** picks a stroke by its centre line: the nearest within a few screen pixels of the pen, and a drag selects every stroke its rectangle or lasso touches. With strokes selected:
 
 * **Move, scale, rotate** apply the transform to every anchor and handle: exact, and redrawn sharp at the new size. Scale the brush size with them, or not, as a setting (Clip Studio Paint's *Scale ratio of line width*). The dab distances of page 17 scale with the stroke.
-* **Restyle**: change colour, opacity, size or brush for the selected strokes. Each is drawn again with the new settings and its own seed; a texture keeps its grain.
+* **Restyle**: change color, opacity, size or brush for the selected strokes. Each is drawn again with the new settings and its own seed; a texture keeps its grain.
 * **Delete**, **copy** and **paste**, as strokes.
 
 ## Control points
@@ -38,7 +38,7 @@ The **control point tool** shows the anchors and handles of the stroke under the
 
 ## Connect
 
-Inkers break lines by accident, or draw one line in two strokes, and need to join them. **Connect** joins the ends of two strokes with a short straight segment into one stroke, which takes the first stroke's brush, colour and seed. Two ends of the same stroke close it into a shape (check ED1). Offer it two ways:
+Inkers break lines by accident, or draw one line in two strokes, and need to join them. **Connect** joins the ends of two strokes with a short straight segment into one stroke, which takes the first stroke's brush, color and seed. Two ends of the same stroke close it into a shape (check ED1). Offer it two ways:
 
 * **By gesture,** as Clip Studio Paint does: drag from near one end to near another. The app joins the ends nearest the start and the end of the drag, each within a few pixels.
 * **By choosing the two ends:** with the control point tool, select the two end anchors, then *Connect*.
@@ -68,12 +68,12 @@ The other way, **tracing** pixels into vector strokes (Clip Studio Paint's *Conv
 
 ## Fill up to the vector path
 
-Flat colours go on a pixel layer under the lines. With the lines on a vector layer, the fill bucket can stop at **the lines' centre lines** instead of their ink. Clip Studio Paint calls this *Fill up to vector path*:
+Flat colors go on a pixel layer under the lines. With the lines on a vector layer, the fill bucket can stop at **the lines' centre lines** instead of their ink. Clip Studio Paint calls this *Fill up to vector path*:
 
 ![Left: a raster fill stopping at the ink of an ellipse drawn with a scattered brush leaks out through the gaps and covers the whole picture. Right: filling up to the vector path fills the inside, up to the centre line, and nowhere else.](images/fill-to-vector-path.png)
 
 * **No leaks through gaps in the ink.** A textured or scattered brush leaves gaps a pixel fill pours through; the centre line has none (check ED4). Lines meant to close must still meet, as centre lines (or within the bucket's *close gap*, [page 13](../painter-depth/13-fill.md)).
-* **No halo.** The fill goes right up to the centre line, under the solid middle of the ink; the soft edge of the ink lies over colour, not over paper.
+* **No halo.** The fill goes right up to the centre line, under the solid middle of the ink; the soft edge of the ink lies over color, not over paper.
 
 How:
 

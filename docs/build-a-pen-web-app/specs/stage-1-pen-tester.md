@@ -35,7 +35,7 @@ The user is someone with a tablet, often not technical, who was sent a link. The
 └───────────────────────────────────────────────┴──────────────────────┘
 ```
 
-Colours, fonts, spacing and icons are up to you. The placement and the controls are not.
+Colors, fonts, spacing and icons are up to you. The placement and the controls are not.
 
 ## Every element
 
@@ -66,7 +66,7 @@ Strokes start and end by contact per sample ([Contact](../6-live-input.md#contac
 
 For the three elliptical brushes, a **larger outline** of the ellipse follows the pen while hovering and drawing, so its response is visible. It is a guide, not ink: it never becomes part of the drawing and must not slow drawing down.
 
-**Eraser end:** strokes made with it are drawn in a distinct colour (red). It does not need to erase.
+**Eraser end:** strokes made with it are drawn in a distinct color (red). It does not need to erase.
 
 ### Readouts panel
 
@@ -92,11 +92,11 @@ A small live graph of recent pressure, plotted by **sample**, not by the clock, 
 
 ## Left out on purpose
 
-Layers, undo, zoom and pan, saving or loading files, colour pickers, settings panels, accounts. Keep it a tester.
+Layers, undo, zoom and pan, saving or loading files, color pickers, settings panels, accounts. Keep it a tester.
 
 ## Known limitations
 
-* It is a tester, not a drawing app: no layers, undo, zoom, saving or colours.
+* It is a tester, not a drawing app: no layers, undo, zoom, saving or colors.
 * The eraser end draws in red; it does not erase.
 * Touch does nothing.
 * Chrome (Chromium) on Windows and macOS only; other browsers may show different values.
@@ -107,4 +107,4 @@ Layers, undo, zoom and pan, saving or loading files, colour pickers, settings pa
 2. **The guide's [evaluation checklist](../checklist.md)**, item by item.
 3. **Speed:** the [performance log](../performance.md) from Layer 3 on.
 4. **The page starts** through the development server and on GitHub Pages, and from disk if it can (E1–E4). Chrome will not load JavaScript modules (`<script type="module">`) from a page opened from disk; a page that uses them cannot start from disk, and that is fine. Say which you chose. See [Before anything else](../0-is-pen-data-arriving.md#before-anything-else-the-page-and-how-it-is-opened).
-5. **A real pen:** a person runs the [real-pen acceptance test](../6-live-input.md#real-pen-acceptance-test-required), plus the five brushes, the eraser colour and the graph. The stage is not done until this passes.
+5. **A real pen:** a person runs the [real-pen acceptance test](../6-live-input.md#real-pen-acceptance-test-required), plus the five brushes, the eraser color and the graph. The stage is not done until this passes.

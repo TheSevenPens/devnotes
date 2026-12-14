@@ -1,5 +1,5 @@
 ---
-description: Draft. The spec for stage 3B of the agent-build exercise - brushes that move paint - smudge and colour mixing, brush dynamics, brush tips and textures, a stabiliser and symmetry.
+description: Draft. The spec for stage 3B of the agent-build exercise - brushes that move paint - smudge and color mixing, brush dynamics, brush tips and textures, a stabiliser and symmetry.
 ---
 
 # Stage 3B: brushes that move paint
@@ -10,9 +10,9 @@ description: Draft. The spec for stage 3B of the agent-build exercise - brushes 
 
 ## What it is for
 
-So far every brush only adds paint (or removes it). Painters also push it around: blending two colours where they meet, dragging a stroke's edge, softening a shadow. And they expect a brush to respond to more than pressure, to take its shape from a tip image, and to hold a line steady. This part makes the brushes a painter's brushes, and it is the most pen-heavy part of stage 3: pressure, tilt, twist and speed all start to matter at once.
+So far every brush only adds paint (or removes it). Painters also push it around: blending two colors where they meet, dragging a stroke's edge, softening a shadow. And they expect a brush to respond to more than pressure, to take its shape from a tip image, and to hold a line steady. This part makes the brushes a painter's brushes, and it is the most pen-heavy part of stage 3: pressure, tilt, twist and speed all start to matter at once.
 
-**The workflow it must support:** block in two colours side by side with a textured brush whose size follows pressure and whose angle follows the pen's tilt; blend the edge between them with a smudge brush, lightly then firmly; ink a long smooth curve with the stabiliser on; draw a symmetric shape with mirror symmetry on, through a rotated view.
+**The workflow it must support:** block in two colors side by side with a textured brush whose size follows pressure and whose angle follows the pen's tilt; blend the edge between them with a smudge brush, lightly then firmly; ink a long smooth curve with the stabiliser on; draw a symmetric shape with mirror symmetry on, through a rotated view.
 
 ## Read first
 
@@ -28,8 +28,8 @@ So far every brush only adds paint (or removes it). Painters also push it around
 
 | Brush | What it does |
 | --- | --- |
-| **Smudge** | Picks up colour under the dab and carries it along the stroke, dragging paint. Settings: strength (how much it picks up), length (how long it carries it), sample the current layer or all visible layers. Pressure controls strength by default |
-| **Blender** | A smudge brush that also adds a little of the current colour, like a wet brush. Settings: as Smudge, plus how much colour it adds |
+| **Smudge** | Picks up color under the dab and carries it along the stroke, dragging paint. Settings: strength (how much it picks up), length (how long it carries it), sample the current layer or all visible layers. Pressure controls strength by default |
+| **Blender** | A smudge brush that also adds a little of the current color, like a wet brush. Settings: as Smudge, plus how much color it adds |
 
 ### Brush settings, for every brush
 
@@ -59,7 +59,7 @@ The brush settings panel and its preview from 2B show all of these, laid out as 
 
 ## Left out
 
-Watercolour and wet-edge simulation, paint thickness (impasto), dual brushes, colour dynamics (hue jitter), brush presets saved between visits, importing tip images, perspective rulers.
+Watercolor and wet-edge simulation, paint thickness (impasto), dual brushes, color dynamics (hue jitter), brush presets saved between visits, importing tip images, perspective rulers.
 
 ## Known limitations
 
@@ -73,7 +73,7 @@ As well as stage 3's [known limitations](stage-3-painter-depth.md#known-limitati
 
 1. **The guide's checks** for Part 3 pages 8 to 10 (SM1–SM5, DY1–DY4, ST1–ST2, SY1–SY2), at six display scales, script-made and trusted input; fault proofs; **every earlier part's checks again**.
 2. **Tests that combine features:**
-   * **Smudge only mixes:** smudging across a red and a blue area at any strength produces only colours on the way between them (in sRGB), never outside; strength 0 changes nothing; the colour moves in the stroke's direction.
+   * **Smudge only mixes:** smudging across a red and a blue area at any strength produces only colors on the way between them (in sRGB), never outside; strength 0 changes nothing; the color moves in the stroke's direction.
    * **Sampling:** with "current layer", smudging over paint on another layer picks up nothing; with "all layers", it picks it up and puts it on the current layer.
    * **Dynamics:** for each input, a recorded stroke with that input changing and everything else fixed changes only the setting it drives, by the amount its curve says.
    * **Tilt through the view:** a chisel tip set to follow tilt makes the same mark, relative to the pen, in a view rotated 90° and flipped.

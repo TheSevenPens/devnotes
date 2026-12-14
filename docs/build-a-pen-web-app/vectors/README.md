@@ -11,7 +11,7 @@ Inkers use **vector layers** in Clip Studio Paint because a line drawn there sta
 | Page | What it adds | Stage |
 | --- | --- | --- |
 | [17. Vector layers](17-vector-layers.md) | Drawing at the document's resolution, and the other valid choice; the stroke: anchors, handles, pressure, seed, engine version; fitting on pen-up; exact cutting; dabs that never shift; saving | 5A |
-| [18. Vector erasers](18-vector-erasers.md) | Whole line, up to intersection, touched part only; centre lines, not ink; loops and shapes; scope; a swipe worked out from the strokes at pen-down; the transparent-colour trap | 5A |
+| [18. Vector erasers](18-vector-erasers.md) | Whole line, up to intersection, touched part only; centre lines, not ink; loops and shapes; scope; a swipe worked out from the strokes at pen-down; the transparent-color trap | 5A |
 | [19. Editing vector strokes](19-editing-vector-strokes.md) | Shapes as strokes; selecting and restyling; control points and line width; Connect by gesture and by choosing the ends; Simplify; Rasterize; filling up to the vector path | 5B |
 
 ## Where it comes from

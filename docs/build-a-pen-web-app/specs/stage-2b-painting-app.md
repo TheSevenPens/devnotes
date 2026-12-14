@@ -1,5 +1,5 @@
 ---
-description: The spec for stage 2B of the agent-build exercise - the full painting app, built on the engine from 2A. Every brush, the brush settings panel, the colour picker, the full layers panel, import and export. Every element, what it does, what is left out, and how it is checked.
+description: The spec for stage 2B of the agent-build exercise - the full painting app, built on the engine from 2A. Every brush, the brush settings panel, the color picker, the full layers panel, import and export. Every element, what it does, what is left out, and how it is checked.
 ---
 
 # Stage 2B: painting app
@@ -17,40 +17,35 @@ Use 2A's engine from `shared/`; do not copy it into `stage-2b/`. If 2B needs the
 In this order:
 
 1. [4. Brushes and tools](../painter/4-brushes-and-tools.md), all of it.
-2. [Painting app UI](../../painting-app-ui/README.md): [View management](../../painting-app-ui/view-management.md), [Layer management](../../painting-app-ui/layer-management.md) and [Colour picker](../../painting-app-ui/colour-picker.md).
+2. [Painting app UI](../../painting-app-ui/README.md): [View management](../../painting-app-ui/view-management.md), [Layer management](../../painting-app-ui/layer-management.md) and [Color picker](../../painting-app-ui/colour-picker.md).
 3. [Editing a curve](../../processing-pen-data/pressure-curves/editing-a-curve.md), for the curve editor.
 4. [Performance](../performance.md), again: the Pencil leaning hard at the largest size is the worst case of the whole app.
 5. [The app shell](../../painting-app-ui/app-shell.md), again: the shortcut registry, and what 2B adds to each region.
 
 ## The screen
 
-2A's shell, filled in ([The app shell](../../painting-app-ui/app-shell.md)): the File menu, the Eyedropper as a tool, the real brush panel, the colour picker and the full layers panel, each in the region 2A made for it.
+2A's shell, filled in ([The app shell](../../painting-app-ui/app-shell.md)): the File menu, the Eyedropper as a tool, the real brush panel, the color picker and the full layers panel, each in the region 2A made for it.
 
 ```
-┌──────────────────────────────────────────────────────────────────────────┐
-│ File   Edit   View   Help                                                  │
-├──────────────────────────────────────────────┬───────────────────────────┤
-│                                              │ ▾ TOOLS [✎ Brush][◉ Eyedropper]
-│                                              ├───────────────────────────┤
-│                                              │ ▾ TOOL OPTIONS: BRUSH     │
-│                                              │ [Round][Air][Pencil][Eraser]
-│                                              │ ● Painting  ○ Erasing     │
-│             Drawing canvas                   │ Size     [====•---] 16    │
-│       largest area, ready to draw            │ Opacity  [=======•] 100%  │
-│                                              │ [Brush settings…]         │
-│                                              ├───────────────────────────┤
-│                                              │ ▾ COLOUR  picker, recent  │
-│                                              ├───────────────────────────┤
-│                                              │ ▾ LAYERS        [+][⧉][🗑] │
-│                                              │ ≡ 👁 🔒 ▣ Ink        100%  │
-│                                              │ ≡ 👁 🔒 ▣ Sketch      40%  │
-│                                              │ Opacity  [====•---]       │
-├──────────────────────────────────────────────┴───────────────────────────┤
+┌─────────────────────────────────────────────────────────────────────────────────────┐
+│ File   Edit   View   Help                                                            │
+├──────────────────────────┬─────────────────────────────────────┬────────────────────┤
+│ ▾ TOOLS                  │                                     │ ▾ LAYERS [+][⧉][🗑] │
+│ [✎][◉]  (icons)          │                                     │ ≡ 👁 🔒 ▣ Ink  100% │
+│ ▾ BRUSH OPTIONS Settings…│                                     │ ≡ 👁 🔒 ▣ Sketch 40%│
+│ [●][∴][✎][⌫]  (icons)    │         Drawing canvas              │ Opacity [====•--]  │
+│ [paint|erase]            │   largest area, ready to draw       │   Paper            │
+│ Size     [====•---] 16   │                                     │                    │
+│ Opacity  [=======•] 100% │                                     │                    │
+│ ▾ COLOR                  │                                     │                    │
+│ hue ring and triangle    │                                     │                    │
+│ R G B, hex, favorites    │                                     │                    │
+├──────────────────────────┴─────────────────────────────────────┴────────────────────┤
 │ 67% · 0° · Round 16 px · Layer "Ink" · 4000 × 3000 │ Fit 100% − [67% ▾] + ⟲ [0°] ⟳ ⇋ ⇅ │
-└──────────────────────────────────────────────────────────────────────────┘
+└─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The **Brush settings** panel starts closed and opens over the right-hand panel:
+The **Brush settings** panel starts closed and opens beside the left dock, over the edge of the canvas:
 
 ```
 ┌───────────────────────────┐
@@ -76,7 +71,7 @@ The **Brush settings** panel starts closed and opens over the right-hand panel:
 └───────────────────────────┘
 ```
 
-Colours, fonts, icons and spacing are up to you. The placement, the controls and their behaviour are not.
+Colors, fonts, icons and spacing are up to you. The placement, the controls and their behaviour are not.
 
 ## Every element
 
@@ -101,7 +96,7 @@ Every command is defined once, with its id, label, keys, when it applies and wha
 | Element | What it does |
 | --- | --- |
 | Brush | The brushes, below. `B`; `E` taps or holds the Eraser, as in 2A |
-| Eyedropper | A tool of its own, usable with the pen alone: tap or drag on the canvas to pick a colour from the composite. `I`. **Alt + pen contact** does the same while the key is held, from any tool, and paints nothing |
+| Eyedropper | A tool of its own, usable with the pen alone: tap or drag on the canvas to pick a color from the composite. `I`. **Alt + pen contact** does the same while the key is held, from any tool, and paints nothing |
 
 ### Drawing canvas
 
@@ -118,15 +113,15 @@ The largest area, ready for a first stroke the moment the page opens. Everything
 
 | Element | What it does |
 | --- | --- |
-| Round, Airbrush, Pencil, Eraser | Choose the brush. Each keeps **its own** size, opacity, curve, smoothing, taper, minimum width and its own special settings; switching brings them back, on screen and in what it paints ([Each brush keeps its own settings](../painter/4-brushes-and-tools.md#each-brush-keeps-its-own-settings)) |
-| Painting / Erasing | "Erase with this brush": the chosen brush removes paint with its own shape and texture. Not shown for the Eraser, which always erases ([Three ways to erase](../painter/4-brushes-and-tools.md#three-ways-to-erase)) |
-| Size | Slider **and a number you can type** |
-| Opacity | **Brush opacity**, slider and number. A stroke at 20% stays at 20% where it crosses itself; a second stroke over it gives 36% (0.2 + 0.8 × 0.2). It is not airbrush flow, and not layer opacity |
-| Brush settings… | Opens the settings panel for the current brush |
+| Round, Airbrush, Pencil, Eraser | **Icon buttons**, each with its name and shortcut in a tooltip and as its accessible name ([Icons](../../painting-app-ui/app-shell.md#icons)). Choose the brush. Each keeps **its own** size, opacity, curve, smoothing, taper, minimum width and its own special settings; switching brings them back, on screen and in what it paints ([Each brush keeps its own settings](../painter/4-brushes-and-tools.md#each-brush-keeps-its-own-settings)) |
+| Paint / erase | A two-button switch, with icons. "Erase with this brush": the chosen brush removes paint with its own shape and texture. Not shown for the Eraser, which always erases ([Three ways to erase](../painter/4-brushes-and-tools.md#three-ways-to-erase)) |
+| Promoted settings | The settings the artist has chosen to keep at hand, each a copy of the control in *Brush settings*: by default **Size** (slider **and a number you can type**) and **Opacity**, and for the Airbrush *Spray while held still*. Each brush has its own set, kept as a preference ([Promoting settings to the brush panel](../../painting-app-ui/brush-settings.md#promoting-settings-to-the-brush-panel)) |
+| Opacity | **Brush opacity**. A stroke at 20% stays at 20% where it crosses itself; a second stroke over it gives 36% (0.2 + 0.8 × 0.2). It is not airbrush flow, and not layer opacity |
+| Settings… | A link in the section's header. Opens the settings panel for the current brush |
 
-**Colour**, in its own section: a colour picker, and a row of **recent colours** (up to 8; picking one again moves it to the front without duplicating it) ([Colour picker](../../painting-app-ui/colour-picker.md)).
+**Color**, in its own section: foreground and background, a hue ring with a saturation and value triangle (Clip Studio Paint's layout), R, G and B numbers, a hex field, and a row of **8 favorites** that the artist fills, rearranges and clears, kept between sessions; painting never changes them ([Color picker](../../painting-app-ui/colour-picker.md)).
 
-The **pen's eraser end** uses the Eraser brush while it touches, then everything is as before. Always show what the next stroke will do: the brush's name, size and colour, and clearly whether it paints or erases.
+The **pen's eraser end** uses the Eraser brush while it touches, then everything is as before. Always show what the next stroke will do: the brush's name, size and color, and clearly whether it paints or erases.
 
 ### Brush settings panel
 
@@ -134,6 +129,7 @@ Opens on demand and starts closed; closing it (✕, Escape, or a click or pen ta
 
 | Element | What it does |
 | --- | --- |
+| The eye beside each setting | Shows or hides that setting in the brush panel. On for size and opacity by default |
 | Preview | One standard light-to-heavy stroke from a Stroke Corpus recording, drawn with this brush's real engine (the same code as live strokes) into its own small canvas. Updates as settings change. Never touches the document or undo ([The brush preview](../painter/4-brushes-and-tools.md#the-brush-preview)) |
 | Pressure curve | A **square** plot (equal input and output scales, square within one device pixel at any display scale). The bottom node is **dragged** left and right to set the dead zone; the top node to set where output is full. Nodes stay in order. Dragging never paints ([Editing the curve](../painter/3-pressure-and-smoothing.md#editing-the-curve)) |
 | Bend, Reset | A slider for the curve's middle; Reset makes this brush's curve straight again |
@@ -160,11 +156,12 @@ Topmost layer first. Three layers to start with ("Layer 1" to "Layer 3"), the mi
 | Clear (menu or button) | Makes the current layer transparent; one undo step |
 | Visibility | Hidden layers are not drawn and not exported; their pixels are kept |
 | Lock | Painting, erasing and clearing do nothing on a locked layer, add no undo step, and say why. Visibility and unlocking still work |
-| Alpha lock | Paint changes colour only where the layer already has paint, keeping every pixel's alpha, including soft edges |
+| Alpha lock | Paint changes color only where the layer already has paint, keeping every pixel's alpha, including soft edges |
 | Opacity | Slider and number. One drag is one undo step |
 | Thumbnails | Update after painting, erasing, clearing, undo, duplicate and import, for the layers that changed only, and without slowing the stroke |
+| Right-click a layer | **The layer menu:** Rename…, Duplicate, Hide or Show, Lock or Unlock, Alpha Lock, Clear Layer, Delete. The layer under the pen is selected first. Later stages add to it ([The layer menu](../../painting-app-ui/layer-management.md#the-layer-menu)) |
 
-Brush settings, the view, the recent colours and which panel is open are **preferences**, not edits: Undo does not touch them.
+Brush settings, which settings are promoted, the view, the favorites, the theme and which panel is open are **preferences**, not edits: Undo does not touch them.
 
 ### Leaving the page
 
@@ -183,7 +180,7 @@ The guide gives the rules for these, but no worked design: you design them, with
 * **The brush preview.** The real engine, never the document ([The brush preview](../painter/4-brushes-and-tools.md#the-brush-preview)).
 * **The unsaved-changes warning.**
 
-Locks, alpha lock, reordering with stable layer identity, thumbnails, transparent export, recent colours and hiding the UI are covered by the *Painting app UI* pages, but only by small tested models, not a full painting app. Build them anyway. In the 2B comment, say what you had to work out yourself and what you chose. That is how the guide's gaps are found.
+Locks, alpha lock, reordering with stable layer identity, thumbnails, transparent export, favorites and hiding the UI are covered by the *Painting app UI* pages, but only by small tested models, not a full painting app. Build them anyway. In the 2B comment, say what you had to work out yourself and what you chose. That is how the guide's gaps are found.
 
 ## Known limitations
 
@@ -198,6 +195,9 @@ Stage 2's [known limitations](stage-2-painter.md#known-limitations) all apply: n
    * **Brush independence:** set Round's curve to 10% and 80% with no bend; change Pencil's; return to Round. At 5%, 45% and 80% pressure, a 32-pixel Round brush paints 0, 16 and 32 pixels wide. Check the pixels, not only the controls.
    * **Workflow without a pen tester:** sketch with Pencil, tune its curve, switch to Round to ink, erase with Pencil in erase mode, switch to the Eraser, return to Pencil: its size, curve and painting are unchanged, and the layer underneath is intact after each step.
    * **Shortcuts and menus:** the registry reports no clashes, and a deliberately clashing pair is caught; every menu item and pop-up item is the element at its own centre once opened; after changing a slider, `]` still resizes the brush; after closing *Keyboard shortcuts* with Escape from its search box, `E` still switches to the Eraser; Backspace clears the current layer in one undo step.
+   * **Promoted settings:** turn on the eye for Hardness on Round and off for Opacity; the brush panel shows Size and Hardness. Change Hardness in either place: the other shows the same value, and the paint changes. Switch to Pencil and back: Round's set is as you left it. Reload: it still is.
+   * **Themes:** export a document with the dark theme, the light theme and System: the files are identical byte for byte, and so is the eyedropper's color.
+   * **The layer menu:** right-click a layer that is not selected: it becomes selected, and *Delete* deletes that layer, in one undo step.
    * **Closing a panel with the pen:** open Brush settings, then close it by tapping outside it with a small drag. Nothing is painted and no undo step is added ([Closing a panel with the pen](../../painting-app-ui/README.md#closing-a-panel-with-the-pen)).
 3. **The [evaluation checklist](../checklist.md)**, all of it.
 4. **Speed**, in the [performance log](../performance.md), on the 4000 × 3000 document at a 2.25 display scale: the fast stroke at Fit and at 200% for each brush; once more with thumbnails turned off, to measure their cost; with a large imported layer present; and **PF8** for every brush at its largest size, with the Pencil both upright and leaning 65°, plus a long end taper and the Airbrush held still with *spray while held still* on. Report each second of PF8 separately, and the pen-up frame on its own.

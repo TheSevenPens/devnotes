@@ -17,8 +17,8 @@ const faults = [
   { check: 'AR3', file: 'src/interaction.js', what: 'a modifier held as one flag, so any source releasing it releases it for all',
     edits: [['release(modifier, source) { this.held.get(modifier)?.delete(source); this.emit(); }', 'release(modifier, source) { this.held.delete(modifier); this.emit(); }']] },
   { check: 'AR4', file: 'src/shells/desktop.js', what: 'a widget that keeps its own copy of the brush size',
-    edits: [['app.subscribe(s => { this.widgets.sizeSlider = s.brush.size; this.widgets.colourSwatch = s.brush.colour; this.widgets.toolButton = s.tool; });',
-             '(s => { this.widgets.sizeSlider = s.brush.size; this.widgets.colourSwatch = s.brush.colour; this.widgets.toolButton = s.tool; })(app.state); this.slider = v => { this.widgets.sizeSlider = v; app.run(\'brush.size.set\', { size: v }); };']] },
+    edits: [['app.subscribe(s => { this.widgets.sizeSlider = s.brush.size; this.widgets.colorSwatch = s.brush.color; this.widgets.toolButton = s.tool; });',
+             '(s => { this.widgets.sizeSlider = s.brush.size; this.widgets.colorSwatch = s.brush.color; this.widgets.toolButton = s.tool; })(app.state); this.slider = v => { this.widgets.sizeSlider = v; app.run(\'brush.size.set\', { size: v }); };']] },
   { check: 'AR5', file: 'src/document.js', what: 'a failed undo leaves the step half done',
     edits: [['catch (e) { this.layers.forEach((l, i) => { l.marks = saved[i]; }); this.redoStack.push(s);', 'catch (e) { this.redoStack.push(s);']] },
 ];

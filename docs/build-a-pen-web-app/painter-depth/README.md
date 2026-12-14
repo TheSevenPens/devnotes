@@ -6,11 +6,11 @@ description: Part 3 of the guide. The depth a painting app needs beyond Part 2 -
 
 [Part 2](../painter/README.md) built the core of a painting app: a view, layers, a real eraser, undo, pressure curves and three brushes. Artists coming from Krita, Clip Studio Paint, Photoshop or Procreate expect more: layers that combine in more ways than "normal, at an opacity", brushes that push and mix paint, and selections they can move. Part 3 adds them, in three groups, matching the three parts of [stage 3](../specs/stage-3-painter-depth.md).
 
-**Read Parts 1 and 2 first.** Part 3 uses their ideas throughout: premultiplied colour, the stroke mask, tiles, undo, the view. Each page starts with what to read alongside it.
+**Read Parts 1 and 2 first.** Part 3 uses their ideas throughout: premultiplied color, the stroke mask, tiles, undo, the view. Each page starts with what to read alongside it.
 
 | Page | What it adds | Stage |
 | --- | --- | --- |
-| [5. Blend modes and colour](5-blend-modes-and-colour.md) | Every blend mode, with worked values; how they work with 8-bit premultiplied layers; sRGB and linear light | 3A |
+| [5. Blend modes and color](5-blend-modes-and-colour.md) | Every blend mode, with worked values; how they work with 8-bit premultiplied layers; sRGB and linear light | 3A |
 | [6. Groups, clipping and masks in the engine](6-groups-clipping-and-masks.md) | Isolated and pass-through groups, clipping, masks; the live stroke right on every kind of layer; caching the picture below the painted layer | 3A |
 | [7. Adjustment layers](7-adjustment-layers.md) | Invert, hue/saturation/lightness and levels; what "below" means; what they cost | 3A |
 | [8. Smudge and mixing](8-smudge-and-mixing.md) | Brushes that move paint: carry, put down, pick up; strength and length; sampling one layer or all; why they work on the layer directly | 3B |
@@ -28,7 +28,7 @@ The [compositing reference](../reference-compositing/README.md) implements pages
 
 | Checks | Page |
 | --- | --- |
-| BM1–BM5 | [5. Blend modes and colour](5-blend-modes-and-colour.md#checks) |
+| BM1–BM5 | [5. Blend modes and color](5-blend-modes-and-colour.md#checks) |
 | GM1–GM6 | [6. Groups, clipping and masks](6-groups-clipping-and-masks.md#checks) |
 | AJ1–AJ3 | [7. Adjustment layers](7-adjustment-layers.md#checks) |
 

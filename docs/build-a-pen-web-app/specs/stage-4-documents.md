@@ -45,7 +45,7 @@ Settled with Seven on 13 December 2026:
 
 ## Left out of both parts
 
-PSD; printing and physical sizes; documents that are not rectangles of pixels (animation, pages, comics panels); resizing the canvas or the image; colour profiles and colour management (files are sRGB, unlabelled); cloud storage and sharing; several windows; touch.
+PSD; printing and physical sizes; documents that are not rectangles of pixels (animation, pages, comics panels); resizing the canvas or the image; color profiles and color management (files are sRGB, unlabelled); cloud storage and sharing; several windows; touch.
 
 ## Known limitations
 

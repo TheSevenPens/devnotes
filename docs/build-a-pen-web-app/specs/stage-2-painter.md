@@ -21,7 +21,7 @@ Stage 2 is built in two parts, one after the other, each with its own folder, ch
 | Part | Spec | What gets built | Guide |
 | --- | --- | --- | --- |
 | **2A** | [Stage 2A: painter engine](stage-2a-painter-engine.md) | The engine on a 4000 × 3000 document: the view (pan, zoom, rotate, flip, exact 100%), layers with a real eraser, undo that stores tiles, and the pressure pipeline (curve, smoothing, taper). Plain controls: no design work | [Part 2](../painter/README.md), pages 1 to 3, and the Round brush and Eraser from page 4 |
-| **2B** | [Stage 2B: painting app](stage-2b-painting-app.md) | The full app on that engine: every brush, the brush settings panel with its curve editor and preview, the colour picker, the full layers panel, import and export, and the workflow above | [Part 2](../painter/README.md) page 4, and [Painting app UI](../../painting-app-ui/README.md) |
+| **2B** | [Stage 2B: painting app](stage-2b-painting-app.md) | The full app on that engine: every brush, the brush settings panel with its curve editor and preview, the color picker, the full layers panel, import and export, and the workflow above | [Part 2](../painter/README.md) page 4, and [Painting app UI](../../painting-app-ui/README.md) |
 
 Why two parts:
 

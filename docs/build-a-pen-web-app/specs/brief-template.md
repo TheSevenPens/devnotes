@@ -77,13 +77,13 @@ Read [Using this guide with an AI agent](https://docs.sevenpens.com/devnotes/bui
 1. **The repository and pen data.** Set up the app repository in the spec's layout: the launcher, `stage-1/`, `shared/`, `test/`. Then Layer 0: readouts only, nothing drawn. Check the page starts every way it will be opened.
 2. **A surface and a sharp display.** Pixels you own, one device pixel per pixel, the pen landing exactly under the tip. Start the speed log.
 3. **Strokes and contact.** The pressure brushes, driven by recorded strokes first, then live input.
-4. **The rest of stage 1.** The outline preview, the tilt and rotation brushes, the eraser colour, the pressure graph. Run every stage 1 check, fill in the launcher, and tag `stage-1-done`.
+4. **The rest of stage 1.** The outline preview, the tilt and rotation brushes, the eraser color, the pressure graph. Run every stage 1 check, fill in the launcher, and tag `stage-1-done`.
 
 ### Stage 2A: painter engine ([spec](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/stage-2a-painter-engine))
 
 Read the spec's *Read first* list. The engine goes in `shared/`; the plain page in `stage-2a/`.
 
-5. **The shell and the view.** The app shell every later stage fills in: menu bar, sidebar sections, status bar with the view controls ([The app shell](https://docs.sevenpens.com/devnotes/painting-app-ui/app-shell)). Pan, zoom steps through exactly 100%, Fit, rotation steps and reset, mirroring both ways, the pen under the tip in every view.
+5. **The shell and the view.** The app shell every later stage fills in: menu bar, a left dock (tools, tool options, color) and a right dock (layers), status bar with the view controls, light and dark themes ([The app shell](https://docs.sevenpens.com/devnotes/painting-app-ui/app-shell)). Pan, zoom steps through exactly 100%, Fit, rotation steps and reset, mirroring both ways, the pen under the tip in every view.
 6. **The document and undo.** The 4000 × 3000 layer stack, a real eraser, undo that stores tiles, the layer list, and the long-session undo test.
 7. **Pressure and the brush keys.** The curve, both smoothers, the catch-up, taper and minimum width, with the Round brush and the Eraser, each keeping its own settings; `[` and `]` in proportion; `B`, and `E` tapped or held.
 8. **Finishing 2A.** The spec's combined tests, the speed checks including PF8, stage 1's checks again. Fill in the launcher, and tag `stage-2a-done`.
@@ -92,7 +92,7 @@ Read the spec's *Read first* list. The engine goes in `shared/`; the plain page 
 
 Read the spec's *Read first* list. Use 2A's engine from `shared/`; the app goes in `stage-2b/`.
 
-9. **Brushes and tools.** Airbrush (moving only by default, spraying while held still as an option), Pencil, hardness, erase mode, the eraser end, the eyedropper as a tool, the colour picker with recent colours, and the shortcut registry with *Help → Keyboard shortcuts*.
+9. **Brushes and tools.** Airbrush (moving only by default, spraying while held still as an option), Pencil, hardness, erase mode, the eraser end, the eyedropper as a tool, the color picker (hue ring and triangle) with favorites, promoted brush settings, and the shortcut registry with *Help → Keyboard shortcuts*.
 10. **The layers panel.** Reorder, rename, duplicate, delete, clear, visibility, lock, alpha lock, opacity, thumbnails, with undo for all of it; import, and both exports.
 11. **Brush settings and the rest of the app.** The settings panel with the square curve editor and the recorded-stroke preview, Tab for the canvas only, the zoom menu, the unsaved-changes warning.
 12. **Finishing 2B.** The spec's combined tests, the speed checks including PF8 for every brush, 2A's and stage 1's checks again. Fill in the launcher, and tag `stage-2b-done`.

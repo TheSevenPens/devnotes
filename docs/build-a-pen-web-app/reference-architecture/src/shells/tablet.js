@@ -7,7 +7,7 @@ export class TabletShell {
   constructor(app) {
     this.app = app;
     this.widgets = {};
-    app.subscribe(s => { this.widgets.sizeDial = s.brush.size; this.widgets.colourDot = s.brush.colour; this.widgets.toolRail = s.tool; });
+    app.subscribe(s => { this.widgets.sizeDial = s.brush.size; this.widgets.colorDot = s.brush.color; this.widgets.toolRail = s.tool; });
     // The rail of buttons down the left edge: tap buttons run a command; hold buttons hold
     // a modifier for as long as the finger stays on them.
     this.rail = {

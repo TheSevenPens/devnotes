@@ -12,7 +12,7 @@ Four surfaces of the same size, plus the composite:
 
 | Layer | Holds | Why it is separate |
 | --- | --- | --- |
-| Background | The paper colour | So paint layers can stay transparent |
+| Background | The paper color | So paint layers can stay transparent |
 | Paint | Finished strokes | The artwork |
 | Stroke | The stroke being drawn | Lets a stroke have one opacity, however much its dabs overlap. Merged into paint when the pen lifts. |
 | Overlay | The brush outline preview, debug marks | Never part of the artwork. Can be cleared at any time without repainting anything. |
@@ -21,7 +21,7 @@ The composite is rebuilt from these, bottom to top, source-over. It is rebuilt o
 
 **Committing a stroke without a stall.** When the pen lifts, the stroke layer is merged into paint. Do not do that by walking the stroke's whole bounding box: a long diagonal stroke has a huge, mostly empty box, and the frame stalls (36 to 107 ms in the Gemini build). Track which small tiles (for example 32 × 32 pixels) the stroke touched, and merge and clear only those. And do **not** mark the merged area dirty: merging the stroke into paint does not change what is on screen, so there is nothing to redisplay. Check it with PF2 ([Checks for each layer](performance.md#checks-for-each-layer)).
 
-**Memory.** Five full-size float layers are large at high display scales (see [Layer 1](1-surface.md#things-that-go-wrong)). Two savings that keep the results identical: a solid paper colour needs no buffer of its own, just a colour used while compositing; and the composite does not need to be kept, because it can be written straight into the 8-bit pixels for the changed region as it is presented.
+**Memory.** Five full-size float layers are large at high display scales (see [Layer 1](1-surface.md#things-that-go-wrong)). Two savings that keep the results identical: a solid paper color needs no buffer of its own, just a color used while compositing; and the composite does not need to be kept, because it can be written straight into the 8-bit pixels for the changed region as it is presented.
 
 ## The stroke layer and opacity
 
@@ -29,7 +29,7 @@ Dabs within one stroke overlap heavily: with spacing at 15% of the diameter, eac
 
 The reference draws dabs onto the stroke layer with a **max** blend at full opacity: each pixel keeps the highest coverage any dab gave it.
 
-With premultiplied colour, "max" is decided by **alpha**, and the winner replaces the **whole pixel**, not each channel on its own. For a dab of colour `(r, g, b, a)` covering a pixel by `c`, its alpha there is `sa = a × c`. If `sa` is greater than the pixel's alpha, the pixel becomes `(r × c, g × c, b × c, sa)` (premultiplied: `r`, `g`, `b` already include `a`); otherwise it is left alone. Taking the maximum of each channel separately looks the same in black and white, and gives wrong colours as soon as two dabs differ in colour or opacity. When the stroke is composited, its opacity is applied once. A 50% stroke is 50% everywhere. This is what most painting programs call stroke opacity, as opposed to flow.
+With premultiplied color, "max" is decided by **alpha**, and the winner replaces the **whole pixel**, not each channel on its own. For a dab of color `(r, g, b, a)` covering a pixel by `c`, its alpha there is `sa = a × c`. If `sa` is greater than the pixel's alpha, the pixel becomes `(r × c, g × c, b × c, sa)` (premultiplied: `r`, `g`, `b` already include `a`); otherwise it is left alone. Taking the maximum of each channel separately looks the same in black and white, and gives wrong colors as soon as two dabs differ in color or opacity. When the stroke is composited, its opacity is applied once. A 50% stroke is 50% everywhere. This is what most painting programs call stroke opacity, as opposed to flow.
 
 If you want dab build-up (flow or airbrush), draw dabs with source-over at a low alpha instead. C3 then no longer applies.
 

@@ -33,7 +33,7 @@ Most missed bugs miss one of these. The test strokes were too tidy, so the input
 
 **Work it out a second, simpler way.** Skia checks its fast path operations against slow pixel regions. Paper.js checks its arc length against a brute-force sum of two million tiny chords. The simple way is too slow for the app and too simple to be wrong in the same way (VS11).
 
-**Try every case, when there are few enough.** Two bytes make only 65,536 pairs. Skia tries all of them for its byte multiply, and requires the results to be **exact at 0 and 255**, even where it allows an error of one elsewhere. A quick `(x × y) >> 8` gives 254 for 255 × 255, so full-strength paint dims a little at every pass (compositing check BM5). Every premultiplied colour and alpha pair is only 32,896 cases (documents check OR10).
+**Try every case, when there are few enough.** Two bytes make only 65,536 pairs. Skia tries all of them for its byte multiply, and requires the results to be **exact at 0 and 255**, even where it allows an error of one elsewhere. A quick `(x × y) >> 8` gives 254 for 255 × 255, so full-strength paint dims a little at every pass (compositing check BM5). Every premultiplied color and alpha pair is only 32,896 cases (documents check OR10).
 
 **Random input with a known answer.** Random input finds cases nobody thought of, but then what is the right answer? Build the input so that the answer is certain. lib2geom draws 10,000 random curves that can each cross a diagonal line only once, then requires exactly one crossing, on the line (VE14). Always use a **fixed seed**, and on failure print the seed and the input, so the failure can be run again and turned into a check.
 
@@ -87,7 +87,7 @@ Saving, autosave and loading run while the artist keeps working, so their bugs d
 When two pictures differ, report more than "not equal" or one score:
 
 * the **largest difference** per channel, in the stored units (bytes, or 0..1);
-* **alpha separately**, because a colour score can hide broken coverage, and a colour difference under alpha 0 does not matter;
+* **alpha separately**, because a color score can hide broken coverage, and a color difference under alpha 0 does not matter;
 * **how many pixels** differ, and the **first one**, with its coordinates;
 * for anti-aliased edges, whether the differences form a **block** or are single pixels along an edge (Skia counts only differing 2 × 2 blocks).
 

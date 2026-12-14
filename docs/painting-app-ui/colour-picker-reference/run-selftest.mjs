@@ -1,4 +1,4 @@
-// Runs the colour picker reference's self-test headless at several display scales.
+// Runs the color picker reference's self-test headless at several display scales.
 //   node run-selftest.mjs [scales]      e.g. node run-selftest.mjs 1,2.25
 // Needs Playwright with Chromium.
 import { createRequire } from 'module';

@@ -22,21 +22,21 @@ const make = () => { const doc = new Document(400, 300); const app = new Interac
   const line = [{ x: 20, y: 20 }, { x: 60, y: 30 }, { x: 100, y: 40 }], other = [{ x: 20, y: 200 }, { x: 120, y: 210 }];
   // Desktop: bigger brush three times, a red line, eyedropper (Alt held) on it, draw again, erase the first.
   d.key({ type: 'down', key: ']' }); d.key({ type: 'down', key: ']' }); d.key({ type: 'down', key: ']' });
-  D.app.run('colour.set', { colour: '#d02020' }); stroke(p => d.pen(p), dScreen, line);
-  D.app.run('colour.set', { colour: '#2020d0' });
+  D.app.run('color.set', { color: '#d02020' }); stroke(p => d.pen(p), dScreen, line);
+  D.app.run('color.set', { color: '#2020d0' });
   d.key({ type: 'down', key: 'Alt', t: 0 }); stroke(p => d.pen(p), dScreen, [{ x: 60, y: 30 }]); d.key({ type: 'up', key: 'Alt', t: 10 });
   stroke(p => d.pen(p), dScreen, other);
   d.key({ type: 'down', key: 'e', t: 100 }); stroke(p => d.pen(p), dScreen, [{ x: 100, y: 40 }]); d.key({ type: 'up', key: 'e', t: 900 });
   // Tablet: the same, with buttons and the dial.
   t.touch({ type: 'down', button: 'bigger', id: 1 }); t.touch({ type: 'down', button: 'bigger', id: 2 }); t.touch({ type: 'down', button: 'bigger', id: 3 });
-  T.app.run('colour.set', { colour: '#d02020' }); stroke(p => t.pen(p), tScreen, line);
-  T.app.run('colour.set', { colour: '#2020d0' });
+  T.app.run('color.set', { color: '#d02020' }); stroke(p => t.pen(p), tScreen, line);
+  T.app.run('color.set', { color: '#2020d0' });
   t.touch({ type: 'down', button: 'hold-eyedropper', id: 7 }); stroke(p => t.pen(p), tScreen, [{ x: 60, y: 30 }]); t.touch({ type: 'up', button: 'hold-eyedropper', id: 7 });
   stroke(p => t.pen(p), tScreen, other);
   t.touch({ type: 'down', button: 'hold-eraser', id: 8 }); stroke(p => t.pen(p), tScreen, [{ x: 100, y: 40 }]); t.touch({ type: 'up', button: 'hold-eraser', id: 8 });
   const same = D.doc.serialise() === T.doc.serialise() && JSON.stringify(D.app.state.brush) === JSON.stringify(T.app.state.brush) && D.app.state.tool === T.app.state.tool;
   check('AR1', 'two different user interfaces, one core: the same work done through the desktop app (keys, its layout) and the tablet app (buttons, another layout and zoom) gives the identical document and brush',
-    same && D.doc.layer().marks.length === 1 && D.app.state.brush.colour === '#d02020', `documents identical: ${D.doc.serialise() === T.doc.serialise()}; brush ${JSON.stringify(D.app.state.brush)} and ${JSON.stringify(T.app.state.brush)}; marks left ${D.doc.layer().marks.length}`);
+    same && D.doc.layer().marks.length === 1 && D.app.state.brush.color === '#d02020', `documents identical: ${D.doc.serialise() === T.doc.serialise()}; brush ${JSON.stringify(D.app.state.brush)} and ${JSON.stringify(T.app.state.brush)}; marks left ${D.doc.layer().marks.length}`);
 }
 
 // ---- AR2: the core and the interaction model never touch the platform -------------------------
@@ -83,13 +83,13 @@ const make = () => { const doc = new Document(400, 300); const app = new Interac
   // then throws. The document is exactly as before, the failure is reported, and the older
   // history is still there: the next undo undoes the step below.
   const d = new Document(100, 100);
-  d.addMark({ points: [{ x: 10, y: 10 }], size: 4, colour: '#000' });
-  d.addMark({ points: [{ x: 20, y: 20 }], size: 4, colour: '#000' });
+  d.addMark({ points: [{ x: 10, y: 10 }], size: 4, color: '#000' });
+  d.addMark({ points: [{ x: 20, y: 20 }], size: 4, color: '#000' });
   const l = d.layer();
   d.undoStack.push({ do() {}, undo() { l.marks.pop(); throw new Error('tile 2 would not decompress'); } });
   const before = d.serialise(), ok = d.undo(), same = d.serialise() === before;
   const next = d.undo(), marksAfter = d.layer().marks.length;
-  d.addMark({ points: [{ x: 30, y: 30 }], size: 4, colour: '#000' });
+  d.addMark({ points: [{ x: 30, y: 30 }], size: 4, color: '#000' });
   check('AR5', 'an undo that fails part-way leaves the document exactly as it was, reports the failure, and leaves the older history reachable: the next undo undoes the step below, and drawing still works',
     ok === false && same && d.lastError && next === true && marksAfter === 1 && d.layer().marks.length === 2,
     `failed undo reported: ${ok === false}; document unchanged: ${same}; next undo: ${next ? 'worked' : 'failed'}, ${marksAfter} mark left; drawing afterwards: ${d.layer().marks.length} marks`);

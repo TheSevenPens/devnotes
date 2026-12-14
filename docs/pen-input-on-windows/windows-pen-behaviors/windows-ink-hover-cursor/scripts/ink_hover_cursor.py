@@ -136,7 +136,7 @@ def cursor_file():
 
 
 def find():
-    """List every full-colour cursor with its hotspot and the box its pixels fill."""
+    """List every full-color cursor with its hotspot and the box its pixels fill."""
     for name in ('user32', 'ninput'):
         module = kernel32.LoadLibraryExW(f'C:/Windows/System32/{name}.dll', None, 0x22)
         for ident in range(1, 65536):
@@ -341,7 +341,7 @@ def next_shape(dup):
         buf, needed, shape = ctypes.create_string_buffer(info.shape_size), w.UINT(), SHAPE_INFO()
         com(dup, 11, [w.UINT, VP, VP, VP], info.shape_size, ctypes.addressof(buf),
             ctypes.addressof(needed), ctypes.addressof(shape))
-        if shape.type == 2:     # colour
+        if shape.type == 2:     # color
             image = Image.frombytes('RGBA', (shape.width, shape.height), buf.raw, 'raw', 'BGRA',
                                     shape.pitch)
     com(frame, 2, [])

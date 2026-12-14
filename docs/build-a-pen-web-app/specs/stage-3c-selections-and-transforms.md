@@ -10,9 +10,9 @@ description: Draft. The spec for stage 3C of the agent-build exercise - selectio
 
 ## What it is for
 
-Artists constantly fix proportions after the fact: select a head that came out too big and scale it down, move an arm, flip a face to check it. And they fill flat colours under lineart with a bucket. This part adds selecting, transforming and filling, on top of 3A's masks: a selection is a mask over the document, and every tool that changes pixels respects it.
+Artists constantly fix proportions after the fact: select a head that came out too big and scale it down, move an arm, flip a face to check it. And they fill flat colors under lineart with a bucket. This part adds selecting, transforming and filling, on top of 3A's masks: a selection is a mask over the document, and every tool that changes pixels respects it.
 
-**The workflow it must support:** on the inked drawing, lasso the head with the pen, scale it to 90% and rotate it a little, apply; flip the whole layer to check the drawing, flip it back; with the magic wand, select the inside of a shape on the ink layer; on a layer under the ink, fill the selection with flat colour, with gap closing so a small break in the line does not leak; paint shadows that stay inside the selection.
+**The workflow it must support:** on the inked drawing, lasso the head with the pen, scale it to 90% and rotate it a little, apply; flip the whole layer to check the drawing, flip it back; with the magic wand, select the inside of a shape on the ink layer; on a layer under the ink, fill the selection with flat color, with gap closing so a small break in the line does not leak; paint shadows that stay inside the selection.
 
 ## Read first
 
@@ -32,7 +32,7 @@ In the shell ([The app shell](../../painting-app-ui/app-shell.md)): a new **Sele
 | Rectangle, ellipse | Drag to select. A modifier keeps it square or round, another draws from the centre |
 | Lasso | Draw the outline with the pen; lifting closes it. A self-crossing outline, or one drawn twice round, selects everything it encloses (the non-zero rule) |
 | Polygon | Tap corners; tap the first point (or double-tap) to close |
-| Magic wand | Tap to select pixels of similar colour. Settings: tolerance; **contiguous** (only the area connected to where you tapped) or not (every matching pixel on the layer); sample the current layer or all layers |
+| Magic wand | Tap to select pixels of similar color. Settings: tolerance; **contiguous** (only the area connected to where you tapped) or not (every matching pixel on the layer); sample the current layer or all layers |
 | Mode | New, add, subtract, intersect: as buttons on the tool bar, **and** as keyboard modifiers. A pen has no Shift key: the buttons must work alone |
 | Options | Anti-aliased edges on or off; feather (a soft edge of N pixels) |
 | Select menu | All (Ctrl+A), none (Ctrl+D), **reselect** (Ctrl+Shift+D: brings back the last selection after *none*, so a stray deselect never loses a careful lasso), invert (Ctrl+Shift+I), grow and shrink by N pixels, feather, hide the selection's outline |
@@ -64,7 +64,7 @@ The selection is shown as "marching ants" on the overlay. Drawing them never tou
 | Setting | What it does |
 | --- | --- |
 | Reference | The current layer, or all visible layers (fill under lineart on another layer) |
-| Tolerance | How different a colour can be and still be filled |
+| Tolerance | How different a color can be and still be filled |
 | Expand | Grow the fill by 0 to 4 pixels, under anti-aliased line edges |
 | Close gaps | A gap size, **on by default** (a few pixels), or off: gaps in lines up to that size are treated as closed for the fill. Essential for flats under hand-drawn lineart |
 | Anti-aliasing | The fill's edge, on or off |
@@ -77,7 +77,7 @@ The selection is shown as "marching ants" on the overlay. Drawing them never tou
 
 ## Left out
 
-Selection by colour range, quick-mask mode, saving selections, perspective and mesh transforms, liquify, transforming several layers at once, content-aware anything.
+Selection by color range, quick-mask mode, saving selections, perspective and mesh transforms, liquify, transforming several layers at once, content-aware anything.
 
 ## Known limitations
 

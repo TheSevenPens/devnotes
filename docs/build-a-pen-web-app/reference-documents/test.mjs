@@ -15,7 +15,7 @@ const maxDiff = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) m = Ma
 const pic = d => Doc.toBytes(d.render(d.full(), { paper: !!d.paper }));
 const cmd = (log, v) => ({ do: () => log.push(v), undo: () => log.pop() });
 
-// A rectangle of colour [r, g, b, a] (0..255, straight) on a layer, premultiplied.
+// A rectangle of color [r, g, b, a] (0..255, straight) on a layer, premultiplied.
 const fill = (l, W, [r, g, b, a], x0, y0, x1, y1) => {
   x1 = Math.min(x1, W); y1 = Math.min(y1, l.h);
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) l.px.set([r * a / 255, g * a / 255, b * a / 255, a].map(Math.round), (y * W + x) * 4);
@@ -30,7 +30,7 @@ function everything(W = 48, H = 36, { adjustments = true, groupExtras = true, in
   const shade = fill(layer('Shade', W, H, { clip: true, blend: 'multiply', opacity: 0.7 }), W, [40, 40, 160, 200], 20, 0, 48, 36);
   const light = fill(layer('Light', W, H, { clip: true, blend: 'screen' }), W, [255, 255, 200, 128], 0, 0, 14, 36);
   addMask(light, W, H, 255).fill(64, 0, W * 10);
-  const g = group('Colours', [flats, shade, light], { opacity: 0.9 });
+  const g = group('Colors', [flats, shade, light], { opacity: 0.9 });
   if (groupExtras) { const m = addMask(g, W, H, 255); m.fill(0, W * 30); }
   const pass = group('Pass', [fill(layer('Glow', W, H, { blend: 'overlay' }), W, [255, 0, 0, 160], 10, 10, 30, 20)], { isolated: false, opacity: 0.8 });
   const modes = MODES.filter(m => inexact || (m !== 'add' && m !== 'exclusion'));
@@ -353,9 +353,9 @@ const doc0 = everything(), file0 = writeOra(doc0), entries0 = readZip(file0);
     `edit during the write: next pause wrote ${a.later}, recovery gives ${a.got}; saved during the write: ${b.offered} offered back, ${b.keys} keys left`);
 }
 {
-  // Every premultiplied pixel survives being saved as straight colour (PNG) and read back:
-  // all 32,896 pairs of colour and alpha, tried one by one, as Skia tries every pair of
-  // bytes. Alpha 0 and 255, and colour 0 and alpha, come back exactly. And a straight
+  // Every premultiplied pixel survives being saved as straight color (PNG) and read back:
+  // all 32,896 pairs of color and alpha, tried one by one, as Skia tries every pair of
+  // bytes. Alpha 0 and 255, and color 0 and alpha, come back exactly. And a straight
   // picture from another app, converted in and out twice, gives the same bytes the second
   // time as the first: the first conversion may lose information, later ones must not.
   let lost = 0, first = null;
@@ -367,7 +367,7 @@ const doc0 = everything(), file0 = writeOra(doc0), entries0 = readZip(file0);
   for (let a = 0; a < 256; a++) for (let r = 0; r < 256; r++) straight.set([r, 255 - r, (r * 7) & 255, a], (a * 256 + r) * 4);
   const read1 = toPremultiplied(straight), read2 = toPremultiplied(toStraight(read1));
   let drift = 0; for (let i = 0; i < read1.length; i++) if (read1[i] !== read2[i]) drift++;
-  check('OR10', 'every premultiplied pixel survives saving as straight colour and reading back: all 32,896 pairs of colour and alpha, exactly; another app\'s straight picture, read, saved and read again, gives the same bytes both times',
+  check('OR10', 'every premultiplied pixel survives saving as straight color and reading back: all 32,896 pairs of color and alpha, exactly; another app\'s straight picture, read, saved and read again, gives the same bytes both times',
     lost === 0 && drift === 0, lost ? `${lost} pairs changed, first ${first}` : `32,896 pairs exact; second read differs from the first in ${drift} bytes`);
 }
 

@@ -169,7 +169,7 @@ export async function runSelfTest(app) {
     const upsideDown = app.view.docToScreen(401.5, 321.5).y < sp.y;
     app.view.flippedV = false;
     check('V12', 'mirrored top to bottom: exact inverse, marks land where mapped, tilt mirrored', inv < 1e-9 && near(up, Math.PI / 2, 1e-9) && near(right, 0, 1e-9) && got[0] > 240 && got[1] < 16 && upsideDown,
-      `round trip ${inv.toExponential(1)} px; screen-up tilt becomes ${(up * 180 / Math.PI).toFixed(0)}° in the document; mark colour ${got}; lower in the document is higher on screen: ${upsideDown}`);
+      `round trip ${inv.toExponential(1)} px; screen-up tilt becomes ${(up * 180 / Math.PI).toFixed(0)}° in the document; mark color ${got}; lower in the document is higher on screen: ${upsideDown}`);
   }
   {
     // Hiding the panels widens the view. The document point at the centre must stay at
@@ -227,7 +227,7 @@ export async function runSelfTest(app) {
     app.selectBrush('round');
   }
   {
-    // Eyedropper: Alt held when the pen touches picks the colour under it.
+    // Eyedropper: Alt held when the pen touches picks the color under it.
     layer.px.fill(0); for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) setPx(700 + x, 500 + y, 30, 140, 220);
     doc.markAllDirty(); show({ zoom: 1, angle: 0, flipped: false });
     const before = app.color;
@@ -236,7 +236,7 @@ export async function runSelfTest(app) {
     app.keys.delete('Alt');
     const got = app.color.map(v => Math.round(v * 255));
     const alpha = alphaAt(layer, 690, 505);
-    check('T3', 'Alt + touch picks the colour from the composite and paints nothing', got.join() === '30,140,220' && alpha === 0, `picked ${got}`);
+    check('T3', 'Alt + touch picks the color from the composite and paints nothing', got.join() === '30,140,220' && alpha === 0, `picked ${got}`);
     app.color = before;
   }
 
@@ -260,7 +260,7 @@ export async function runSelfTest(app) {
     const live = composeAt(d, 50, 50);
     e.end();
     const after = composeAt(d, 50, 50), top = d.layers[1].px[(50 * 256 + 50) * 4 + 3];
-    check('L2', 'the eraser removes paint, showing the layer below (not the paper colour)',
+    check('L2', 'the eraser removes paint, showing the layer below (not the paper color)',
       after.join() === '0,0,255' && live.join() === '0,0,255' && top === 0, `while erasing ${live}, after ${after}, top alpha ${top}`);
   }
   {
@@ -277,7 +277,7 @@ export async function runSelfTest(app) {
     e.end();
     const after = pts.map(([x, y]) => composeAt(d, x, y));
     const worst = Math.max(...live.flatMap((c, i) => c.map((v, k) => Math.abs(v - after[i][k]))));
-    check('L3', 'committing a stroke leaves the screen unchanged (same layer opacity, stroke opacity and colour)', worst <= 2, `largest change ${worst} of 255`);
+    check('L3', 'committing a stroke leaves the screen unchanged (same layer opacity, stroke opacity and color)', worst <= 2, `largest change ${worst} of 255`);
   }
   {
     const d = smallDoc();

@@ -23,9 +23,9 @@
 import { Doc, layer, group, addMask } from './src/composite.js';
 import { MODE_GROUPS, toLinear, toSrgb } from './src/blend.js';
 
-const LABEL = { normal: 'Normal', multiply: 'Multiply', darken: 'Darken', 'color-burn': 'Colour burn', screen: 'Screen', lighten: 'Lighten',
-  'color-dodge': 'Colour dodge', add: 'Add', overlay: 'Overlay', 'soft-light': 'Soft light', 'hard-light': 'Hard light', difference: 'Difference',
-  exclusion: 'Exclusion', hue: 'Hue', saturation: 'Saturation', color: 'Colour', luminosity: 'Luminosity' };
+const LABEL = { normal: 'Normal', multiply: 'Multiply', darken: 'Darken', 'color-burn': 'Color burn', screen: 'Screen', lighten: 'Lighten',
+  'color-dodge': 'Color dodge', add: 'Add', overlay: 'Overlay', 'soft-light': 'Soft light', 'hard-light': 'Hard light', difference: 'Difference',
+  exclusion: 'Exclusion', hue: 'Hue', saturation: 'Saturation', color: 'Color', luminosity: 'Luminosity' };
 const GROUP = ['', 'Darkening', 'Lightening', 'Contrast', 'Comparing', 'Hue, saturation and luminosity'];
 
 function show(pic, w, h, scale = 1) {
@@ -85,7 +85,7 @@ function hsv(h, s, v) { const f = n => { const k = (n + h / 60) % 6; return v - 
   }
 }
 
-// 4. Clipping: flat colour, a multiply layer of shadow, and the shadow clipped to the flats.
+// 4. Clipping: flat color, a multiply layer of shadow, and the shadow clipped to the flats.
 {
   const W = 120, H = 90, root = document.getElementById('clip');
   const flats = layer('flats', W, H), shadow = layer('shadow', W, H, { blend: 'multiply' });
