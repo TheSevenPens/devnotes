@@ -249,6 +249,8 @@ These were measured with default brush sizes. Dab placement stays cheap only whi
 
 Keep them as the guide describes. Rewriting the surface for speed would lose the exact checks (S1 to S4, B1 to B10) for nothing, and caching the canvas rectangle would break the coordinate mapping (M2). Measure first, and change what the measurements point at.
 
+Before reaching for the GPU, read [Using the GPU](using-the-gpu.md): the picture already reaches the screen through it, and the rest is better measured first.
+
 ## A worked example
 
 The Gemini build ([its performance issue](https://github.com/TheSevenPens/antigravity-webpendemo/issues/1)) measured before and after, at 225% display scale in a visible Chrome with the graphics card, with a fast pen stroke sent through the DevTools Protocol:
