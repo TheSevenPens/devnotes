@@ -57,6 +57,8 @@ So **build the shell in the first painter stage (2A)**, with menus that start ne
 | **3C** | `Select` menu (all, none, reselect, invert, grow, shrink, feather, hide selection). Tools gain Select (remembering the last of rectangle, ellipse, lasso, polygon, magic wand), Fill and Transform, each with its options in the same Tool options section |
 | **4A** | Tabs for several documents. `File` gains New…, Open image… and Close; `View` gains Next and Previous document. The status bar's memory figure covers every open document |
 | **4B** | `File` gains Open…, Open recent, Save, Save as…; saving progress in the status bar; `Help` gains Storage |
+| **5A** | `Layer` gains New vector layer, Reference, Rasterize. The Eraser's options gain Mode and Scope on vector layers |
+| **5B** | Tools gain Shape, Object and Control point (and Connect); the Fill bucket's options gain Fill up to vector path |
 
 No stage moves a region. If a stage seems to need a new one, that is a finding worth reporting.
 
