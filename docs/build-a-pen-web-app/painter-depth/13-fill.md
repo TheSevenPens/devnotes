@@ -39,11 +39,11 @@ A ring with a 3-pixel gap leaks without it, and stays inside with gap closing at
 
 Anti-aliased lines have soft edges: pixels partly covered by the line, in between the line's colour and the paper's. They do not match the paper within a small tolerance, so they are not filled, and a thin pale **halo** stays between the fill and the line (check FL3 counts 68 such pixels inside the test ring).
 
-**Expand** grows the fill by a pixel or two after it is found, under the line's soft edge, so the fill meets the solid part of the line. With the colour on a layer under the lineart, the line covers the overlap, and the halo is gone. Raising the tolerance instead fills some of those pixels but also leaks into other areas; expanding is the better tool.
+**Expand** grows the fill by a pixel or two after it is found, under the line's soft edge, so the fill meets the solid part of the line. **Include the diagonal neighbours** in the first pixel of growth: along a curved line, many soft edge pixels touch the fill only at a corner, and growing to the four side neighbours only leaves a broken halo along every diagonal (the Gemini build found 88 such pixels on the test ring). For larger amounts, growing to everything within a circle of the radius, as page 11's *grow* does, is right. With the colour on a layer under the lineart, the line covers the overlap, and the halo is gone. Raising the tolerance instead fills some of those pixels but also leaks into other areas; expanding is the better tool.
 
 ## Speed
 
-A fill runs once per tap, but on the whole document. Gap closing and expanding are **grow** operations (page 11) over the filled area; for large gap sizes, grow with a distance transform or repeated small steps, not a large circle per pixel. Measure a fill of a nearly empty 4000 × 3000 document, the slowest case: it should finish well under a second, and show a busy state if it might not.
+A fill runs once per tap, but on the whole document. Gap closing and expanding are **grow** operations (page 11) over the filled area; for large gap sizes, grow with a distance transform or repeated small steps, not a large circle per pixel. With gap closing on by default, **skip it when there are no lines**: if no pixel differs from the tapped one, there are no gaps to close, and a fill of an empty document should not pay for thickening lines that are not there. Measure a fill of a nearly empty 4000 × 3000 document, the slowest case: it should finish well under a second, and show a busy state if it might not.
 
 ## Checks
 

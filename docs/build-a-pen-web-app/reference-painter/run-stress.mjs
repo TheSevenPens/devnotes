@@ -7,7 +7,8 @@
 // would. Each frame's work is timed, and reported per second of drawing: an app that falls
 // behind gets slower second by second, and an average over the whole stroke hides that.
 //   node run-stress.mjs [scales]       e.g. node run-stress.mjs 2.25   (needs Playwright)
-// Pass: every one-second average stays under one frame (16.7 ms), so drawing keeps up.
+// Pass: every one-second average stays under one frame (16.7 ms), so drawing keeps up,
+// and the frame in which the pen lifts takes under 150 ms.
 // (Time here is simulated, so a backlog cannot build up in this run; in a real browser,
 // an app over budget falls further behind every second. Watch the per-second figures in a
 // run with trusted input to see that.) The pen-up frame is reported on its own.
@@ -83,15 +84,15 @@ for (const dpr of scales) {
     run('Pencil, 300 px, upright', 'pencil', {}, 4, (i, n) => figure8(i, n, 0));
     run('Pencil, 300 px, leaning 65°', 'pencil', {}, 4, (i, n) => figure8(i, n, 65));
     run('Round, 300 px, 300 px end taper, smoothing 0.95', 'round', { taper: 300, endTaper: true }, 4, (i, n) => figure8(i, n, 0), { smoothing: 0.95 });
-    run('Airbrush, 300 px, held still', 'airbrush', {}, 3, still, { samples: false });
+    run('Airbrush, 300 px, held still, spraying', 'airbrush', { timed: true }, 3, still, { samples: false });
     return out;
   });
   console.log(`\n=== devicePixelRatio ${dpr}: document 4000 x 3000 at Fit, frame work in ms`);
   for (const r of rows) {
-    const keepsUp = r.perSecond.every(v => v < 1000 / 60);
-    if (!keepsUp) failures++;
-    console.log(`${keepsUp ? 'PASS' : 'FAIL'}  PF8  ${r.name.padEnd(48)} per second ${r.perSecond.map(v => v.toFixed(1)).join(' / ')}; p95 ${r.p95.toFixed(1)}; pen-up ${r.penUp.toFixed(1)}`
-      + (keepsUp ? '' : '  (over one frame)'));
+    const keepsUp = r.perSecond.every(v => v < 1000 / 60), quickUp = r.penUp < 150;
+    if (!keepsUp || !quickUp) failures++;
+    console.log(`${keepsUp && quickUp ? 'PASS' : 'FAIL'}  PF8  ${r.name.padEnd(48)} per second ${r.perSecond.map(v => v.toFixed(1)).join(' / ')}; p95 ${r.p95.toFixed(1)}; pen-up ${r.penUp.toFixed(1)}`
+      + (keepsUp ? '' : '  (over one frame)') + (quickUp ? '' : '  (pen-up over 150 ms)'));
   }
   await browser.close();
 }

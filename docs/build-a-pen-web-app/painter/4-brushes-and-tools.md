@@ -1,5 +1,5 @@
 ---
-description: Three brushes that each test something different (a hard round brush, an airbrush that builds up while the pen is still, a tilt pencil with paper grain), the basic tools (colour, eyedropper, shortcuts, PNG export), and the real-pen test that ends Part 2.
+description: Three brushes that each test something different (a hard round brush, an airbrush that can build up while the pen is still, a tilt pencil with paper grain), the basic tools (colour, eyedropper, shortcuts, PNG export), and the real-pen test that ends Part 2.
 ---
 
 # 4. Brushes and tools
@@ -13,14 +13,16 @@ Part 1's brush engine had one brush with options. The painter has three, chosen 
 | Brush | What it does | What it tests |
 | --- | --- | --- |
 | **Round** | Hard, anti-aliased round dabs; size follows pressure | The baseline: spacing, the curve, taper, minimum width ([page 3](3-pressure-and-smoothing.md)) |
-| **Airbrush** | Large soft dabs that build up, including while the pen is still | Ink without pen events: a clock |
+| **Airbrush** | Large soft dabs that build up; optionally also while the pen is still | Ink without pen events: a clock |
 | **Pencil** | Small elliptical dabs shaped by tilt, with a paper grain | Tilt through the view ([page 1](1-view.md#tilt-and-rotation-through-the-view)), and texture fixed to the document |
 
 All three use Part 1's dab placement: dabs spaced by distance, with the leftover distance carried from one sample to the next ([Layer 5](../5-brush-engine.md)). They write into the stroke mask ([page 2](2-layers-and-undo.md#the-stroke-is-a-mask-not-a-layer)).
 
 ### The airbrush needs a clock
 
-A real airbrush keeps spraying while you hold it still, so paint builds up. In a web page that is harder than it sounds: **a pen that holds still sends no events** in Chrome, even if its pressure changes ([A still pen sends nothing](../6-live-input.md#a-still-pen-sends-nothing)). An airbrush that adds dabs only when samples arrive stops building up the moment the pen stops moving.
+**Two ways to behave, and a default.** Most painting apps' airbrush paints only as it moves, like any other brush, just softly and building up; that is what artists expect, so it is the default. A real airbrush keeps spraying while you hold it still, and some artists want that too: offer it as a setting, **Spray while held still**, off by default.
+
+When it is on, paint builds up while the pen is still. In a web page that is harder than it sounds: **a pen that holds still sends no events** in Chrome, even if its pressure changes ([A still pen sends nothing](../6-live-input.md#a-still-pen-sends-nothing)). An airbrush that adds dabs only when samples arrive stops building up the moment the pen stops moving.
 
 So the airbrush runs on a clock. Every animation frame, the app tells the brush the current time; the brush adds one dab per 1/rate seconds (60 a second in the reference) at the pen's last position and pressure. If the page stalls, it adds at most ten dabs to catch up, so a long stall does not dump a blob. Each dab adds a small amount (the **flow**, 4% in the reference) on top of the coverage already there, so coverage builds towards full.
 
@@ -42,7 +44,7 @@ Check T2 tests the ellipse (stretched along the tilt, round when upright); V8 on
 
 ## Each brush keeps its own settings
 
-Size, opacity, minimum width, taper and the **pressure curve** ([Editing the curve](3-pressure-and-smoothing.md#editing-the-curve)) belong to each brush. Switching brushes brings that brush's settings back, both on screen and in what it paints. Flow and spray rate belong only to the airbrush, and grain only to the pencil; show only the controls that apply to the chosen brush. Colour and the view are shared by all brushes. In the reference, smoothing is shared too; giving each brush its own is an equally good choice, as long as it is written down. These settings are preferences: Undo does not touch them.
+Size, opacity, minimum width, taper and the **pressure curve** ([Editing the curve](3-pressure-and-smoothing.md#editing-the-curve)) belong to each brush. Switching brushes brings that brush's settings back, both on screen and in what it paints. Flow, spray rate and *spray while held still* belong only to the airbrush, and grain only to the pencil; show only the controls that apply to the chosen brush. Colour and the view are shared by all brushes. In the reference, smoothing is shared too; giving each brush its own is an equally good choice, as long as it is written down. These settings are preferences: Undo does not touch them.
 
 ## Hardness
 
@@ -98,7 +100,7 @@ PF6 also checks that committing marks nothing for redisplay. The times are repor
 
 | Check | What it tests | Catches |
 | --- | --- | --- |
-| T1 | The airbrush builds up over 0.6 s of simulated time with no samples | An airbrush that only paints when events arrive |
+| T1 | By default the airbrush adds nothing while held still; with *spray while held still* on, it builds up over 0.6 s of simulated time with no samples | Spraying by default; an airbrush that only paints when events arrive |
 | T2 | The pencil dab is stretched along the tilt (by more than 1.6×) and round when the pen is upright | A pencil that ignores how far the pen leans |
 | T3 | Alt + pen contact picks the exact colour of the composite and paints nothing | No eyedropper, or one that paints too |
 | T4 | The exported PNG is the document's size and holds the document's pixels | Exporting the view, or a stale document canvas |
@@ -116,7 +118,7 @@ Like Part 1, Part 2 is not done until a person has used it with a real pen. The 
 | RP3 | With the pencil, lean the pen to the right, draw; rotate the view 90° and draw again leaning right | On screen both marks are stretched the same way relative to the pen |
 | RP4 | Set position smoothing high and draw quick strokes | Lines are steadier, lag behind, and still end where the pen lifted |
 | RP5 | Set a dead zone of about 0.1 and touch very lightly | No ink until the pen presses a little |
-| RP6 | Hold the airbrush still on the canvas for two seconds | Paint keeps building up while the pen does not move |
+| RP6 | Hold the airbrush still on the canvas for two seconds, first as it starts, then with *spray while held still* on | Nothing more builds up by default; with the setting on, paint keeps building up while the pen does not move |
 | RP7 | Paint on two layers, then erase on the top one with the eraser end | The lower layer shows through, not white |
 | RP8 | Draw ten strokes, undo all of them, redo all of them | Each undo removes exactly one stroke; redo puts them back |
 | RP9 | On a 4000 × 3000 document at a high display scale, draw long fast strokes, zoomed out and zoomed in, with each brush at its default size and at its largest, the pencil leaning hard | No visible lag or stutter, even after several seconds of drawing, and no pause when the pen lifts |

@@ -41,10 +41,13 @@ const drag = (brush, layer, x0, x1, y, r, strength) => { brush.begin(layer, x0, 
     return { l, red: [24, 28, 32].map(x => l.px[(6 * l.w + x) * 4]) };
   };
   const short = reach(0.3), long = reach(0.9);
+  // Length 0 at full strength: the brush keeps nothing from dab to dab, so it can only
+  // push paint a dab's width. (Picking up after putting paint down would keep it all.)
+  const none = (() => { const l = redBlue(); drag(new SmudgeBrush({ length: 0 }), l, 12, 34, 6, 3, 1); return [24, 28, 32].map(x => l.px[(6 * l.w + x) * 4]); })();
   const behind = short.l.px.slice((6 * 40 + 6) * 4, (6 * 40 + 6) * 4 + 4);
-  check('SM2', 'the colour moves in the stroke\'s direction, further with a longer smudge length, and nothing comes back behind the start',
-    long.red.every((v, i) => v > short.red[i]) && long.red[2] > 150 && short.red[2] < 80 && behind[0] === 255 && behind[2] === 0,
-    `red 4, 8 and 12 px into the blue: length 0.3 gives ${short.red.join(', ')}; length 0.9 gives ${long.red.join(', ')}`);
+  check('SM2', 'the colour moves in the stroke\'s direction, further with a longer smudge length (and hardly at all at length 0, whatever the strength), and nothing comes back behind the start',
+    long.red.every((v, i) => v > short.red[i]) && long.red[2] > 150 && short.red[2] < 80 && none[1] < 30 && behind[0] === 255 && behind[2] === 0,
+    `red 4, 8 and 12 px into the blue: length 0.3 gives ${short.red.join(', ')}; length 0.9 gives ${long.red.join(', ')}; length 0 at full strength gives ${none.join(', ')}`);
 }
 {
   // Red smudged out into a transparent area: it thins out, but stays red.

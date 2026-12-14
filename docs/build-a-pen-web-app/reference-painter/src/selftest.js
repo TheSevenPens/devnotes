@@ -442,15 +442,22 @@ export async function runSelfTest(app) {
   {
     // Airbrush: the pen holds still and sends nothing, and the paint still builds up.
     const d = new PaintDocument(200, 200);
-    const e = new BrushEngine(d, { ...BRUSHES.airbrush, size: 60, flow: 0.05, rateHz: 60 });
+    const e = new BrushEngine(d, { ...BRUSHES.airbrush, size: 60, flow: 0.05, rateHz: 60, timed: true });
     e.begin({ x: 100, y: 100, pressure: 1 }, { color: [0, 0, 0] });
     e.tick(0);
     for (let t = 16; t <= 100; t += 16) e.tick(t);
     const early = d.mask[100 * 200 + 100];
     for (let t = 116; t <= 600; t += 16) e.tick(t);
     const late = d.mask[100 * 200 + 100];
-    check('T1', 'the airbrush builds up while the pen is still (on a clock, not on events)', late > early * 2 && late > 0.5,
-      `coverage after 0.1 s ${early.toFixed(2)}, after 0.6 s ${late.toFixed(2)}`);
+    // By default it paints only as it moves: held still for 0.6 s, nothing builds up.
+    const d2 = new PaintDocument(200, 200), e2 = new BrushEngine(d2, { ...BRUSHES.airbrush, size: 60, flow: 0.05 });
+    e2.begin({ x: 100, y: 100, pressure: 1 }, { color: [0, 0, 0] });
+    const first = d2.mask[100 * 200 + 100];
+    for (let t = 0; t <= 600; t += 16) e2.tick(t);
+    const still = d2.mask[100 * 200 + 100];
+    check('T1', 'by default the airbrush paints only as it moves; with "spray while held still" on, it builds up while the pen is still (on a clock, not on events)',
+      late > early * 2 && late > 0.5 && still === first,
+      `timed: coverage after 0.1 s ${early.toFixed(2)}, after 0.6 s ${late.toFixed(2)}; default: ${first.toFixed(2)} before, ${still.toFixed(2)} after 0.6 s still`);
   }
   {
     const d = new PaintDocument(120, 120);

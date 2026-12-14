@@ -72,6 +72,29 @@ And two helpers:
 * `SetLum(C, l)` adds the same amount to all three channels so the luminosity becomes `l`, then, if a channel went below 0 or above 1, pulls the colour towards grey (keeping `l`) until it fits.
 * `SetSat(C, s)` keeps the order of the channels (the hue) and rescales them so the largest minus the smallest is `s`, with the smallest at 0.
 
+In code, following the W3C specification (`C` is a colour `[r, g, b]`, 0 to 1):
+
+```
+Lum(C)  = 0.3 × C.r + 0.59 × C.g + 0.11 × C.b
+
+ClipColor(C):                       // bring C back inside 0..1, keeping its luminosity
+    l = Lum(C); n = min(C.r, C.g, C.b); x = max(C.r, C.g, C.b)
+    if n < 0: C = l + (C − l) × l / (l − n)          (each channel)
+    if x > 1: C = l + (C − l) × (1 − l) / (x − l)    (each channel)
+    return C
+
+SetLum(C, l):  d = l − Lum(C); return ClipColor(C + d)    (d added to each channel)
+
+Sat(C) = max(C.r, C.g, C.b) − min(C.r, C.g, C.b)
+
+SetSat(C, s):                       // give C saturation s, keeping its hue
+    sort the channels: lo, mid, hi (the smallest, middle and largest)
+    if hi > lo: mid = (mid − lo) × s / (hi − lo); hi = s
+    else:       mid = 0; hi = 0
+    lo = 0
+    return the channels in their original places
+```
+
 | Mode | B(Cb, Cs) | Keeps from the backdrop | Takes from the layer | Used for |
 | --- | --- | --- | --- | --- |
 | Hue | `SetLum(SetSat(Cs, Sat(Cb)), Lum(Cb))` | Saturation, luminosity | Hue | Changing hue without changing values |

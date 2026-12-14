@@ -47,7 +47,7 @@ So far every brush only adds paint (or removes it). Painters also push it around
 | **Stabiliser** | Off, or a distance in screen pixels: the brush follows the pen only once the pen is that far ahead, as if pulled on a string. Separate from smoothing, which stays. A "catch up at the end" switch: when on, the stroke finishes at the pen-up point |
 | **Symmetry** | Off; mirror left-right; mirror top-bottom; both; radial with 2 to 12 copies. The axis or centre is shown on the canvas and can be dragged. Symmetry is in document space, so it turns and flips with the view |
 
-The brush settings panel and its preview from 2B show all of these, laid out as the guide's *Brush settings* page describes.
+The brush settings panel and its preview from 2B show all of these, laid out as the guide's *Brush settings* page describes, inside the shell's Tool options section; Smudge and Blender join the brush list there ([The app shell](../../painting-app-ui/app-shell.md)).
 
 ## Rules
 

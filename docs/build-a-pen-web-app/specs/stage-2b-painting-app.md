@@ -20,27 +20,34 @@ In this order:
 2. [Painting app UI](../../painting-app-ui/README.md): [View management](../../painting-app-ui/view-management.md), [Layer management](../../painting-app-ui/layer-management.md) and [Colour picker](../../painting-app-ui/colour-picker.md).
 3. [Editing a curve](../../processing-pen-data/pressure-curves/editing-a-curve.md), for the curve editor.
 4. [Performance](../performance.md), again: the Pencil leaning hard at the largest size is the worst case of the whole app.
+5. [The app shell](../../painting-app-ui/app-shell.md), again: the shortcut registry, and what 2B adds to each region.
 
 ## The screen
 
+2A's shell, filled in ([The app shell](../../painting-app-ui/app-shell.md)): the File menu, the Eyedropper as a tool, the real brush panel, the colour picker and the full layers panel, each in the region 2A made for it.
+
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ Undo Redo │ Import Export ▾ │ Fit 100% − [ 67% ▾] + │ ⟲ [ 0° ] ⟳  ⇋ ⇅  │
+│ File   Edit   View   Help                                                  │
 ├──────────────────────────────────────────────┬───────────────────────────┤
-│                                              │ BRUSH                     │
+│                                              │ ▾ TOOLS [✎ Brush][◉ Eyedropper]
+│                                              ├───────────────────────────┤
+│                                              │ ▾ TOOL OPTIONS: BRUSH     │
 │                                              │ [Round][Air][Pencil][Eraser]
 │                                              │ ● Painting  ○ Erasing     │
-│                                              │ Size     [====•---] 16    │
-│             Drawing canvas                   │ Opacity  [=======•] 100%  │
-│       largest area, ready to draw            │ Colour [■] recent ■■■■■   │
+│             Drawing canvas                   │ Size     [====•---] 16    │
+│       largest area, ready to draw            │ Opacity  [=======•] 100%  │
 │                                              │ [Brush settings…]         │
 │                                              ├───────────────────────────┤
-│                                              │ LAYERS          [+][⧉][🗑] │
+│                                              │ ▾ COLOUR  picker, recent  │
+│                                              ├───────────────────────────┤
+│                                              │ ▾ LAYERS        [+][⧉][🗑] │
 │                                              │ ≡ 👁 🔒 ▣ Ink        100%  │
 │                                              │ ≡ 👁 🔒 ▣ Sketch      40%  │
 │                                              │ Opacity  [====•---]       │
-└──────────────────────────────────────────────┴───────────────────────────┘
-  status bar: 67% · 0° · flipped H · Layer "Ink" · document 4000 × 3000
+├──────────────────────────────────────────────┴───────────────────────────┤
+│ 67% · 0° · Round 16 px · Layer "Ink" · 4000 × 3000 │ Fit 100% − [67% ▾] + ⟲ [0°] ⟳ ⇋ ⇅ │
+└──────────────────────────────────────────────────────────────────────────┘
 ```
 
 The **Brush settings** panel starts closed and opens over the right-hand panel:
@@ -63,7 +70,8 @@ The **Brush settings** panel starts closed and opens over the right-hand panel:
 │ Smoothing: position, pressure
 │ Taper, minimum width      │
 │ Hardness (Round, Eraser)  │
-│ Flow, rate (Airbrush only)│
+│ Flow, rate, spray when    │
+│ still (Airbrush only)     │
 │ Grain (Pencil only)       │
 └───────────────────────────┘
 ```
@@ -72,30 +80,41 @@ Colours, fonts, icons and spacing are up to you. The placement, the controls and
 
 ## Every element
 
-### Top bar
+### Menus and status bar
+
+| Element | Where | What it does |
+| --- | --- | --- |
+| Import | File | Adds a PNG or JPEG as a **new layer** above the current one, in one undo step. Keeps PNG transparency, converted to premultiplied alpha ([Importing an image](../../painting-app-ui/layer-management.md#importing-an-image)). Placement: centred, at its own size; an image larger than the document is scaled down to fit, keeping its proportions |
+| Export ▸ | File | **PNG on paper** (opaque, as seen) and **PNG with transparency** (paper left out; paint deliberately painted white stays opaque white). Full document size |
+| Undo, Redo | Edit | One step each. Ctrl+Z, and Ctrl+Shift+Z or Ctrl+Y |
+| Clear | Edit | Clears the current layer, in one undo step. Backspace or Delete |
+| View items | View, and the status bar | As in 2A, plus the **zoom menu** in the status bar: fixed levels (for example 25, 33, 50, 67, 100, 150, 200, 300, 400, 800%) that always include exactly 100%. Double-clicking the angle resets it to 0° |
+| Keyboard shortcuts | Help | Lists every command and its keys, searchable, from the shortcut registry (below). `?` opens it |
+| Notes and known limitations | Help | As in 2A, updated for 2B |
+
+### The shortcut registry
+
+Every command is defined once, with its id, label, keys, when it applies and what it does; the menus, the buttons' tooltips and the keyboard all read from that one definition ([The shortcut registry](../../painting-app-ui/app-shell.md#the-shortcut-registry)). Clashing keys are found at startup, and a check fails if there are any. Shortcuts are ignored only while a text-entry field has focus.
+
+### Tools
 
 | Element | What it does |
 | --- | --- |
-| Undo, Redo | One step each. Also Ctrl+Z, and Ctrl+Shift+Z or Ctrl+Y |
-| Import | Adds a PNG or JPEG as a **new layer** above the current one, in one undo step. Keeps PNG transparency, converted to premultiplied alpha ([Importing an image](../../painting-app-ui/layer-management.md#importing-an-image)). Placement: centred, at its own size; an image larger than the document is scaled down to fit, keeping its proportions |
-| Export ▾ | **PNG on paper** (opaque, as seen) and **PNG with transparency** (paper left out; paint deliberately painted white stays opaque white). Full document size |
-| Fit, 100% | Fit the document in the view; show it at exactly one document pixel per device pixel ([The view](../painter/1-view.md)) |
-| −, zoom presets, + | Step down and up through fixed zoom levels (for example 25, 33, 50, 67, 100, 150, 200, 300, 400, 800%) that always pass through exactly 100%; the menu jumps to one. Ctrl+plus and Ctrl+minus too; the mouse wheel zooms about the cursor |
-| Rotate ⟲, angle, ⟳ | Rotate the view in 15° steps; the angle field takes a number; double-click resets to 0° |
-| Flip ⇋ ⇅ | Mirror the view left to right, top to bottom. The view only: the picture is not changed |
+| Brush | The brushes, below. `B`; `E` taps or holds the Eraser, as in 2A |
+| Eyedropper | A tool of its own, usable with the pen alone: tap or drag on the canvas to pick a colour from the composite. `I`. **Alt + pen contact** does the same while the key is held, from any tool, and paints nothing |
 
 ### Drawing canvas
 
 The largest area, ready for a first stroke the moment the page opens. Everything from Part 1 and Part 2 applies: the pen paints exactly under its tip in every view, tilt turns with the view, 100% is exact, zoomed-in pixels are crisp squares.
 
-* **Space + drag** pans. **Alt + pen contact or click** picks a colour from the composite and paints nothing.
-* `[` and `]` change the current brush's size.
+* **Space + drag** pans.
+* `[` and `]` change the current brush's size in proportion, as in 2A.
 * **Tab** hides and shows every panel, leaving the canvas only. The document point at the centre of the view stays where it is. While a text field has focus, Tab moves focus as normal.
 * A stroke on a **hidden or locked layer** does nothing, and says why in a short message next to the canvas, highlighting the layer. Never paint into a layer the artist cannot see.
 * Touch does nothing (see *Left out*).
 * Ink is drawn once per frame, as in 2A.
 
-### Brush panel
+### Tool options: the brush panel
 
 | Element | What it does |
 | --- | --- |
@@ -103,8 +122,9 @@ The largest area, ready for a first stroke the moment the page opens. Everything
 | Painting / Erasing | "Erase with this brush": the chosen brush removes paint with its own shape and texture. Not shown for the Eraser, which always erases ([Three ways to erase](../painter/4-brushes-and-tools.md#three-ways-to-erase)) |
 | Size | Slider **and a number you can type** |
 | Opacity | **Brush opacity**, slider and number. A stroke at 20% stays at 20% where it crosses itself; a second stroke over it gives 36% (0.2 + 0.8 × 0.2). It is not airbrush flow, and not layer opacity |
-| Colour | A colour picker, and a row of **recent colours** (up to 8; picking one again moves it to the front without duplicating it) |
 | Brush settings… | Opens the settings panel for the current brush |
+
+**Colour**, in its own section: a colour picker, and a row of **recent colours** (up to 8; picking one again moves it to the front without duplicating it) ([Colour picker](../../painting-app-ui/colour-picker.md)).
 
 The **pen's eraser end** uses the Eraser brush while it touches, then everything is as before. Always show what the next stroke will do: the brush's name, size and colour, and clearly whether it paints or erases.
 
@@ -120,7 +140,7 @@ Opens on demand and starts closed; closing it (✕, Escape, or a click or pen ta
 | Smoothing | Position and pressure, separately ([Pressure and smoothing](../painter/3-pressure-and-smoothing.md)) |
 | Taper, minimum width | As in Part 2 |
 | Hardness | Round and Eraser: from a hard edge to a soft one. A softer edge keeps the centre's full coverage and the brush's nominal size ([Hardness](../painter/4-brushes-and-tools.md#hardness)) |
-| Flow, rate | Airbrush only |
+| Flow, rate, spray while held still | Airbrush only. *Spray while held still* is off by default: the airbrush paints as it moves, as artists expect; on, it builds up while the pen is still ([The airbrush needs a clock](../painter/4-brushes-and-tools.md#the-airbrush-needs-a-clock)) |
 | Grain | Pencil only |
 
 Show only the settings that apply to the current brush. **There is no live pressure-over-time graph** in this app; that is a diagnostic, and it belongs in stage 1.
@@ -177,9 +197,10 @@ Stage 2's [known limitations](stage-2-painter.md#known-limitations) all apply: n
    * **History across edits:** paint on A, duplicate it, move the copy below A, erase on the copy. Undo and redo each step; compare pixels, layer order, selection and thumbnails each time. The original stays intact.
    * **Brush independence:** set Round's curve to 10% and 80% with no bend; change Pencil's; return to Round. At 5%, 45% and 80% pressure, a 32-pixel Round brush paints 0, 16 and 32 pixels wide. Check the pixels, not only the controls.
    * **Workflow without a pen tester:** sketch with Pencil, tune its curve, switch to Round to ink, erase with Pencil in erase mode, switch to the Eraser, return to Pencil: its size, curve and painting are unchanged, and the layer underneath is intact after each step.
+   * **Shortcuts and menus:** the registry reports no clashes, and a deliberately clashing pair is caught; every menu item and pop-up item is the element at its own centre once opened; after changing a slider, `]` still resizes the brush; after closing *Keyboard shortcuts* with Escape from its search box, `E` still switches to the Eraser; Backspace clears the current layer in one undo step.
    * **Closing a panel with the pen:** open Brush settings, then close it by tapping outside it with a small drag. Nothing is painted and no undo step is added ([Closing a panel with the pen](../../painting-app-ui/README.md#closing-a-panel-with-the-pen)).
 3. **The [evaluation checklist](../checklist.md)**, all of it.
-4. **Speed**, in the [performance log](../performance.md), on the 4000 × 3000 document at a 2.25 display scale: the fast stroke at Fit and at 200% for each brush; once more with thumbnails turned off, to measure their cost; with a large imported layer present; and **PF8** for every brush at its largest size, with the Pencil both upright and leaning 65°, plus a long end taper and the Airbrush held still. Report each second of PF8 separately, and the pen-up frame on its own.
+4. **Speed**, in the [performance log](../performance.md), on the 4000 × 3000 document at a 2.25 display scale: the fast stroke at Fit and at 200% for each brush; once more with thumbnails turned off, to measure their cost; with a large imported layer present; and **PF8** for every brush at its largest size, with the Pencil both upright and leaning 65°, plus a long end taper and the Airbrush held still with *spray while held still* on. Report each second of PF8 separately, and the pen-up frame on its own.
 5. **The page starts** from disk if your page can, through the development server, and on GitHub Pages (E1 to E4), and the launcher's links work.
 6. **A real pen, at the end of the run:** a person runs Part 2's [real-pen test](../painter/4-brushes-and-tools.md#real-pen-test-required) (RP1 to RP10) on 2B, the sketch-to-ink workflow, the eraser end, and every brush at its largest size. Then 2A's and stage 1's real-pen tests. Tag `stage-2b-done` when the automated checks pass, and show the real-pen status as pending on the launcher until the person has run them.
 
