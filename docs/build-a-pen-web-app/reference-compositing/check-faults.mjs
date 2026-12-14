@@ -12,6 +12,8 @@ const faults = [
     edits: [['const screen = (cb, cs) => cb + cs - cb * cs;', 'const screen = (cb, cs) => Math.min(1, cb + cs);']] },
   { check: 'BM1', file: 'src/blend.js', what: 'colour dodge dividing by the source instead of by its complement',
     edits: [['Math.min(1, cb / (1 - cs))', 'Math.min(1, cb / cs)']] },
+  { check: 'BM5', file: 'src/composite.js', what: 'mask strength as mask / 256, so a full mask still dims a little',
+    edits: [['let m = node.mask && node.maskEnabled !== false ? node.mask[i] / 255 : 1;', 'let m = node.mask && node.maskEnabled !== false ? node.mask[i] / 256 : 1;']] },
   { check: 'BM2', file: 'src/composite.js', what: 'the (1 − αb) term left out, so blending ignores a transparent backdrop',
     edits: [['mixed = [(1 - ba) * cs[0] + ba * B[0], (1 - ba) * cs[1] + ba * B[1], (1 - ba) * cs[2] + ba * B[2]];', 'mixed = B;']] },
   { check: 'BM3', file: 'src/blend.js', what: 'luminosity as a plain average of the channels',

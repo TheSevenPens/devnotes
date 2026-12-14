@@ -21,8 +21,9 @@ export class Autosaver {
   }
 
   changed(doc, now) {
-    const s = this.state.get(doc.id) ?? { firstChange: null, lastChange: 0, seq: 0 };
-    s.firstChange ??= now; s.lastChange = now;
+    const s = this.state.get(doc.id) ?? { firstChange: null, lastChange: 0, seq: 0, version: 0 };
+    s.firstChange ??= now; s.lastChange = now; s.version++;
+    if (s.writing) s.changedWhileWriting ??= now;
     this.state.set(doc.id, s);
   }
   strokeStart() { this.stroking = true; }
@@ -31,6 +32,10 @@ export class Autosaver {
   // Call regularly (a timer, or each animation frame when idle). Returns the ids written.
   async tick(docs, now) {
     if (this.stroking || this.busy) return [];
+    this.current = this.#tick(docs, now);
+    return this.current;
+  }
+  async #tick(docs, now) {
     const done = [];
     this.busy = true;
     try {
@@ -39,17 +44,25 @@ export class Autosaver {
         if (!s || s.firstChange === null) continue;
         if (now - s.lastChange < this.idleMs && now - s.firstChange < this.maxWaitMs) continue;
         const key = `snap/${doc.id}/${++s.seq}`, ptr = `doc/${doc.id}`;
+        // The snapshot is the document as it is now. Changes that arrive while it is being
+        // written are not in it, so they must still be pending afterwards: a change made
+        // during a slow write would otherwise never be snapshotted (devnotes #107, from a
+        // tldraw test that holds a write open and edits meanwhile).
+        const bytes = this.encode(doc), version = s.version;
+        s.writing = true; s.changedWhileWriting = null;
         const old = await this.store.get(ptr);
         try {
-          await this.store.put(key, this.encode(doc));
+          await this.store.put(key, bytes);
           await this.store.put(ptr, new TextEncoder().encode(key));
         } catch (e) {
           // Storage full, or the write failed: keep the old snapshot and try again later.
+          s.writing = false;
           await this.store.delete(key).catch(() => {});
           continue;
         }
+        s.writing = false;
         if (old) await this.store.delete(new TextDecoder().decode(old));
-        s.firstChange = null;
+        s.firstChange = s.version === version ? null : s.changedWhileWriting;
         done.push(doc.id);
       }
     } finally { this.busy = false; }
@@ -58,7 +71,11 @@ export class Autosaver {
 
   // When a document is saved to its file, or closed without saving, its snapshot is no
   // longer needed.
+  // If a snapshot is being written at that moment, wait for it first: otherwise it lands
+  // after the forgetting, and the next start offers back a document that was saved, or that
+  // the person chose to close without saving (devnotes #107).
   async forget(doc) {
+    if (this.current) await this.current.catch(() => {});
     const ptr = `doc/${doc.id}`, old = await this.store.get(ptr);
     if (old) await this.store.delete(new TextDecoder().decode(old));
     await this.store.delete(ptr);

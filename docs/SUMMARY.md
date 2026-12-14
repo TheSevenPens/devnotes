@@ -87,6 +87,7 @@
   * [Architecture: three layers](build-a-pen-web-app/architecture.md)
   * [Performance](build-a-pen-web-app/performance.md)
   * [Testing with real input](build-a-pen-web-app/testing-with-real-input.md)
+  * [How painting apps test themselves](build-a-pen-web-app/how-painting-apps-test-themselves.md)
   * [Evaluation checklist](build-a-pen-web-app/checklist.md)
   * [Reference apps](build-a-pen-web-app/reference-apps.md)
   * [What a real pen does](build-a-pen-web-app/what-a-real-pen-does.md)

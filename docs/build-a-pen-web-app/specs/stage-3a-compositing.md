@@ -78,7 +78,7 @@ As well as stage 3's [known limitations](stage-3-painter-depth.md#known-limitati
 
 ## How it is checked
 
-1. **The guide's checks** for Part 3 pages 5 to 7 (BM1–BM4, GM1–GM6, AJ1–AJ3), at six display scales, with script-made and trusted input; fault proofs for each important check; **2B's, 2A's and stage 1's checks again**.
+1. **The guide's checks** for Part 3 pages 5 to 7 (BM1–BM5, GM1–GM6, AJ1–AJ3), at six display scales, with script-made and trusted input; fault proofs for each important check; **2B's, 2A's and stage 1's checks again**.
 2. **Tests that combine features:**
    * **Every mode, every way:** for each blend mode, a known colour over a known background gives the guide's table value; over transparency it gives the layer's own colour; the same in an isolated group, and in a pass-through group over a coloured layer.
    * **Live against committed:** a stroke on each of: a multiply layer, a clipped layer, a mask, a layer in each kind of group, a layer under an adjustment. The screen before and after the pen lifts differs by at most 2/255.

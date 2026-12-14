@@ -264,6 +264,25 @@ const paint = (s, node, opts, beforeDabs = () => {}) => {
     near(p[0], 0.8, 1e-6) && near(p[4], 0.2 + 0.6 * 128 / 255, 1e-6), `${p[0].toFixed(4)}, ${p[4].toFixed(4)}`);
 }
 
+{
+  // Every pair of bytes (as Skia's Blend_byte_multiply tests): a grey layer of value v under
+  // a mask of value o, over nothing, must give round(v × o / 255), all 65,536 pairs, and
+  // exactly v at o = 255 and exactly 0 at o = 0. The same measure, applied to two quick
+  // approximations of x × y / 255, shows what it catches: (x × y) >> 8 makes full strength
+  // slightly weaker (255 × 255 gives 254), so every opaque stroke dims a little on each pass.
+  const d = new Doc(256, 256), l = layer('grey', 256, 256), m = addMask(l, 256, 256);
+  for (let o = 0; o < 256; o++) for (let v = 0; v < 256; v++) { l.px.set([v, v, v, 255], (o * 256 + v) * 4); m[o * 256 + v] = o; }
+  d.root.children.push(l);
+  const got = bytes(d.render(d.full(), { paper: false }));
+  const grade = f => { let off = 0, ends = 0; for (let o = 0; o < 256; o++) for (let v = 0; v < 256; v++) {
+    const want = Math.round(v * o / 255), have = f(v, o, (o * 256 + v) * 4);
+    if (have !== want) { off++; if (o === 0 || o === 255 || v === 0 || v === 255) ends++; } } return { off, ends }; };
+  const ours = grade((v, o, i) => got[i] + (got[i + 3] === o ? 0 : 1000));
+  const shift = grade((v, o) => (v * o) >> 8), exact = grade((v, o) => ((v * o + 128) * 257) >> 16);
+  check('BM5', 'every pair of bytes: a layer of value v under a mask of o gives round(v × o / 255) for all 65,536 pairs, exactly v at full strength and 0 at none (and the check fails (x × y) >> 8, which is off at the ends)',
+    ours.off === 0 && shift.ends > 0 && exact.off === 0, `ours: ${ours.off} pairs off; (x × y) >> 8: ${shift.off} off, ${shift.ends} of them at 0 or 255; ((x × y + 128) × 257) >> 16: ${exact.off} off`);
+}
+
 let failed = 0;
 for (const r of results) { if (!r.pass) failed++; console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${r.id.padEnd(4)} ${r.name}  ${r.detail}`); }
 console.log(`\n${results.length - failed}/${results.length} passed`);

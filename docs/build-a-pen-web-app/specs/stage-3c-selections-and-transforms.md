@@ -88,7 +88,7 @@ As well as stage 3's [known limitations](stage-3-painter-depth.md#known-limitati
 
 ## How it is checked
 
-1. **The guide's checks** for Part 3 pages 11 to 13 (SE1–SE5, TR1–TR4, FL1–FL4), at six display scales, script-made and trusted input; fault proofs; **every earlier part's checks again**, since every brush now respects selections.
+1. **The guide's checks** for Part 3 pages 11 to 13 (SE1–SE5, TR1–TR5, FL1–FL5), at six display scales, script-made and trusted input; fault proofs; **every earlier part's checks again**, since every brush now respects selections.
 2. **Tests that combine features:**
    * **Shapes:** a rectangle, an ellipse and a self-crossing lasso each select exactly the pixels the geometry says, with anti-aliased edges partly selected; add, subtract and intersect give the expected unions.
    * **Inside only:** with a selection, a stroke of every brush (including Smudge), the eraser, clear and fill change no pixel outside it.

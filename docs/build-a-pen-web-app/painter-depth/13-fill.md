@@ -55,6 +55,7 @@ From the [selections reference](../reference-selections/README.md):
 | FL2 | A ring with a 3 px gap leaks without gap closing, not with it at 4 | No gap closing |
 | FL3 | Without expanding, the line's soft edge leaves a halo; expanding by 1 removes it | Expand ignored |
 | FL4 | The fill stays inside a selection; a whole 4000 × 3000 document fills without recursion | Fills that ignore the selection; recursive fills |
+| FL5 | The same ring and tap moved by 63, 64 and 127 px and back towards the corner, with gap closing and expanding on: the same mask, pixel for pixel | Work done tile by tile that stops at tile edges |
 
 ## Things that go wrong
 

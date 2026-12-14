@@ -141,6 +141,7 @@ The [compositing reference](../reference-compositing/README.md) implements this 
 | BM2 | On an empty backdrop every mode shows the layer's colour; over a half-transparent backdrop the `(1 − αb)` term gives 0.24; opacity 0 changes nothing | Blending that ignores the backdrop's transparency |
 | BM3 | Hue, saturation, colour and luminosity give the worked values | A luminosity that is a plain average; modes done channel by channel |
 | BM4 | 50% red over green gives 128, not 188 | Mixing in linear light by accident (or on purpose, without saying so) |
+| BM5 | Every pair of bytes: a layer of value v under a mask of o gives round(v × o / 255) for all 65,536 pairs, exact at 0 and 255; the check also shows (x × y) >> 8 failing | Quick byte multiplies that dim full strength (255 × 255 → 254), so paint fades a little on every pass |
 
 ## Things that go wrong
 

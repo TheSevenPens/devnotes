@@ -223,6 +223,16 @@ Part 2 keeps one rectangle around everything that changed in a frame, and recomp
 
 **Track changes by tile.** Mark each 64 × 64 tile a dab touches, recomposite only marked tiles, and merge neighbouring tiles in a row into strips so each copy to the canvas stays large enough to be efficient. The same twelve copies then took 11 to 12 ms a frame (18 to 20 ms at 64 pixels). Part 2's undo already keeps tiles; this uses the same grid for redisplay.
 
+## Keeping speed tests honest
+
+From the test suites of MyPaint, Krita and Skia ([How painting apps test themselves](how-painting-apps-test-themselves.md), devnotes #107):
+
+* **Check the output outside the timing.** A fast result that is wrong is not fast. Run the timed loop, then check the picture it made, separately, so the check does not slow the timing and the timing cannot pass on wrong output.
+* **Report the first run separately.** Cold costs (first use of a buffer, a shader compiled, a font loaded) are real but paid once; the warm-up rule for PF2 above is one case.
+* **Besides one fixed trace, vary the hard parameters:** brush size, zoom, and a view that is mostly off screen. MyPaint times rendering at several zooms and with most of the picture off screen (`test_1x_lazy_mostly_offscreen_masks`).
+* **Use a test clock for order, the real clock only for speed.** Whether a smoothed stroke ends in the right place must not depend on how fast the test machine is; that is what a clock the test advances is for.
+* **Write down the browser, device and graphics backend with each result,** and compare runs only under the same conditions. Keep the runs that failed; they are the ones worth reading.
+
 ## Do not optimize by guessing
 
 In the Gemini build these all measured well under a millisecond per frame at 225%, and were not the problem:

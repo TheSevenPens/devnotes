@@ -59,7 +59,7 @@ As well as [stage 4's](stage-4-documents.md#known-limitations):
 
 ## How it is checked
 
-1. **The guide's checks** for pages 15 and 16 (OR1–OR9, SV1–SV4), on the app's real files and storage, and page 14's again now that saving exists. Fault proofs. **Every earlier part's checks again.**
+1. **The guide's checks** for pages 15 and 16 (OR1–OR10, SV1–SV5), on the app's real files and storage, and page 14's again now that saving exists. Fault proofs. **Every earlier part's checks again.**
 2. **Tests that combine features:**
    * **Everything round-trips:** a document using every feature from stages 2 and 3 (every blend mode, both kinds of group, clipping to a layer and to a group, masks on a layer, a group and an adjustment, each adjustment kind, hidden layers, locks, alpha lock, an empty layer, a layer painted only near one corner, transparent paper and coloured paper) is saved and opened: the same tree, settings and pixels, and the same picture. Saving it again gives the same bytes.
    * **Other apps' view:** the saved file read with the app's extensions ignored gives clipped and masked layers within 1/255 of the app's picture; `mergedimage.png` matches exactly.

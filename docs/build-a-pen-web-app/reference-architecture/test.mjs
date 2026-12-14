@@ -78,6 +78,23 @@ const make = () => { const doc = new Document(400, 300); const app = new Interac
     a[0] === a[1] && a[0] === 13 && b[0] === 40 && b[1] === 40, `after ] on the desktop: ${a}; after the tablet dial: ${b}`);
 }
 
+{
+  // An undo that fails part-way (Excalidraw tests this): a step that removes a mark and
+  // then throws. The document is exactly as before, the failure is reported, and the older
+  // history is still there: the next undo undoes the step below.
+  const d = new Document(100, 100);
+  d.addMark({ points: [{ x: 10, y: 10 }], size: 4, colour: '#000' });
+  d.addMark({ points: [{ x: 20, y: 20 }], size: 4, colour: '#000' });
+  const l = d.layer();
+  d.undoStack.push({ do() {}, undo() { l.marks.pop(); throw new Error('tile 2 would not decompress'); } });
+  const before = d.serialise(), ok = d.undo(), same = d.serialise() === before;
+  const next = d.undo(), marksAfter = d.layer().marks.length;
+  d.addMark({ points: [{ x: 30, y: 30 }], size: 4, colour: '#000' });
+  check('AR5', 'an undo that fails part-way leaves the document exactly as it was, reports the failure, and leaves the older history reachable: the next undo undoes the step below, and drawing still works',
+    ok === false && same && d.lastError && next === true && marksAfter === 1 && d.layer().marks.length === 2,
+    `failed undo reported: ${ok === false}; document unchanged: ${same}; next undo: ${next ? 'worked' : 'failed'}, ${marksAfter} mark left; drawing afterwards: ${d.layer().marks.length} marks`);
+}
+
 let failed = 0;
 for (const r of results) { if (!r.pass) failed++; console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${r.id.padEnd(4)} ${r.name}  ${r.detail}`); }
 console.log(`\n${results.length - failed}/${results.length} passed`);

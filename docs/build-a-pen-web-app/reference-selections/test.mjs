@@ -175,6 +175,61 @@ const inside = (x, y) => Math.hypot(x + 0.5 - 30, y + 0.5 - 30) < 18;
     right === 0 && sum(f) > 300 && sum(all) === W * H, `outside the selection: ${right}; 4000 × 3000 filled in ${ms.toFixed(0)} ms`);
 }
 
+{
+  // Moved across tile boundaries (MyPaint's test_translation_invariant): the same ring with
+  // a 3 px gap, and the same tap, moved by one pixel less than a tile (64), by a whole tile,
+  // by both, and back towards the corner. Gap closing at 4 and expanding by 1 are on, since
+  // those reach across pixels and so across tiles. Moved back, every fill is the same mask,
+  // pixel for pixel; none leaks.
+  const W = 260, H = 200;
+  const ringAt = (cx, cy) => { const ref = new Uint8ClampedArray(W * H * 4).fill(255);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const d = Math.abs(Math.hypot(x + 0.5 - cx, y + 0.5 - cy) - 20);
+      let ink = Math.min(1, Math.max(0, 1.5 - d)); if (x - cx > 15 && Math.abs(y + 0.5 - cy) < 1.5) ink = 0;
+      const v = Math.round(255 * (1 - ink)); ref.set([v, v, v, 255], (y * W + x) * 4);
+    } return ref; };
+  const fillAt = (cx, cy) => fillRegion(ringAt(cx, cy), W, H, cx, cy, { tolerance: 16, closeGaps: 4, expand: 1 }).m;
+  const base = fillAt(70, 70), moves = [[63, 0], [64, 0], [0, 63], [63, 64], [127, 1], [-40, -40]];
+  const bad = [];
+  for (const [dx, dy] of moves) {
+    const f = fillAt(70 + dx, 70 + dy); let diff = 0, edge = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const X = x + dx, Y = y + dy, moved = X >= 0 && Y >= 0 && X < W && Y < H ? f[Y * W + X] : 0;
+      if (moved !== base[y * W + x]) diff++;
+      if ((x === 0 || y === 0 || x === W - 1 || y === H - 1) && f[y * W + x]) edge++;
+    }
+    if (diff || edge) bad.push(`moved (${dx}, ${dy}): ${diff} pixels differ, ${edge} on the canvas edge`);
+  }
+  const filled = base.reduce((a, b) => a + (b > 0), 0);
+  check('FL5', 'the same fill moved across tile boundaries (by 63, 64, 63 and 64, 127 px, and back towards the corner) gives the same mask, pixel for pixel, with gap closing and expanding on; none leaks',
+    !bad.length && filled > 1000, bad.join('; ') || `${moves.length} moves, each identical to the original (${filled} pixels filled)`);
+}
+
+{
+  // Mirroring, checked against an independent answer (as Krita's testMirrorX_Odd and its
+  // companions do): an asymmetric patch, off centre, in a 70 px and a 71 px wide box, flipped
+  // about the box's centre, must equal the picture read with its columns (or rows) reversed,
+  // by array index, exactly. Flipping twice giving back the original is not enough on its
+  // own: two wrong flips can cancel out.
+  const bad = [];
+  for (const n of [70, 71]) for (const mode of ['nearest', 'bilinear']) for (const flip of ['flipH', 'flipV']) {
+    const l = layerOf(n, n);
+    for (let y = 8; y < 40; y++) for (let x = 5; x < 30; x++) l.px.set([(x * 37) & 255, (y * 53) & 255, (x * y) & 255, 255], (y * n + x) * 4);
+    const orig = Uint8ClampedArray.from(l.px);   // lifting takes the pixels off the layer
+    const out = layerOf(n, n); apply(out, lift(l, null), makeTransform({ [flip]: true, px: n / 2, py: n / 2 }), mode);
+    let off = 0;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const sx = flip === 'flipH' ? n - 1 - x : x, sy = flip === 'flipV' ? n - 1 - y : y;
+      for (let c = 0; c < 4; c++) if (out.px[(y * n + x) * 4 + c] !== orig[(sy * n + sx) * 4 + c]) off++;
+    }
+    const again = layerOf(n, n); apply(again, lift(out, null), makeTransform({ [flip]: true, px: n / 2, py: n / 2 }), mode);
+    const back = Array.from(again.px).every((v, i) => v === orig[i]);
+    if (off || !back) bad.push(`${n} px, ${mode}, ${flip}: ${off} values differ from reversing the array${back ? '' : '; twice is not the original'}`);
+  }
+  check('TR5', 'a flip equals reversing the pixels by index, exactly, in 70 and 71 px boxes, both ways, with nearest and bilinear; flipping twice gives the original',
+    !bad.length, bad.join('; ') || '8 flips, each exactly the reversed array');
+}
+
 let failed = 0;
 for (const r of results) { if (!r.pass) failed++; console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${r.id.padEnd(4)} ${r.name}  ${r.detail}`); }
 console.log(`\n${results.length - failed}/${results.length} passed`);

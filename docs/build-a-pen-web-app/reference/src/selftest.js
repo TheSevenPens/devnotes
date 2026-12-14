@@ -524,6 +524,42 @@ export async function runSelfTest(app) {
     check('I13', 'an eraser stroke (buttons 32) is drawn red; a tip stroke is not',
       tip[3] > 0.9 && er[3] > 0.9 && redness(er) > 0.8 && redness(tip) < 0.3,
       `tip stroke red ${redness(tip).toFixed(2)}, eraser stroke red ${redness(er).toFixed(2)}`);
+
+    // What must disappear (Chromium's predicted events; Krita's cancelled strokes). One
+    // pointermove carries four real points (coalesced, the parent repeating the last) and two
+    // predicted points far off the line. The real points must reach the stroke once each, the
+    // paint must be exactly as when the four arrive one by one, and the predictions may show
+    // ahead on the overlay but must never reach the samples, the recording or the paint, and
+    // must be gone when the stroke ends or is cancelled.
+    const pe = (type, id, x, y, extra = {}) => { const c = app.display.docToClient(x, y);
+      return new PointerEvent(type, { bubbles: true, pointerId: id, pointerType: 'pen', isPrimary: true, clientX: c.x, clientY: c.y, pressure: 0.5, buttons: 1, button: 0, ...extra }); };
+    const near = (x0, y0) => { let a = 0; for (let y = y0 - 8; y <= y0 + 8; y++) for (let x = x0 - 8; x <= x0 + 8; x++) a += L.overlay.get(x, y)[3] + L.paint.get(x, y)[3] + L.stroke.get(x, y)[3]; return a; };
+    const xs = [60, 70, 80, 90];
+    const batched = (id, end) => {
+      send('pointerdown', id, 'pen', 50, 100);
+      canvas.dispatchEvent(pe('pointermove', id, 90, 100, { coalescedEvents: xs.map(x => pe('pointermove', id, x, 100)), predictedEvents: [pe('pointermove', id, 300, 160), pe('pointermove', id, 340, 180)] }));
+      app.drain();
+      const ahead = near(300, 160);
+      if (end === 'up') send('pointerup', id, 'pen', 90, 100, { buttons: 0 }); else send('pointercancel', id, 'pen', 90, 100, { buttons: 0 });
+      app.drain();
+      return ahead;
+    };
+    reset(); stop = watch();
+    for (const [i, x] of [50, ...xs].entries()) send(i ? 'pointermove' : 'pointerdown', 121, 'pen', x, 100);
+    send('pointerup', 121, 'pen', 90, 100, { buttons: 0 });
+    const oneByOne = stop().filter(s => s.x !== undefined).map(s => `${s.phase}${s.x.toFixed(2)}`).join(' ');
+    const paintOneByOne = Array.from(L.paint.px);
+    reset(); stop = watch();
+    const shownAhead = batched(122, 'up');
+    const batchedSamples = stop().filter(s => s.x !== undefined).map(s => `${s.phase}${s.x.toFixed(2)}`).join(' ');
+    const samePaint = Array.from(L.paint.px).every((v, i) => v === paintOneByOne[i]);
+    const leftAfterUp = near(300, 160) + near(340, 180), recorded = app.lastStroke.every(s => s.x <= 90.01);
+    reset();
+    const shownBeforeCancel = batched(123, 'cancel');
+    const leftAfterCancel = near(300, 160) + near(340, 180) + ink();
+    check('I14', 'predicted points never become paint: four coalesced points (with two predictions far off the line) give the same samples and pixels as the four sent one by one; the predictions show ahead on the overlay while drawing and are gone after lifting, and after a cancel nothing is left anywhere',
+      batchedSamples === oneByOne && samePaint && recorded && shownAhead > 0 && leftAfterUp === 0 && shownBeforeCancel > 0 && leftAfterCancel === 0,
+      `samples ${batchedSamples === oneByOne ? 'the same' : `differ: ${batchedSamples} vs ${oneByOne}`}; pixels the same: ${samePaint}; recording within the line: ${recorded}; prediction shown while drawing ${shownAhead.toFixed(1)}, left after lifting ${leftAfterUp}; after a cancel ${leftAfterCancel}`);
     reset();
   }
 

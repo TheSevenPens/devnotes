@@ -170,6 +170,7 @@ From the [documents reference](../reference-documents/README.md):
 | OR7 | Saving is byte-for-byte deterministic | Times written into the file |
 | OR8 | Damaged files are refused with a message | Opening half a document |
 | OR9 | A later version's layer whose picture another app painted on: both kept, reported once | Losing the strokes, or the other app's work |
+| OR10 | All 32,896 premultiplied colour and alpha pairs survive straight colour and back, exactly; another app's straight picture read, saved and read again gives the same bytes both times | Rounding down instead of to the nearest; a picture that drifts at every save |
 
 ## Things that go wrong
 

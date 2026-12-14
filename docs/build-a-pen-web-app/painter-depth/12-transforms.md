@@ -78,6 +78,7 @@ From the [selections reference](../reference-selections/README.md):
 | TR2 | A floating selection dragged off and back loses nothing; applied half off, half is kept, after a warning of about 50% | No warning before cutting |
 | TR3 | Scaling to 50% and back before applying is exact; applying at 50% and scaling up is not | Previews drawn from the last preview (see below) |
 | TR4 | A red square turned 30° stays pure red at its soft edges, with bilinear and bicubic | Resampling straight colour |
+| TR5 | A flip equals the pixels reversed by index, exactly, in 70 and 71 px boxes, both ways; flipping twice gives the original | A flip one pixel off: flipping twice hides it, because two wrong flips cancel |
 
 TR3 has no fault proof in the reference: the reference has no preview state for a fault to go in, because it always draws from the original. In an app, the fault is drawing each preview from the previous one; test it by previewing at 50% and then 100%, and comparing with the original.
 

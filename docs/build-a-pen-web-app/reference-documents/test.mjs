@@ -2,7 +2,7 @@
 import { Workspace, MAX_SIDE } from './src/documents.js';
 import { writeOra, readOra, PW } from './src/ora.js';
 import { readZip, writeZip, crc32 } from './src/zip.js';
-import { decodePng, encodePng } from './src/png.js';
+import { decodePng, encodePng, toStraight, toPremultiplied } from './src/png.js';
 import { Autosaver, MemoryStore } from './src/autosave.js';
 import { Doc, layer, group, adjustment, addMask } from '../reference-compositing/src/composite.js';
 import { MODES } from '../reference-compositing/src/blend.js';
@@ -322,6 +322,53 @@ const doc0 = everything(), file0 = writeOra(doc0), entries0 = readZip(file0);
   await save(false);
   check('SV4', 'an autosave leaves the document unsaved; a failed save leaves it unsaved; a save that works makes it saved and removes the snapshot',
     afterAuto && afterFail && !doc.dirty && (await store.keys()).length === 0, `after autosave ${afterAuto}, after a failed save ${afterFail}, after saving ${doc.dirty}`);
+}
+
+{
+  // A save race, made to happen every time (as tldraw's tests do): the store holds the
+  // snapshot's write open until the test lets it go. An edit made meanwhile is not in that
+  // snapshot, so it must still be pending, and written at the next pause. And a document
+  // saved (or closed) while its snapshot is being written must not have that snapshot turn
+  // up afterwards, to be offered back at the next start.
+  const held = () => {
+    const store = new MemoryStore(), put = store.put.bind(store);
+    let release, hold = true; const gate = new Promise(r => release = r);
+    store.put = async (k, v) => { if (hold && k.startsWith('snap/')) { hold = false; await gate; } return put(k, v); };
+    return { store, release };
+  };
+  const text = b => new TextDecoder().decode(b);
+  let a; { const { store, release } = held(), doc = { id: 1, content: 'A' };
+    const as = new Autosaver(store, { encode: d => new TextEncoder().encode(d.content) });
+    as.changed(doc, 0); const p = as.tick([doc], 5000); await new Promise(r => setTimeout(r, 0));
+    doc.content = 'B'; as.changed(doc, 5100); release(); await p;
+    const later = await as.tick([doc], 20000), rec = await Autosaver.recover(store);
+    a = { later: later.length, got: rec.length === 1 ? text(rec[0].bytes) : `${rec.length} snapshots`, keys: (await store.keys()).length }; }
+  let b; { const { store, release } = held(), doc = { id: 2, content: 'A' };
+    const as = new Autosaver(store, { encode: d => new TextEncoder().encode(d.content) });
+    as.changed(doc, 0); const p = as.tick([doc], 5000); await new Promise(r => setTimeout(r, 0));
+    const f = as.forget(doc); release(); await p; await f;
+    b = { offered: (await Autosaver.recover(store)).length, keys: (await store.keys()).length }; }
+  check('SV5', 'a save race made to happen every time: an edit made while a snapshot is being written is written at the next pause (recovery gives the edit, not the older state); a document saved while its snapshot is being written leaves nothing to recover',
+    a.later === 1 && a.got === 'B' && a.keys === 2 && b.offered === 0 && b.keys === 0,
+    `edit during the write: next pause wrote ${a.later}, recovery gives ${a.got}; saved during the write: ${b.offered} offered back, ${b.keys} keys left`);
+}
+{
+  // Every premultiplied pixel survives being saved as straight colour (PNG) and read back:
+  // all 32,896 pairs of colour and alpha, tried one by one, as Skia tries every pair of
+  // bytes. Alpha 0 and 255, and colour 0 and alpha, come back exactly. And a straight
+  // picture from another app, converted in and out twice, gives the same bytes the second
+  // time as the first: the first conversion may lose information, later ones must not.
+  let lost = 0, first = null;
+  for (let a = 0; a <= 255; a++) for (let c = 0; c <= a; c++) {
+    const back = toPremultiplied(toStraight(new Uint8ClampedArray([c, c, c, a])));
+    if (back[0] !== c || back[3] !== a) { lost++; first ??= `(${c}, ${a}) came back as (${back[0]}, ${back[3]})`; }
+  }
+  const straight = new Uint8Array(256 * 256 * 4);
+  for (let a = 0; a < 256; a++) for (let r = 0; r < 256; r++) straight.set([r, 255 - r, (r * 7) & 255, a], (a * 256 + r) * 4);
+  const read1 = toPremultiplied(straight), read2 = toPremultiplied(toStraight(read1));
+  let drift = 0; for (let i = 0; i < read1.length; i++) if (read1[i] !== read2[i]) drift++;
+  check('OR10', 'every premultiplied pixel survives saving as straight colour and reading back: all 32,896 pairs of colour and alpha, exactly; another app\'s straight picture, read, saved and read again, gives the same bytes both times',
+    lost === 0 && drift === 0, lost ? `${lost} pairs changed, first ${first}` : `32,896 pairs exact; second read differs from the first in ${drift} bytes`);
 }
 
 let failed = 0;
