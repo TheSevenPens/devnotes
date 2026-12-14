@@ -1,0 +1,137 @@
+---
+description: Part 5, page 17. Vector layers as Clip Studio Paint does them - strokes kept as centre lines with the pen's pressure, fitted with cubic Béziers on pen-up, cut exactly, drawn by the same brush engine at the document's resolution, with dab positions and randomness that never shift when a stroke is edited, shown with their paths over the ink - and saved so they come back as strokes.
+---
+
+# 17. Vector layers
+
+> **Read alongside this page:** [5. The brush engine](../5-brush-engine.md) and [9. Brush dynamics, tips and textures](../painter-depth/9-dynamics-tips-and-textures.md), because vector strokes are drawn by the same brush engine; and [15. The file format](../documents/15-the-file-format.md#layer-types-to-come-vector-layers-text), for how they are saved.
+
+On a pixel layer, a stroke becomes pixels the moment it is drawn. On a **vector layer**, it stays a stroke: a line with the pen's pressure along it, which the app draws whenever it is needed. Inkers use vector layers in Clip Studio Paint for four things a pixel layer cannot do:
+
+* **The vector eraser** ([page 18](18-vector-erasers.md)): erase a whole line with one touch, or a line back to where it crosses another, cleanly, with no stray pixels left.
+* **Editing lines after drawing them** ([page 19](19-editing-vector-strokes.md)): move a point, thin a line's end, join two lines into one.
+* **Resizing without loss:** a vector line scaled up is drawn again at the new size, not stretched.
+* **Filling up to the lines** from a layer below, without halos or leaks.
+
+## Two kinds of vector layer
+
+Apps draw vector layers in one of two ways, and both are right for their purpose:
+
+* **At the document's resolution**, as Clip Studio Paint does. The strokes are drawn into the layer's pixels, the size of the document, like any pixel layer; zoomed in to 400%, they look as blocky as everything else. Vector strokes stay sharp when they are **scaled or transformed**, because they are drawn again, but not when the **view** is zoomed. This suits an app whose result is a picture made of pixels: a vector layer blends, masks and clips exactly like the layers around it, and what is on screen is what will be exported.
+* **At the screen's resolution**, as Illustrator and Fresco's vector brushes do: the strokes are drawn again for every zoom, sharp at any magnification. This suits an app whose result is shapes, for printing or display at any size, but it does not sit well with pixel layers, masks and blend modes, which only exist at the document's resolution.
+
+**This app draws vector layers at the document's resolution** (decided with Seven, 13 December 2026), because it is a painting app. Everything else in Parts 2 to 4 then works on vector layers unchanged: opacity, blend modes, clipping, masks, groups, the cache below the painted layer, the export.
+
+## A stroke
+
+A vector stroke is kept as:
+
+| Part | What it is |
+| --- | --- |
+| **Anchors** | Points the line passes through, in document pixels, each with two **handles**: the line leaves an anchor towards its *out* handle and arrives at the next from that one's *in* handle. Between two anchors the line is a **cubic Bézier** curve, defined by the two anchors and the two handles between them. An anchor marked **corner** has independent handles, so the line can turn sharply there; otherwise the handles line up and the line is smooth |
+| **Pressure** at each anchor | Between anchors, it changes evenly along the curve's parameter `t` (below) |
+| **Closed** | The last anchor joins the first: a shape |
+| **The brush** | Size, colour, opacity and the brush's own settings, copied into the stroke, so it draws the same way even after the artist changes their brush |
+| **Seed** | The number every random choice for this stroke starts from (below) |
+| **Engine** | The version of the drawing rules that drew it (below) |
+
+**A position along a stroke** is a number `s` from 0 to the number of segments: `s = 2.5` is halfway (in `t`) along the third segment. Every operation on strokes (cutting, erasing, connecting) works in `s`.
+
+Gemini's research ([#97](https://github.com/TheSevenPens/devnotes/issues/97)) suggests more per-point data, as Clip Studio Paint keeps: tilt, speed, and a width and opacity the artist can change afterwards. Add them as the brush needs them, the same way as pressure: a value at each anchor, changing evenly between.
+
+### Why cubic Béziers
+
+They are what every vector tool and file format uses; they bend smoothly; a few of them fit a long freehand line; and, most important here, **a cubic can be cut in two exactly** (below). Shapes are cubics too: a rectangle is four straight segments with corners, an ellipse four curved ones ([page 19](19-editing-vector-strokes.md#shapes-are-strokes)), so every tool works on shapes and freehand lines alike.
+
+## Drawing a stroke
+
+**A vector stroke is drawn by the brush engine**, as dabs, exactly as a pixel stroke is: the same tips, dynamics, textures and spacing ([page 9](../painter-depth/9-dynamics-tips-and-textures.md)). The layer keeps a picture of its strokes in its own pixels, in tiles, and is composited like any other layer. When a stroke changes, clear the tiles its dabs touched, before and after the change, and draw again, in order, every stroke whose bounding box meets those tiles (the order matters: later strokes go over earlier ones). Keep each stroke's bounding box, and each segment's, so finding them is quick.
+
+### Where the dabs go, so nothing shimmers
+
+A brush puts a dab every so many pixels along the line, and textured and scattered brushes make a random choice for each dab. If either changes when the stroke is edited, the line's grain **shimmers**: every dab moves a little, and the scatter is shuffled. Artists notice at once. Two rules prevent it:
+
+* **Each anchor records its dab distance** `d`: the distance along the stroke at that anchor, measured once, when the stroke is made, and never changed by editing. Dabs sit at fixed dab distances, `k × spacing`, and each segment spreads the dab distances from its anchor's `d` to the next anchor's `d` evenly along its real length.
+  * Cutting a segment gives the new anchor the dab distance the grid had there, so **the pieces keep exactly the dabs they had** (check VS3).
+  * Moving an anchor stretches its two segments' dabs slightly, and **nothing else moves**: only those two segments are drawn again (check VS4). Measuring the distances again from the start of the stroke would slide every dab after the edit.
+  * A closed shape's last segment runs to a total rounded up to a whole number of dabs, so the count wraps cleanly where the loop closes.
+* **Every random choice comes from the stroke's seed and the dab's number `k`**, through a hash, never from a random generator that runs on from one dab to the next, and never from `Math.random()`. Dab 37 of a stroke always gets the same scatter, whatever happened to the rest of the stroke, and after saving and opening (check VS5).
+
+### The engine version
+
+The brush engine will improve. If it changes how a dab is drawn, old vector strokes would silently draw differently from how the artist left them. So each stroke records the **engine version** that drew it, and the app keeps the old rules for old versions, or offers to update them, saying so. A stroke from a newer engine than the app has is **not drawn with the wrong rules**: show the layer's saved picture instead, locked, as page 15 does for unknown layer types (check VS5).
+
+## Drawing on a vector layer
+
+While the pen is down, draw the stroke exactly as on a pixel layer: Part 2's smoothing and the stabiliser, into the stroke-in-progress, with the cache below. **When the pen lifts, fit the stroke** (below), draw the fitted stroke in its place, and keep the fitted one. The two differ by at most the fitting tolerance; with half a pixel, artists do not see the swap.
+
+### Fitting the pen's points
+
+The pen sends hundreds of points per stroke. Keeping them all would make every later operation slow, and give the artist hundreds of anchors to edit. Instead, **fit** a few cubic Béziers that pass within a tolerance of every point. The usual method is Philip Schneider's (*Graphics Gems*, 1990):
+
+1. **Find the corners first.** Where the line turns sharply (more than about 70° within a few pixels), cut it there, and fit each side alone, so the corner stays a corner instead of being rounded off (check VS1). Mark the anchor there as a corner.
+2. **Fit one cubic to a run of points** by least squares, with the directions at its two ends fixed and each point's place on the curve guessed from the distances between points.
+3. **Too far from some point?** Improve the guesses of where each point falls on the curve (a few steps of Newton's method) and fit again.
+4. **Still too far, or the pressure does not fit?** Split the run at the worst point, and fit each half, meeting smoothly there.
+
+Treat **pressure like position**: if the pressure, changing evenly between two anchors, is more than a small tolerance (0.05) from the pen's, add an anchor there. Otherwise a quick press in the middle of a long, straight line is lost, because the line's shape does not need an anchor there. With 0.5 pixels and 0.05 of pressure, the reference fits 181 pen points of a half-circle, a corner and a straight run with 6 anchors (VS1).
+
+## Showing the paths
+
+Clip Studio Paint can show each vector stroke's **path**, its centre line, as a thin line drawn over the ink, in a colour that stands out from it (orange-red by default, and the artist can change it). Zoomed in far enough, it also shows the **anchors** as small squares. Artists use it all the time on vector layers: it shows where a stroke really begins and ends, which is what the vector eraser goes by (the round end of thick ink reaches well past the end of the path); it shows whether two lines really cross or only touch with their ink ([page 18](18-vector-erasers.md#centre-lines-cross-not-ink)); and it shows where the anchors are before editing them ([page 19](19-editing-vector-strokes.md)).
+
+![A thick black stroke in Clip Studio Paint, with its path shown as a thin orange line along its middle, stopping well inside the round ends of the ink.](images/csp-path-display.png)
+
+*Clip Studio Paint, with the path display on (screenshot by Seven).*
+
+In this app:
+
+* **It is an overlay, not part of the picture.** Draw it on the overlay ([Part 1, page 2](../2-layers.md#the-overlay)), never into the layer: it is not exported, not saved in `mergedimage.png`, and the eyedropper and fill never see it.
+* **It is drawn at the screen's resolution,** even though the ink is drawn at the document's: one CSS pixel wide, crisp at any zoom, so it stays readable over blocky zoomed-in ink.
+* **Draw it from the curves themselves.** A view transform (pan, zoom, rotate, mirror) turns a cubic Bézier into a cubic Bézier, so transform each anchor and handle to the screen and draw with the canvas's `bezierCurveTo()`: the path is smooth at every zoom. (Clip Studio Paint's looks slightly faceted, as if drawn through points; a smooth one is better.) Keep each stroke's path as a `Path2D` in document coordinates, and draw them all with the view's transform and a line width of one CSS pixel divided by the zoom.
+* **Anchors as squares** (about 5 CSS pixels), drawn when they are far enough apart on screen to tell apart, about 12 CSS pixels on average for the strokes in view, and always while the control point tool is active. A corner anchor can be drawn hollow, so corners are visible.
+* **Which strokes:** those on the current vector layer by default; an option shows every visible vector layer's.
+* **Controls:** *View → Show vector paths* (on or off, remembered), and the path colour in the app's settings. Pick a default that stands out from black ink and white paper; the artist changes it for other ink colours.
+* **While the pen is down**, the stroke in progress has no path yet; its path appears when it is fitted, at pen-up. During an eraser swipe, show the paths of the result so far.
+* **Speed:** draw only strokes whose bounding boxes are in view, and redraw the overlay only when the view, the strokes or the setting change, not every frame. A page of 2000 strokes must not slow panning.
+
+## Cutting a stroke exactly
+
+The vector eraser cuts strokes, and Connect and the control-point tools insert anchors. Each must leave **exactly the same line**. A cubic is cut at `t` by **de Casteljau's construction**: take the points `t` of the way along each side of the control polygon, then along the lines between those, and once more; the last point is on the curve, and the points along the way are the two halves' control points. The two halves are the original curve, piece for piece, to the last digit (check VS2). The new anchor where they meet gets the pressure and the dab distance the original had there.
+
+```
+cut(p0, p1, p2, p3, t):
+  a = lerp(p0, p1, t);  b = lerp(p1, p2, t);  c = lerp(p2, p3, t)
+  d = lerp(a, b, t);    e = lerp(b, c, t)
+  m = lerp(d, e, t)                      // on the curve
+  return [p0, a, d, m], [m, e, c, p3]
+```
+
+## Saving
+
+A vector layer is written as page 15 describes: a `<layer>` with `pw:type="vector"`, its strokes in a file named by `pw:data`, and its picture, drawn by the app, in `src`, so other apps show the lines. The data file is JSON, with a format number, and every field of every stroke, anchors' dab distances included, in a fixed order, so the same strokes always give the same bytes. JavaScript numbers survive JSON exactly. On opening, the strokes are the truth and the picture is drawn again from them; the saved picture is only for other apps, and for strokes from a newer engine.
+
+Write `pw:src-crc`, the CRC of the picture as written, as for any layer with data of its own ([page 15](../documents/15-the-file-format.md#a-fallback-that-is-out-of-date)). If it no longer matches on opening, another app has painted on the picture: **keep both**, the vector layer with its strokes, and above it, hidden, the other app's picture as a pixel layer, and tell the artist. The strokes are the artist's lines and the painting is the artist's work; neither is thrown away.
+
+## Checks
+
+From the [vectors reference](../reference-vectors/README.md):
+
+| Check | What it tests | Catches |
+| --- | --- | --- |
+| VS1 | 181 pen points fit with a few anchors, within 0.5 px and 0.05 pressure, the corner kept sharp | Rounded corners; lost pressure |
+| VS2 | Both halves of a cut lie on the original; the cut keeps the pressure | Cutting that moves the line |
+| VS3 | A scattered stroke cut into three draws exactly as before | Pieces whose dabs shift |
+| VS4 | Moving an anchor changes pixels only around its two segments | Edits that redraw, and shift, the whole stroke |
+| VS5 | The same stroke draws the same every time and after saving; the seed decides the scatter; a newer engine's stroke is refused | Randomness that runs on; strokes drawn with the wrong rules |
+
+The path display is checked in the app, not by the reference: see [stage 5A](../specs/stage-5a-vector-layers-and-erasers.md#how-it-is-checked).
+
+## Things that go wrong
+
+* **Keeping every pen point.** Slow to erase and edit, and impossible to edit by hand.
+* **Rounding corners off** by fitting through them.
+* **Dabs counted from the start of the stroke**, or random numbers drawn in sequence: every edit makes the line shimmer.
+* **A second renderer for vector layers** that differs from the brush engine: vector and pixel strokes from the same brush should look the same.
+* **Drawing the live stroke one way and the fitted stroke another**, so the line jumps when the pen lifts.
+* **Redrawing the whole layer** for every change on a page of a thousand strokes.
