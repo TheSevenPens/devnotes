@@ -15,7 +15,7 @@ Stage 2 built a painting app an artist could sketch and ink in. It is still miss
 | Part | Spec | What gets built |
 | --- | --- | --- |
 | **3A** | [Compositing](stage-3a-compositing.md) | Blend modes, groups, clipping, layer masks and adjustment layers, in the real engine, at the full document size, with the live stroke right on every kind of layer |
-| **3B** | [Brushes that move paint](stage-3b-brushes-that-move-paint.md) | Smudge and colour mixing, brush dynamics (pressure, tilt and speed driving several settings), brush tips and textures, a stabiliser, symmetry |
+| **3B** | [Brushes that move paint](stage-3b-brushes-that-move-paint.md) | Smudge and color mixing, brush dynamics (pressure, tilt and speed driving several settings), brush tips and textures, a stabiliser, symmetry |
 | **3C** | [Selections and transforms](stage-3c-selections-and-transforms.md) | Selecting with the pen, painting inside a selection, moving, scaling and rotating, the fill bucket |
 
 Each part has its own folder (`stage-3a/`, `stage-3b/`, `stage-3c/`), checks, review comment and tag (`stage-3a-done` and so on), like 2A and 2B. Unlike 2A and 2B, which split engine from interface, these split by topic, so each part has both.
@@ -24,7 +24,7 @@ Each part has its own folder (`stage-3a/`, `stage-3b/`, `stage-3c/`), checks, re
 
 The parts are separate, but not independent. Build them in order:
 
-* **3B needs 3A's answers.** A smudge brush picks up colour from the picture. Which picture: the current layer, or everything visible? And when two colours mix, do they mix in sRGB, as stored, or in linear light? Both are decided in 3A.
+* **3B needs 3A's answers.** A smudge brush picks up color from the picture. Which picture: the current layer, or everything visible? And when two colors mix, do they mix in sRGB, as stored, or in linear light? Both are decided in 3A.
 * **3C reuses 3A's masks.** A selection is a greyscale mask over the document, the same kind of thing as a layer mask, and painting inside a selection is the same problem as painting through a mask. 3A builds that mask once, in `shared/mask/`; 3C uses it.
 * **3C changes what 3B built.** Once there are selections, every brush, the eraser and the fill bucket must stay inside them. 3C reruns 3B's checks.
 
@@ -59,7 +59,7 @@ Settled with Seven on 13 December 2026:
 
 | Question | Decision |
 | --- | --- |
-| Which blend modes? | All of them: the twelve separable modes of the W3C *Compositing and Blending* spec, plus Add, plus the four non-separable ones (Hue, Saturation, Colour, Luminosity) |
+| Which blend modes? | All of them: the twelve separable modes of the W3C *Compositing and Blending* spec, plus Add, plus the four non-separable ones (Hue, Saturation, Color, Luminosity) |
 | Blend in sRGB or in linear light? | sRGB, as stored, which is what most painting apps do by default and what the W3C formulas assume. The guide page explains linear light and shows the difference; the app does not need a switch |
 | Stay at 8 bits per channel? | Yes. The guide page explains where 8 bits shows (dark gradients through several blend modes) |
 | What does smudge sample? | The current layer by default, with a "sample all layers" option, as in Krita and Clip Studio Paint. Artists often ask for brushes that move paint on several layers at once; that is for a later stage |
@@ -74,12 +74,12 @@ Stage 2 worked because its guide pages existed first, each grounded in code that
 
 *All of these pages are written: [Part 3](../painter-depth/README.md), and the Brush settings and Selection and transform tools pages. The outlines below are kept as the plan they were written from.*
 
-**5. Blend modes and colour.**
-1. What a blend mode is: the formula that combines a layer's colour with what is below, before opacity. The W3C formula, `(1 − αb) × Cs + αb × B(Cb, Cs)`, then source-over, from [Layer management](../../painting-app-ui/layer-management.md#opacity-and-blend-modes), now with premultiplied 8-bit layers.
-2. The separable modes, grouped by what artists use them for: darkening (multiply, darken, colour burn), lightening (screen, lighten, colour dodge, add), contrast (overlay, soft light, hard light), comparing (difference, exclusion). A table of known pixels for each.
-3. The non-separable modes (hue, saturation, colour, luminosity): what "luminosity" means in the W3C spec, and why they cannot be done one channel at a time.
+**5. Blend modes and color.**
+1. What a blend mode is: the formula that combines a layer's color with what is below, before opacity. The W3C formula, `(1 − αb) × Cs + αb × B(Cb, Cs)`, then source-over, from [Layer management](../../painting-app-ui/layer-management.md#opacity-and-blend-modes), now with premultiplied 8-bit layers.
+2. The separable modes, grouped by what artists use them for: darkening (multiply, darken, color burn), lightening (screen, lighten, color dodge, add), contrast (overlay, soft light, hard light), comparing (difference, exclusion). A table of known pixels for each.
+3. The non-separable modes (hue, saturation, color, luminosity): what "luminosity" means in the W3C spec, and why they cannot be done one channel at a time.
 4. sRGB and linear light: what gamma encoding is, why mixing in sRGB darkens the middle of a red-to-green gradient, why most apps do it anyway, and where 8 bits runs out. Pictures of each.
-5. Checks: every mode against its table; empty areas show the layer's own colour; opacity 0 is the layer hidden.
+5. Checks: every mode against its table; empty areas show the layer's own color; opacity 0 is the layer hidden.
 
 **6. Groups, clipping and masks in the engine.**
 1. The stack becomes a tree. Isolated groups need their own picture of their children, composited first; pass-through groups do not. What that costs, per dirty region.
@@ -97,12 +97,12 @@ Stage 2 worked because its guide pages existed first, each grounded in code that
 ### For 3B: brushes that move paint
 
 **8. Smudge and mixing.**
-1. Adding paint against moving it. How a smudge brush works: pick up colour under the dab, carry it, put it down further along, so the brush drags colour.
-2. The two usual settings: how much it picks up (colour rate, or "mixing") and how long it carries it (smudge length). Pressure controls one or both.
+1. Adding paint against moving it. How a smudge brush works: pick up color under the dab, carry it, put it down further along, so the brush drags color.
+2. The two usual settings: how much it picks up (color rate, or "mixing") and how long it carries it (smudge length). Pressure controls one or both.
 3. What it samples: the current layer or every visible layer, and why sampling everything onto one layer is what artists expect when blending.
 4. Mixing in sRGB against linear light, again, now inside a brush.
 5. Reading pixels per dab: from the layer arrays, never from a canvas; what it costs at large sizes.
-6. Checks: strength 0 changes nothing; smudging only mixes the colours present (no new colours outside their range); the colour travels in the stroke's direction; sampling the right layer.
+6. Checks: strength 0 changes nothing; smudging only mixes the colors present (no new colors outside their range); the color travels in the stroke's direction; sampling the right layer.
 
 **9. Brush dynamics, tips and textures.**
 1. Dynamics: any input (pressure, tilt amount, tilt direction, twist, speed, random) driving any setting (size, opacity, flow, angle, scatter), each pairing with its own curve, reusing the curve editor from [Pressure curves](../../processing-pen-data/pressure-curves/README.md).

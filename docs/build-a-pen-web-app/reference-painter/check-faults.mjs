@@ -36,7 +36,7 @@ const faults = [
     edits: [["fy = this.flippedV ? -1 : 1;", "fy = 1;"]] },
   { check: 'V13', file: 'src/app.js', what: 'the picture slides when the view changes size',
     edits: [['this.view.panBy(w / 2 - n.x, h / 2 - n.y);', '']] },
-  { check: 'T3', file: 'src/app.js', what: 'Alt does not pick a colour',
+  { check: 'T3', file: 'src/app.js', what: 'Alt does not pick a color',
     edits: [["this.keys.has('Alt') ? 'pick'", "false ? 'pick'"]] },
   { check: 'L1', file: 'src/document.js', what: 'layer opacity ignored when compositing',
     edits: [['const op = ops[l],', 'const op = 1,']] },

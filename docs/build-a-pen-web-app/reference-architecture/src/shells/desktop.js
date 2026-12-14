@@ -9,7 +9,7 @@ export class DesktopShell {
     this.keyDownAt = new Map();
     // Widgets read the state; they never keep their own copy.
     this.widgets = {};
-    app.subscribe(s => { this.widgets.sizeSlider = s.brush.size; this.widgets.colourSwatch = s.brush.colour; this.widgets.toolButton = s.tool; });
+    app.subscribe(s => { this.widgets.sizeSlider = s.brush.size; this.widgets.colorSwatch = s.brush.color; this.widgets.toolButton = s.tool; });
     this.keymap = { '[': 'brush.size.smaller', ']': 'brush.size.bigger', 'b': 'tool.brush', 'ctrl+z': 'edit.undo', 'ctrl+shift+z': 'edit.redo' };
   }
   // Screen to document, through this shell's own layout and the view.

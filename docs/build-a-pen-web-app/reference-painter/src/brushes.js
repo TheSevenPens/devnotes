@@ -22,7 +22,7 @@ import { TILE } from './document.js';
 // stroke mask is separate from the layer, which is what makes that redraw cheap and exact.
 
 // Each brush owns its settings, including its own pressure curve, so switching brushes
-// restores that brush's response. Colour and the view are shared; smoothing is shared too
+// restores that brush's response. Color and the view are shared; smoothing is shared too
 // in this reference (a choice: it could belong to each brush as well).
 // The eraser is a brush of its own: a round brush that removes paint. It is also what
 // the pen's eraser end uses while it touches.

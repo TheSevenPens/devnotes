@@ -65,9 +65,9 @@ The reference does both, and so does Kleki (it rounds the translation and turns 
 
 ## How the picture is resampled on screen
 
-Except at exactly 100% (or 200%, 300%, ... at a square angle), view pixels do not line up with document pixels, and the browser has to work out each view pixel's colour from the document pixels near it. That is **resampling**, and there are two kinds to choose from in canvas 2D:
+Except at exactly 100% (or 200%, 300%, ... at a square angle), view pixels do not line up with document pixels, and the browser has to work out each view pixel's color from the document pixels near it. That is **resampling**, and there are two kinds to choose from in canvas 2D:
 
-* **Nearest neighbour** (`ctx.imageSmoothingEnabled = false`): each view pixel takes the colour of the one document pixel under its centre. Zoomed in, document pixels show as crisp squares, which is what an artist wants to see when fixing detail. Zoomed out, it skips most document pixels, so fine detail flickers and breaks up as you pan ("aliasing").
+* **Nearest neighbour** (`ctx.imageSmoothingEnabled = false`): each view pixel takes the color of the one document pixel under its centre. Zoomed in, document pixels show as crisp squares, which is what an artist wants to see when fixing detail. Zoomed out, it skips most document pixels, so fine detail flickers and breaks up as you pan ("aliasing").
 * **Smoothing** (`imageSmoothingEnabled = true`, with `imageSmoothingQuality = 'high'`): each view pixel blends the document pixels around it. Zoomed out, fine detail averages to the right tone. Zoomed in, the squares blur into each other.
 
 So the choice depends on the zoom. **The reference's rule:**
@@ -123,7 +123,7 @@ Part 1 copied pixels straight to the screen with `putImageData`. That cannot zoo
 | --- | --- | --- |
 | V1 | Screen → document is the exact inverse of document → screen, for four views with zoom, angle and flip | A hand-derived inverse with a wrong term |
 | V2 | Zooming, rotating and flipping about a point keep the document point under it in place | Zoom that slides the picture away from the cursor |
-| V3 | Coloured marks in the document appear on screen where the mapping says, zoomed, rotated and flipped | Drawing with a different transform from the one used for the pen |
+| V3 | Colored marks in the document appear on screen where the mapping says, zoomed, rotated and flipped | Drawing with a different transform from the one used for the pen |
 | V4 | At 100%, and at 100% turned 90°, all 4096 pixels of a random 64 × 64 patch are copied unchanged | A fractional pan with smoothing on |
 | V5 | At 400% each document pixel is a solid block; at 25% a one-pixel checkerboard is grey | Smoothing always on, or always off |
 | V6 | Tilt direction turned by the view's rotation and flip | A tilt brush that ignores the view |

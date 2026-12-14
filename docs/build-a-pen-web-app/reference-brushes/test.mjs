@@ -30,7 +30,7 @@ const drag = (brush, layer, x0, x1, y, r, strength) => { brush.begin(layer, x0, 
     if (r !== before[i] || b !== before[i + 2]) changed++;
     if (g !== 0 || a !== 255 || Math.abs(r + b - 255) > 2) outside++;
   }
-  check('SM1', 'strength 0 changes nothing; smudging red into blue makes only colours on the way between them',
+  check('SM1', 'strength 0 changes nothing; smudging red into blue makes only colors on the way between them',
     Array.from(zero.px).join() === before.join() && outside === 0 && changed > 0, `unchanged at 0: ${Array.from(zero.px).join() === before.join()}; ${changed} pixels changed, ${outside} outside the red–blue range`);
 }
 {
@@ -45,7 +45,7 @@ const drag = (brush, layer, x0, x1, y, r, strength) => { brush.begin(layer, x0, 
   // push paint a dab's width. (Picking up after putting paint down would keep it all.)
   const none = (() => { const l = redBlue(); drag(new SmudgeBrush({ length: 0 }), l, 12, 34, 6, 3, 1); return [24, 28, 32].map(x => l.px[(6 * l.w + x) * 4]); })();
   const behind = short.l.px.slice((6 * 40 + 6) * 4, (6 * 40 + 6) * 4 + 4);
-  check('SM2', 'the colour moves in the stroke\'s direction, further with a longer smudge length (and hardly at all at length 0, whatever the strength), and nothing comes back behind the start',
+  check('SM2', 'the color moves in the stroke\'s direction, further with a longer smudge length (and hardly at all at length 0, whatever the strength), and nothing comes back behind the start',
     long.red.every((v, i) => v > short.red[i]) && long.red[2] > 150 && short.red[2] < 80 && none[1] < 30 && behind[0] === 255 && behind[2] === 0,
     `red 4, 8 and 12 px into the blue: length 0.3 gives ${short.red.join(', ')}; length 0.9 gives ${long.red.join(', ')}; length 0 at full strength gives ${none.join(', ')}`);
 }
@@ -80,12 +80,12 @@ const drag = (brush, layer, x0, x1, y, r, strength) => { brush.begin(layer, x0, 
     ink(own.top) === 0 && ink(all.top) > 0 && all.below.px[(5 * 30 + 20) * 4 + 3] === 0, `current layer: ${ink(own.top)} alpha; all layers: ${ink(all.top)} alpha on the top layer, the one below untouched`);
 }
 {
-  // A blender adds the brush colour: blue blended into red gives purples, red and blue only.
+  // A blender adds the brush color: blue blended into red gives purples, red and blue only.
   const l = makeLayer(30, 10); for (let y = 0; y < 10; y++) for (let x = 0; x < 30; x++) put(l, x, y, [1, 0, 0]);
   drag(new SmudgeBrush({ blend: 0.3, color: [0, 0, 1], length: 0.7 }), l, 4, 26, 5, 3, 1);
   const at = x => l.px.slice((5 * 30 + x) * 4, (5 * 30 + x) * 4 + 4);
   const early = at(7), late = at(20);
-  check('SM5', 'a blender mixes its colour into the paint it moves: blue into red gives purples, bluer further along the stroke, with no green',
+  check('SM5', 'a blender mixes its color into the paint it moves: blue into red gives purples, bluer further along the stroke, with no green',
     [early, late].every(p => p[0] > 0 && p[2] > 0 && p[1] === 0 && p[3] === 255) && late[2] > early[2], `3 px in: ${Array.from(early)}; 16 px in: ${Array.from(late)}`);
 }
 

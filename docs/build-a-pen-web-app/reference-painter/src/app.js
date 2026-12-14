@@ -169,7 +169,7 @@ export class PainterApp {
     const p = s.phase;
     if (p === 'd') {
       // What this contact does is decided when it starts: pan with space held, pick a
-      // colour with Alt held, otherwise paint (or erase, with the eraser end).
+      // color with Alt held, otherwise paint (or erase, with the eraser end).
       this.tool = this.keys.has(' ') ? 'pan' : this.keys.has('Alt') ? 'pick' : 'paint';
       this.panFrom = { x: s.vx, y: s.vy };
     }

@@ -53,7 +53,7 @@ const faults = [
     edits: [['s.firstChange = s.version === version ? null : s.changedWhileWriting;', 's.firstChange = null;']] },
   { check: 'SV5', file: 'src/autosave.js', what: 'forgetting a document does not wait for its snapshot in flight',
     edits: [['if (this.current) await this.current.catch(() => {});', '']] },
-  { check: 'OR10', file: 'src/png.js', what: 'straight colour rounded down instead of to the nearest',
+  { check: 'OR10', file: 'src/png.js', what: 'straight color rounded down instead of to the nearest',
     edits: [['out[i + c] = Math.min(255, Math.round((pm[i + c] * 255) / a));', 'out[i + c] = Math.min(255, Math.floor((pm[i + c] * 255) / a));']] },
 ];
 

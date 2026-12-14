@@ -11,7 +11,7 @@
 //     eraser's path, not where its ink does. Rubbing the edge of a thick line does nothing.
 //   * Erasing deletes and splits strokes; it never adds an invisible "transparent" stroke.
 //   * What is left is exactly what was there: pieces are cut with de Casteljau (sub() in
-//     stroke.js), keep their brush, colour, seed and dab positions, and are strokes in their
+//     stroke.js), keep their brush, color, seed and dab positions, and are strokes in their
 //     own right. A piece shorter than half a pixel is dropped.
 //   * One swipe of the eraser, pen-down to pen-up, is one undo step.
 //   * A swipe is worked out from the strokes AS THEY WERE AT PEN-DOWN (a snapshot) and the

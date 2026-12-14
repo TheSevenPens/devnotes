@@ -21,7 +21,7 @@
 //   group mask, clipped     none: shown unmasked, unclipped         pw:mask, pw:clip
 //   group
 //   adjustment layer        an empty layer of the same name         pw:type="adjustment", pw:adjust
-//   paper colour            a layer called Paper, at the bottom     pw:type="paper", pw:color
+//   paper color            a layer called Paper, at the bottom     pw:type="paper", pw:color
 //   locks                   none                                    pw:locked, pw:alpha-lock
 //   a later layer type      its picture, as a normal layer          pw:type, pw:src-crc and its own
 //   (vector, text)                                                  files, kept byte for byte if unknown
@@ -111,7 +111,7 @@ function downscale(rgba, w, h, max) {
     const xa = Math.floor(tx * w / tw), xb = Math.max(xa + 1, Math.floor((tx + 1) * w / tw));
     const ya = Math.floor(ty * h / th), yb = Math.max(ya + 1, Math.floor((ty + 1) * h / th));
     const acc = [0, 0, 0, 0]; let k = 0;
-    // Average premultiplied, so transparent pixels' colours do not leak in.
+    // Average premultiplied, so transparent pixels' colors do not leak in.
     for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) {
       const i = (y * w + x) * 4, a = rgba[i + 3] / 255;
       acc[0] += rgba[i] * a; acc[1] += rgba[i + 1] * a; acc[2] += rgba[i + 2] * a; acc[3] += rgba[i + 3]; k++;

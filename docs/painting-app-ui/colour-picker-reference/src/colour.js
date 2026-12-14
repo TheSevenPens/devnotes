@@ -1,4 +1,4 @@
-// Colour maths for a picker. Colours are sRGB, as the browser's canvas uses.
+// Color maths for a picker. Colors are sRGB, as the browser's canvas uses.
 //
 //   rgb   { r, g, b }   each 0..255, whole numbers: what is painted and stored
 //   hsv   { h, s, v }   h 0..360 degrees, s and v 0..1: what the picker shows
@@ -35,7 +35,7 @@ export function rgbToHex({ r, g, b }) {
 }
 
 // Accepts #rgb or #rrggbb, with or without '#'. Returns null for anything else, so a
-// half-typed value never changes the colour.
+// half-typed value never changes the color.
 export function hexToRgb(text) {
   const t = String(text).trim().replace(/^#/, '');
   if (/^[0-9a-f]{3}$/i.test(t)) return { r: parseInt(t[0] + t[0], 16), g: parseInt(t[1] + t[1], 16), b: parseInt(t[2] + t[2], 16) };
@@ -56,8 +56,20 @@ export function rgbToOklch({ r, g, b }) {
   return { l: L, c: Math.hypot(a, bb), h: (Math.atan2(bb, a) * 180 / Math.PI + 360) % 360 };
 }
 
-// Recent colours: the newest first, no duplicates, at most `limit`.
-export function pushRecent(list, rgb, limit = 8) {
-  const hex = rgbToHex(rgb);
-  return [hex, ...list.filter(h => h !== hex)].slice(0, limit);
+// Favorites: a fixed row of slots (8 in the reference) that the artist fills, rearranges
+// and clears; painting never changes them. A slot holds a hex color or null (empty).
+export const FAVORITE_SLOTS = 8;
+export const emptyFavorites = (n = FAVORITE_SLOTS) => Array(n).fill(null);
+export const setFavorite = (favs, i, rgb) => favs.map((f, j) => j === i ? rgbToHex(rgb) : f);
+export const clearFavorite = (favs, i) => favs.map((f, j) => j === i ? null : f);
+// Dragging one slot onto another swaps the two (an empty slot included).
+export function moveFavorite(favs, from, to) { const out = favs.slice(); [out[from], out[to]] = [out[to], out[from]]; return out; }
+// Kept between sessions, as a preference. A damaged or missing record gives empty slots.
+export function saveFavorites(storage, favs) { try { storage.setItem('favorites', JSON.stringify(favs)); } catch { /* private mode, full */ } }
+export function loadFavorites(storage, n = FAVORITE_SLOTS) {
+  try {
+    const v = JSON.parse(storage.getItem('favorites'));
+    if (Array.isArray(v)) return Array.from({ length: n }, (_, i) => typeof v[i] === 'string' && hexToRgb(v[i]) ? rgbToHex(hexToRgb(v[i])) : null);
+  } catch { /* not there, or not JSON */ }
+  return emptyFavorites(n);
 }

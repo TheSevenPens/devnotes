@@ -60,7 +60,7 @@ async function exactOnScreen(page, dpr) {
     const want = [];
     for (let y = -1; y <= 200; y++) for (let x = -1; x <= 300; x++) {
       const edge = x < 0 || y < 0 || x >= 300 || y >= 200;
-      // Inside: random colours that are never magenta.
+      // Inside: random colors that are never magenta.
       const c = edge ? [255, 0, 255] : [rnd() * 200 | 0, rnd() * 255 | 0, rnd() * 200 | 0];
       L.px.set([...c, 255], ((100 + y) * d.width + 100 + x) * 4);
       if (!edge) want.push(...c);

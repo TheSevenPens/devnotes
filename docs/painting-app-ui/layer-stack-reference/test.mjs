@@ -58,7 +58,7 @@ const state = s => JSON.stringify({ order: [...s.walk()].map(([n, p]) => [n.id, 
     lockedByGroup.blocked === '"Sketch" is locked' && hidden.blocked === '"Sketch" is hidden' && cleared.blocked && s.undoStack.length === steps + 2 && l.px.every(v => v === 0),
     `${lockedByGroup.blocked}; ${hidden.blocked}`);
 }
-// LM4. Alpha lock: recolouring keeps every alpha, including partly transparent edges;
+// LM4. Alpha lock: recoloring keeps every alpha, including partly transparent edges;
 // erasing does nothing.
 {
   const s = new LayerStack(3, 1);
@@ -66,10 +66,10 @@ const state = s => JSON.stringify({ order: [...s.walk()].map(([n, p]) => [n.id, 
   l.px.set([0, 0, 0, 0, 0, 0, 0, 0.5, 0, 0, 0, 1]);
   s.set(l.id, 'alphaLocked', true);
   s.paint(l.id, { x0: 0, y0: 0, x1: 3, y1: 1 }, RED, 1);
-  const alphas = [l.px[3], l.px[7], l.px[11]], colour = [l.px[4], l.px[8]];
+  const alphas = [l.px[3], l.px[7], l.px[11]], color = [l.px[4], l.px[8]];
   s.paint(l.id, { x0: 0, y0: 0, x1: 3, y1: 1 }, RED, 1, { erase: true });
-  check('LM4', 'alpha lock recolours paint but keeps alpha 0, 0.5 and 1 exactly; erasing changes nothing', fmt(alphas) === '0, 0.5, 1' && colour[0] === 1 && colour[1] === 1 && l.px[7] === 0.5,
-    `alphas after recolouring ${fmt(alphas)}; the half-transparent pixel is now red: ${colour[0] === 1}`);
+  check('LM4', 'alpha lock recolors paint but keeps alpha 0, 0.5 and 1 exactly; erasing changes nothing', fmt(alphas) === '0, 0.5, 1' && color[0] === 1 && color[1] === 1 && l.px[7] === 0.5,
+    `alphas after recoloring ${fmt(alphas)}; the half-transparent pixel is now red: ${color[0] === 1}`);
 }
 // LM5. Group visibility: each child keeps its own flag.
 {

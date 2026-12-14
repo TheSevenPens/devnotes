@@ -11,7 +11,7 @@
 // before it happens (cutOff()).
 //
 // Pixels are premultiplied, and resampling works on premultiplied values, so soft and
-// transparent edges keep their colour: no dark fringe where a red shape meets transparency.
+// transparent edges keep their color: no dark fringe where a red shape meets transparency.
 
 // An affine transform as [a, b, c, d, e, f]: x' = a x + c y + e, y' = b x + d y + f.
 // Built from a move, a scale, a turn and flips, about a pivot point (all in document
@@ -57,7 +57,7 @@ function sample(fl, u, v, mode, out) {
     return out;
   }
   // bicubic (Catmull-Rom): sharper than bilinear; can overshoot, so clamp, and keep each
-  // colour channel no larger than alpha (it is premultiplied).
+  // color channel no larger than alpha (it is premultiplied).
   const wgt = t => { const a = -0.5, t2 = t * t, t3 = t2 * t; return [a * (t3 - 2 * t2 + t), (a + 2) * t3 - (a + 3) * t2 + 1, -(a + 2) * t3 + (2 * a + 3) * t2 - a * t, -a * (t3 - t2)]; };
   const wx = wgt(fx), wy = wgt(fy);
   for (let ch = 0; ch < 4; ch++) {

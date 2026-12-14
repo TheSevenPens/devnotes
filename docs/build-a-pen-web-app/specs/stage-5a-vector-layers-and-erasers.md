@@ -28,11 +28,12 @@ An inker draws lines on a vector layer with the same brushes as anywhere else, t
 | Element | What it does |
 | --- | --- |
 | Layer → New vector layer (and a button in the Layers panel) | A vector layer above the current one. Its row shows a vector marker beside its thumbnail. Opacity, blend mode, visibility, locks, clipping, masks, groups and reordering work as for pixel layers |
-| View → Show vector paths | The path display of [page 17](../vectors/17-vector-layers.md#showing-the-paths): each stroke's centre line, one CSS pixel wide, over the ink, with anchors as small squares when zoomed in enough. Remembered between visits. The path colour, and *current layer only* or *all vector layers*, in the app's settings |
-| Reference (in the layer row's menu) | Marks a layer as a reference layer, shown on its row. Used by the eraser's scope (and in 5B by the fill bucket) |
+| View → Show vector paths | The path display of [page 17](../vectors/17-vector-layers.md#showing-the-paths): each stroke's centre line, one CSS pixel wide, over the ink, with anchors as small squares when zoomed in enough. Remembered between visits. The path color, and *current layer only* or *all vector layers*, in the app's settings |
+| Reference (in the layer menu) | Marks a layer as a reference layer, shown on its row. Used by the eraser's scope (and in 5B by the fill bucket) |
 | Brushes on a vector layer | Every painting brush draws vector strokes. Brushes that cannot (Smudge, Blender: they need the pixels below) are greyed out on a vector layer, saying why |
 | Eraser on a vector layer | The vector eraser. Its tool options gain **Mode** (Whole line, Up to intersection, Touched part only) and, for Up to intersection, **Scope** (Current layer, With reference layers, All vector layers). A brush in erase mode, and the pen's eraser end, use the same vector eraser |
-| Layer → Rasterize | Turns the vector layer into a pixel layer with the same picture. (Listed here because selections and transforms need it; 5B's object tool transforms strokes directly) |
+| Layer → Rasterize (also in the layer menu) | Turns the vector layer into a pixel layer with the same picture. (Listed here because selections and transforms need it; 5B's object tool transforms strokes directly) |
+| Merge Down, with vector layers | A vector layer at Normal, full opacity, unclipped and without a mask, merged onto a vector layer: its strokes join the lower layer's and stay editable. Any other merge onto a vector layer rasterizes it first, and says so ([Merge Down](../../painting-app-ui/layer-management.md#merge-down)) |
 | Selections and transforms on a vector layer | 3C's transform moves the selected strokes as strokes when every selected stroke is wholly inside the selection; otherwise it asks to rasterize first. With no selection, it moves every stroke on the layer, as strokes. Fill on a vector layer: not allowed, saying why |
 
 ## Rules

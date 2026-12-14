@@ -42,8 +42,8 @@ Apply it along x and along y, and multiply: sixteen pixels, sixteen weights.
 
 Rules that apply to all three:
 
-* **Resample premultiplied values.** Then a shape's soft edge against transparency keeps its colour. Mixing straight colour (divided by alpha) mixes in the "colour" of transparent pixels, usually black, and leaves a dark fringe round everything transformed (check TR4 turns a red square 30° and finds every edge pixel still pure red).
-* **Clamp bicubic.** It can overshoot below 0 or above 1 near hard edges; clamp alpha to 0 to 1, and each colour channel to 0 to alpha.
+* **Resample premultiplied values.** Then a shape's soft edge against transparency keeps its color. Mixing straight color (divided by alpha) mixes in the "color" of transparent pixels, usually black, and leaves a dark fringe round everything transformed (check TR4 turns a red square 30° and finds every edge pixel still pure red).
+* **Clamp bicubic.** It can overshoot below 0 or above 1 near hard edges; clamp alpha to 0 to 1, and each color channel to 0 to alpha.
 * **Make the exact cases exact.** A move by whole pixels, and a turn by 90°, 180° or 270° about a pixel corner, map pixel centres onto pixel centres. **Put the default pivot on a pixel corner:** the centre of a selection 21 pixels wide is half-way through a pixel, and a quarter turn about it shifts everything half a pixel, blurring with bilinear. Round the centre to the nearest pixel corner. Use exact 0 and ±1 for those turns, not `Math.cos(Math.PI / 2)` (which is 6 × 10⁻¹⁷, not 0), and they come out exactly, with nearest and with bilinear (check TR1 moves and turns four times and compares to the last bit).
 * **Shrinking a lot** with bilinear or bicubic skips pixels and can shimmer. For scales below about 50%, average the pixels each result pixel covers (or shrink in halves). The reference does not do this; note it if you rely on it.
 
@@ -77,7 +77,7 @@ From the [selections reference](../reference-selections/README.md):
 | TR1 | A whole-pixel move and four quarter turns give back the original exactly, with nearest and bilinear | Off-by-half sampling; inexact quarter turns |
 | TR2 | A floating selection dragged off and back loses nothing; applied half off, half is kept, after a warning of about 50% | No warning before cutting |
 | TR3 | Scaling to 50% and back before applying is exact; applying at 50% and scaling up is not | Previews drawn from the last preview (see below) |
-| TR4 | A red square turned 30° stays pure red at its soft edges, with bilinear and bicubic | Resampling straight colour |
+| TR4 | A red square turned 30° stays pure red at its soft edges, with bilinear and bicubic | Resampling straight color |
 | TR5 | A flip equals the pixels reversed by index, exactly, in 70 and 71 px boxes, both ways; flipping twice gives the original | A flip one pixel off: flipping twice hides it, because two wrong flips cancel |
 
 TR3 has no fault proof in the reference: the reference has no preview state for a fault to go in, because it always draws from the original. In an app, the fault is drawing each preview from the previous one; test it by previewing at 50% and then 100%, and comparing with the original.
@@ -87,7 +87,7 @@ TR3 has no fault proof in the reference: the reference has no preview state for 
 * **Each drag transforms the last result.** The picture blurs a little more with every adjustment.
 * **A pivot in the middle of a pixel**, so quarter turns of odd-sized selections blur.
 * **Exact resampling on every drag frame** of a large selection: correct, and too slow to drag smoothly.
-* **Dark fringes** round transformed shapes: straight colour resampled.
+* **Dark fringes** round transformed shapes: straight color resampled.
 * **A 90° turn that is not exact**, from floating-point sine and cosine.
 * **Pixels silently cut off** at the canvas edge on apply.
 * **Nearest neighbour forced on everyone**, or smoothing forced on pixel artists.

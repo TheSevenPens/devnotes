@@ -47,7 +47,7 @@ OpenRaster's container rules, all checked by OR1:
 
 ## stack.xml
 
-For a document with a hidden sketch, a group of flat colours with a multiply shadow clipped to them, a warming hue adjustment and masked ink on white paper, the reference writes:
+For a document with a hidden sketch, a group of flat colors with a multiply shadow clipped to them, a warming hue adjustment and masked ink on white paper, the reference writes:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -55,7 +55,7 @@ For a document with a hidden sketch, a group of flat colours with a multiply sha
   <stack>
     <layer name="Ink" visibility="visible" opacity="1" composite-op="svg:src-over" x="180" y="140" src="data/layer-1.png" pw:pixels="data/pixels-2.png" pw:src-crc="34d7cee6" pw:mask="data/mask-3.png"/>
     <layer name="Warmer" visibility="visible" opacity="1" src="data/empty-4.png" pw:type="adjustment" pw:adjust="{&quot;kind&quot;:&quot;hsl&quot;,&quot;hue&quot;:-10,&quot;saturation&quot;:0.1,&quot;lightness&quot;:0}"/>
-    <stack name="Colours" visibility="visible" opacity="1" composite-op="svg:src-over" isolation="isolate">
+    <stack name="Colors" visibility="visible" opacity="1" composite-op="svg:src-over" isolation="isolate">
       <layer name="Shadow" visibility="visible" opacity="0.7" composite-op="svg:multiply" x="500" y="100" src="data/layer-5.png" pw:pixels="data/pixels-6.png" pw:src-crc="3a0729ef" pw:clip="true"/>
       <layer name="Flats" visibility="visible" opacity="1" composite-op="svg:src-over" x="200" y="150" src="data/layer-7.png"/>
     </stack>
@@ -131,7 +131,7 @@ A file from Krita, MyPaint or GIMP is plain OpenRaster. Read it as such (check O
 
 ## Exact pixels
 
-Layers are 8-bit **premultiplied** ([Part 1](../2-layers.md)); PNG stores **straight** (not premultiplied) colour. The conversion, both ways, with rounding:
+Layers are 8-bit **premultiplied** ([Part 1](../2-layers.md)); PNG stores **straight** (not premultiplied) color. The conversion, both ways, with rounding:
 
 ```
 straight = round(premultiplied × 255 / alpha)        (0 when alpha is 0)
@@ -140,7 +140,7 @@ premultiplied = round(straight × alpha / 255)
 
 This round trip is **exact** for every value at every alpha: the straight value is off by at most half a step, and multiplying back by alpha / 255, at most 1, keeps it under half a step, so rounding returns the original. The reference tries all 32,896 pairs. So save and open give back every pixel (check OR2).
 
-**Do not encode layers with `canvas.toBlob()` or `convertToBlob()`.** A 2D canvas keeps its pixels premultiplied inside the browser, and putting straight pixels in to get a PNG out rounds partly transparent colours on the way, differently in each browser; soft brush edges come back slightly changed, a little more at each save. Encode PNGs yourself: rows, a filter byte, `CompressionStream('deflate')`, chunks with CRCs; the reference's `png.js` is about 80 lines. **Two kinds of compression, easily mixed up:** PNG's image data is a *zlib* stream, `CompressionStream('deflate')`; a zip entry is *raw* deflate, `CompressionStream('deflate-raw')`. Each gives files the other cannot read. Decoding with `createImageBitmap()` has the same problem for partly transparent pixels, so decode the PNGs this app writes yourself too, and use the browser only for kinds you do not handle.
+**Do not encode layers with `canvas.toBlob()` or `convertToBlob()`.** A 2D canvas keeps its pixels premultiplied inside the browser, and putting straight pixels in to get a PNG out rounds partly transparent colors on the way, differently in each browser; soft brush edges come back slightly changed, a little more at each save. Encode PNGs yourself: rows, a filter byte, `CompressionStream('deflate')`, chunks with CRCs; the reference's `png.js` is about 80 lines. **Two kinds of compression, easily mixed up:** PNG's image data is a *zlib* stream, `CompressionStream('deflate')`; a zip entry is *raw* deflate, `CompressionStream('deflate-raw')`. Each gives files the other cannot read. Decoding with `createImageBitmap()` has the same problem for partly transparent pixels, so decode the PNGs this app writes yourself too, and use the browser only for kinds you do not handle.
 
 ## The same document, the same bytes
 
@@ -170,13 +170,13 @@ From the [documents reference](../reference-documents/README.md):
 | OR7 | Saving is byte-for-byte deterministic | Times written into the file |
 | OR8 | Damaged files are refused with a message | Opening half a document |
 | OR9 | A later version's layer whose picture another app painted on: both kept, reported once | Losing the strokes, or the other app's work |
-| OR10 | All 32,896 premultiplied colour and alpha pairs survive straight colour and back, exactly; another app's straight picture read, saved and read again gives the same bytes both times | Rounding down instead of to the nearest; a picture that drifts at every save |
+| OR10 | All 32,896 premultiplied color and alpha pairs survive straight color and back, exactly; another app's straight picture read, saved and read again gives the same bytes both times | Rounding down instead of to the nearest; a picture that drifts at every save |
 
 ## Things that go wrong
 
 * **The zip library's defaults:** `mimetype` compressed, or not first.
 * **Layers in the wrong order:** OpenRaster lists the top first.
-* **Premultiplied pixels written to PNG as if straight,** or through a canvas: colours darken, or soft edges drift, a little at every save.
+* **Premultiplied pixels written to PNG as if straight,** or through a canvas: colors darken, or soft edges drift, a little at every save.
 * **Only `mergedimage.png` checked:** it looks right in a file browser while the layers inside are wrong.
 * **Unknown layer types dropped** on opening, so an older version destroys a newer version's work when it saves.
 * **The prefix compared instead of the namespace.**

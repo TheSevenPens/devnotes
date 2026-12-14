@@ -512,7 +512,7 @@ export async function runSelfTest(app) {
       L.paint.get(100, 100)[3] > 0.9, `pen stroke ink ${L.paint.get(100, 100)[3].toFixed(2)}`);
 
     // Eraser end: pointerType pen with the eraser bit (buttons 32, button 5). The reference
-    // draws eraser strokes red and tip strokes in the ink colour.
+    // draws eraser strokes red and tip strokes in the ink color.
     reset();
     strokeTo(111, 'pen', 80);
     send('pointerdown', 112, 'pen', 50, 120, { buttons: 32, button: 5 });

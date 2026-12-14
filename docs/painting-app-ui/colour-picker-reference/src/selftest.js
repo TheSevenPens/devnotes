@@ -1,5 +1,6 @@
-// Checks for the colour picker reference. index.html?selftest, or run-selftest.mjs.
-import { hsvToRgb, rgbToHsv, rgbToHex, hexToRgb, rgbToOklch, pushRecent } from './colour.js';
+// Checks for the color picker reference. index.html?selftest, or run-selftest.mjs.
+import { hsvToRgb, rgbToHsv, rgbToHex, hexToRgb, rgbToOklch, setFavorite, moveFavorite, saveFavorites, loadFavorites, emptyFavorites } from './colour.js';
+import { wheelGeometry, triPoint } from './picker.js';
 
 export async function runSelfTest(app) {
   const results = [];
@@ -8,12 +9,12 @@ export async function runSelfTest(app) {
   const p = app.picker;
 
   {
-    // Every 8-bit colour on a coarse grid survives RGB -> HSV -> RGB exactly.
+    // Every 8-bit color on a coarse grid survives RGB -> HSV -> RGB exactly.
     let bad = 0, n = 0;
     for (let r = 0; r <= 255; r += 15) for (let g = 0; g <= 255; g += 15) for (let b = 0; b <= 255; b += 15) {
       n++; if (!same(hsvToRgb(rgbToHsv({ r, g, b })), { r, g, b })) bad++;
     }
-    check('K1', 'RGB to HSV and back gives the same 8-bit colour', bad === 0, `${n - bad} of ${n} exact`);
+    check('K1', 'RGB to HSV and back gives the same 8-bit color', bad === 0, `${n - bad} of ${n} exact`);
   }
   {
     // The artist picks a hue, drags to grey (saturation 0) and back: the hue is still there.
@@ -34,50 +35,87 @@ export async function runSelfTest(app) {
     hex.value = '#12'; hex.dispatchEvent(new Event('change'));
     const unchanged = same(app.fg, before) && hex.value === rgbToHex(before);
     hex.value = '#ff8000'; hex.dispatchEvent(new Event('change'));
-    check('K3', 'hex: #rgb and #rrggbb accepted; anything else rejected without changing the colour',
+    check('K3', 'hex: #rgb and #rrggbb accepted; anything else rejected without changing the color',
       same(ok[0], { r: 26, g: 43, b: 60 }) && same(ok[2], { r: 170, g: 187, b: 204 }) && bad.every(v => v === null) && unchanged && same(app.fg, { r: 255, g: 128, b: 0 }),
-      `'#abc' → ${JSON.stringify(ok[2])}; a half-typed '#12' left the colour at ${rgbToHex(before)}: ${unchanged}`);
+      `'#abc' → ${JSON.stringify(ok[2])}; a half-typed '#12' left the color at ${rgbToHex(before)}: ${unchanged}`);
   }
   {
-    // Dragging in the square with a pen: values follow, clamp at the edges, release
-    // outside is fine, and nothing is painted.
-    const sq = document.getElementById('sv'), r = sq.getBoundingClientRect();
-    const square = Math.abs(r.width - r.height) * devicePixelRatio <= 1;
+    // The wheel with a pen. Where the pen lands decides the whole drag: on the ring, only
+    // the hue; in the triangle, saturation and value, clamped to the triangle past its edges.
+    // Red at 10 o'clock, yellow at 12, blue at 6 (as in Clip Studio Paint). Nothing is painted.
+    const el = document.getElementById('wheel'), r = el.getBoundingClientRect(), g = wheelGeometry(r.width);
+    const round = Math.abs(r.width - r.height) * devicePixelRatio <= 1;
     const dabs = app.dabs;
-    const ev = (type, fx, fy) => sq.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 41, pointerType: 'pen', isPrimary: true, clientX: r.left + fx * r.width, clientY: r.top + fy * r.height, pressure: 0.5, buttons: type === 'pointerup' ? 0 : 1 }));
-    ev('pointerdown', 0.25, 0.25);
-    const mid = { ...p.hsv };
-    ev('pointermove', 1.5, -0.5);                     // far outside, up and to the right
-    const edge = { ...p.hsv };
-    ev('pointerup', 1.5, -0.5);
-    check('K4', 'dragging in the square: saturation across, value up, clamped at the edges, nothing painted',
-      square && Math.abs(mid.s - 0.25) < 0.01 && Math.abs(mid.v - 0.75) < 0.01 && edge.s === 1 && edge.v === 1 && app.dabs === dabs,
-      `square ${r.width.toFixed(1)} x ${r.height.toFixed(1)}; at (25%, 25%) s ${mid.s.toFixed(2)} v ${mid.v.toFixed(2)}; dragged out: s ${edge.s} v ${edge.v}`);
+    let id = 50;
+    const ev = (type, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: id, pointerType: 'pen', isPrimary: true, clientX: r.left + x, clientY: r.top + y, pressure: 0.5, buttons: type === 'pointerup' ? 0 : 1 }));
+    const tap = (x, y) => { id++; ev('pointerdown', x, y); ev('pointerup', x, y); return { ...p.hsv }; };
+    const ringAt = deg => { const a = deg * Math.PI / 180, m = (g.outer + g.inner) / 2; return [g.c + m * Math.cos(a), g.c + m * Math.sin(a)]; };
+    p.setHsv({ h: 200, s: 0.5, v: 0.5 });
+    const red = tap(...ringAt(-150)).h, yellow = tap(...ringAt(-90)).h, blue = tap(...ringAt(90)).h;
+    const keptSV = Math.abs(p.hsv.s - 0.5) < 1e-9 && Math.abs(p.hsv.v - 0.5) < 1e-9;
+    const near = (a, b) => Math.abs(a - b) < 0.02;
+    const w = tap(g.W.x + 1, g.W.y + 1.7), c = tap(g.C.x - 2, g.C.y), k = tap(g.K.x + 1, g.K.y - 1.7);
+    const mid = triPoint(g, 0.5, 0.5), m = tap(mid.x, mid.y);
+    // Land in the triangle, then drag far to the right and up, out of the wheel: s and v
+    // follow, clamped to the triangle (the top edge, from white to the pure hue); the hue
+    // does not move.
+    const hueBefore = p.hsv.h; id++;
+    ev('pointerdown', mid.x, mid.y); ev('pointermove', r.width * 2, -r.height); const out = { ...p.hsv }; ev('pointerup', r.width * 2, -r.height);
+    // Land on the ring at red, drag through the triangle to 6 o'clock: only the hue changes.
+    const svBefore = { s: p.hsv.s, v: p.hsv.v }; id++;
+    ev('pointerdown', ...ringAt(-150)); ev('pointermove', g.c, g.c + 5); ev('pointermove', ...ringAt(90)); const ring = { ...p.hsv }; ev('pointerup', ...ringAt(90));
+    check('K4', 'the wheel: on the ring, hue only (red at 10 o\'clock, yellow at 12, blue at 6); in the triangle, white, the pure hue and black at its corners, s and v clamped to its edge when dragged far outside; the zone where the pen lands holds for the whole drag; nothing painted',
+      round && (red < 0.5 || red > 359.5) && Math.abs(yellow - 60) < 0.5 && Math.abs(blue - 240) < 0.5 && keptSV
+      && w.v > 0.97 && w.s < 0.03 && c.v > 0.97 && c.s > 0.97 && k.v < 0.03 && near(m.s, 0.5) && near(m.v, 0.5)
+      && out.h === hueBefore && out.v > 0.97 && Math.abs(ring.h - 240) < 0.5 && ring.s === svBefore.s && ring.v === svBefore.v && app.dabs === dabs,
+      `round ${round}; ring: red ${red.toFixed(1)}°, yellow ${yellow.toFixed(1)}°, blue ${blue.toFixed(1)}°; corners: white s ${w.s.toFixed(2)} v ${w.v.toFixed(2)}, hue s ${c.s.toFixed(2)} v ${c.v.toFixed(2)}, black v ${k.v.toFixed(2)}; dragged out of the triangle: v ${out.v.toFixed(2)}, hue unchanged ${out.h === hueBefore}; ring drag through the triangle: hue ${ring.h.toFixed(1)}°, s and v unchanged ${ring.s === svBefore.s && ring.v === svBefore.v}`);
   }
   {
-    let list = [];
-    const cols = ['#ff0000', '#00ff00', '#0000ff', '#ff0000', '#111111', '#222222', '#333333', '#444444', '#555555', '#666666'].map(hexToRgb);
-    for (const c of cols) list = pushRecent(list, c);
-    let short = [];
-    for (const c of ['#ff0000', '#00ff00', '#0000ff', '#ff0000'].map(hexToRgb)) short = pushRecent(short, c);
-    check('K5', 'recent colours: newest first, no duplicates, at most 8', list.length === 8 && list[0] === '#666666' && new Set(list).size === 8 && list.indexOf('#ff0000') === 6 && short.join() === '#ff0000,#0000ff,#00ff00',
-      `${list.join(' ')}; red, green, blue, red again gives ${short.join(' ')}`);
+    // Favorites: tapping an empty slot saves the current color there; tapping a filled one
+    // picks it; the menu replaces or clears; dragging one slot onto another swaps them; they
+    // are kept between sessions, and a damaged record gives empty slots, not an error.
+    app.setFavorites(emptyFavorites());
+    const favs = document.getElementById('favorites');
+    const slot = i => favs.children[i].getBoundingClientRect();
+    let pid = 70;
+    const pen = (type, i, dx = 0, dy = 0, buttons = 1) => { const b = slot(i); favs.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: pid, pointerType: 'pen', isPrimary: true, clientX: b.left + b.width / 2 + dx, clientY: b.top + b.height / 2 + dy, pressure: 0.5, buttons, button: 0 })); };
+    const tapSlot = i => { pid++; pen('pointerdown', i); pen('pointerup', i, 0, 0, 0); };
+    p.setRgb({ r: 200, g: 40, b: 40 }); tapSlot(0);
+    p.setRgb({ r: 40, g: 40, b: 200 }); tapSlot(3);
+    const saved = app.favorites[0] === '#c82828' && app.favorites[3] === '#2828c8';
+    p.setRgb({ r: 0, g: 0, b: 0 }); tapSlot(0);
+    const picked = same(app.fg, { r: 200, g: 40, b: 40 });
+    // Drag slot 0 onto slot 5: they swap.
+    pid++; pen('pointerdown', 0); const b5 = slot(5), b0 = slot(0);
+    pen('pointermove', 0, b5.left - b0.left, 0); pen('pointerup', 0, b5.left - b0.left, 0, 0);
+    const swapped = app.favorites[0] === null && app.favorites[5] === '#c82828';
+    // The menu: clear slot 3.
+    app.openSlotMenu(3, 10, 10);
+    const clearBtn = [...document.getElementById('favMenu').children].find(b => b.textContent === 'Clear slot'); clearBtn?.click();
+    const cleared = app.favorites[3] === null;
+    // Kept between sessions; a damaged record gives empty slots.
+    const store = new Map(); store.getItem = k => store.get(k) ?? null; store.setItem = (k, v) => store.set(k, v);
+    saveFavorites(store, app.favorites); const back = loadFavorites(store);
+    store.set('favorites', '{not json'); const damaged = loadFavorites(store);
+    check('K5', 'favorites: a tap on an empty slot saves the current color, on a filled one picks it; dragging a slot onto another swaps them; the menu clears a slot; they are kept between sessions, and a damaged record gives 8 empty slots',
+      saved && picked && swapped && cleared && back.join() === app.favorites.join() && damaged.length === 8 && damaged.every(v => v === null),
+      `saved ${saved}, picked ${picked}, swapped ${swapped}, cleared ${cleared}; kept: ${back.join() === app.favorites.join()}; damaged record: ${damaged.filter(v => v === null).length} empty slots`);
   }
   {
-    // A colour joins "recent" when a stroke is made with it, not while the picker is dragged.
-    app.recent = [];
+    // Painting never changes the favorites (they are the artist's, not a history), and what
+    // is painted is exactly the color shown.
+    const before = app.favorites.join();
     p.setHsv({ h: 120, s: 1, v: 0.5 }); p.setHsv({ h: 130, s: 1, v: 0.5 }); p.setHsv({ h: 140, s: 1, v: 0.5 });
-    const afterPicking = app.recent.length;
     const cv = document.getElementById('canvas'), r = cv.getBoundingClientRect();
     const ev = (type, fx, fy, buttons = 1, pressure = 0.6) => cv.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 42, pointerType: 'pen', isPrimary: true, clientX: r.left + fx * r.width, clientY: r.top + fy * r.height, pressure, buttons }));
-    // One tap: a single dab. Its centre is fully covered, so it must be exactly the colour.
-    // (Where many anti-aliased canvas circles overlap, the colour can drift by 1/255 from
+    // One tap: a single dab. Its centre is fully covered, so it must be exactly the color.
+    // (Where many anti-aliased canvas circles overlap, the color can drift by 1/255 from
     // rounding as each is blended over the last; see the page.)
     ev('pointerdown', 0.4, 0.6, 1, 1); ev('pointerup', 0.4, 0.6, 0, 0);
-    const painted = app.colourAt(0.4 * r.width * devicePixelRatio, 0.6 * r.height * devicePixelRatio);
-    check('K6', 'a colour joins Recent when a stroke uses it, and what is painted is exactly the colour shown',
-      afterPicking === 0 && app.recent.length === 1 && app.recent[0] === rgbToHex(app.fg) && same(painted, app.fg),
-      `recent after dragging the picker ${afterPicking}, after a stroke ${app.recent.length}; painted ${rgbToHex(painted)}, shown ${rgbToHex(app.fg)}`);
+    const painted = app.colorAt(0.4 * r.width * devicePixelRatio, 0.6 * r.height * devicePixelRatio);
+    check('K6', 'painting and moving the picker never change the favorites, and what is painted is exactly the color shown',
+      app.favorites.join() === before && same(painted, app.fg),
+      `favorites unchanged: ${app.favorites.join() === before}; painted ${rgbToHex(painted)}, shown ${rgbToHex(app.fg)}`);
   }
   {
     const fg = { ...app.fg }, bg = { ...app.bg };
@@ -94,7 +132,7 @@ export async function runSelfTest(app) {
     cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 43, pointerType: 'pen', isPrimary: true, clientX: x, clientY: y, pressure: 0.5, buttons: 1 }));
     cv.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 43, pointerType: 'pen', isPrimary: true, clientX: x, clientY: y, pressure: 0, buttons: 0 }));
     window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' }));
-    check('K8', 'Alt + pen contact picks the exact colour under the pen and paints nothing', same(app.fg, { r: 255, g: 255, b: 0 }) && app.dabs === dabs, `picked ${rgbToHex(app.fg)}`);
+    check('K8', 'Alt + pen contact picks the exact color under the pen and paints nothing', same(app.fg, { r: 255, g: 255, b: 0 }) && app.dabs === dabs, `picked ${rgbToHex(app.fg)}`);
   }
   {
     // Why "value" is not brightness: pure yellow and pure blue both have HSV value 100%,

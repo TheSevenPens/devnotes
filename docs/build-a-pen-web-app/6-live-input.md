@@ -191,9 +191,9 @@ Decide it when the stroke starts. With a Wacom tablet and OpenTabletDriver in Ch
 
 **Decide what the eraser does, on purpose.** There are three reasonable choices: erase; draw like the tip; or ignore the eraser. Any of them is fine if it was chosen and written down. What goes wrong is not deciding: an app that checks only `pointerType` draws with the eraser as if it were the tip without anyone choosing that, and an app that starts strokes only for `buttons` 1, 2 or 4 does nothing at all when the pen is turned over (Kleki behaves this way). This gets missed because many people who write pen apps never hold a pen with an eraser end: Apple Pencil has none, and neither does a mouse. If you are one of them, test with a pen that has one, or at least decide from the table above.
 
-**A real eraser needs layers.** Erasing means removing paint so that what is underneath shows through: the paper, or the layers below. On a single flattened canvas, the only option is painting over with the background colour, which is a fake eraser that breaks as soon as the background is not plain. In this guide's layer stack it could be done properly, by compositing the eraser stroke onto the paint layer with destination-out instead of source-over, so the paper below shows.
+**A real eraser needs layers.** Erasing means removing paint so that what is underneath shows through: the paper, or the layers below. On a single flattened canvas, the only option is painting over with the background color, which is a fake eraser that breaks as soon as the background is not plain. In this guide's layer stack it could be done properly, by compositing the eraser stroke onto the paint layer with destination-out instead of source-over, so the paper below shows.
 
-**The reference does not erase.** It draws eraser strokes in **red** instead of the ink colour. That keeps the app simple and makes detection visible: if the eraser end draws black, detection has failed. Check I13 tests it.
+**The reference does not erase.** It draws eraser strokes in **red** instead of the ink color. That keeps the app simple and makes detection visible: if the eraser end draws black, detection has failed. Check I13 tests it.
 
 ## Showing the pen's values
 
@@ -239,7 +239,7 @@ Trusted pen input, with working pointer capture, can be sent through the Chrome 
 | I10 | Clear in the middle of a stroke, then more moves and a release: no ink | The abandoned stroke committed after Clear |
 | I11 | The brush preview appears while hovering and is gone after `pointerleave` | Preview left on screen after the pen leaves |
 | I12 | A mouse hovers over the canvas, then a pen arrives and draws, with no `pointerleave` for the mouse: the pen draws | Ownership locked by a hovering pointer, so the pen is ignored |
-| I13 | A stroke with the eraser bit (buttons 32, button 5) is drawn red; a tip stroke is drawn in the ink colour | Eraser treated as the tip |
+| I13 | A stroke with the eraser bit (buttons 32, button 5) is drawn red; a tip stroke is drawn in the ink color | Eraser treated as the tip |
 | I14 | One pointermove carrying four coalesced points and two predictions far off the line: the same samples and pixels as the four sent one by one; the predictions show ahead on the overlay, and are gone after lifting or a cancel | Predicted points painted; a prediction left on screen after the stroke |
 
 ### Three small test cases

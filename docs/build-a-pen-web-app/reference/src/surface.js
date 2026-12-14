@@ -50,7 +50,7 @@ export class Surface {
     return [this.px[i], this.px[i + 1], this.px[i + 2], this.px[i + 3]];
   }
 
-  // Source-over one premultiplied colour onto a pixel, scaled by coverage 0..1.
+  // Source-over one premultiplied color onto a pixel, scaled by coverage 0..1.
   blendPixel(i, r, g, b, a, coverage) {
     const k = coverage;
     const sa = a * k, inv = 1 - sa, p = this.px;

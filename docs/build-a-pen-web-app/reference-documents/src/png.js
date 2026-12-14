@@ -2,7 +2,7 @@
 //
 // Why encode PNG ourselves instead of with canvas.toBlob(): a 2D canvas keeps its pixels
 // premultiplied inside the browser, so putting straight pixels in and reading a PNG out
-// rounds every partly transparent colour on the way, and the round trip is not exact.
+// rounds every partly transparent color on the way, and the round trip is not exact.
 // The encoder is short: rows with a filter byte, compressed with deflate, in chunks.
 // In a browser, CompressionStream('deflate') and DecompressionStream('deflate') replace
 // zlib here (PNG uses the zlib wrapper, not raw deflate).
@@ -50,7 +50,7 @@ export function decodePng(bytes) {
     const len = dv.getUint32(p), type = String.fromCharCode(...bytes.subarray(p + 4, p + 8)), data = bytes.subarray(p + 8, p + 8 + len);
     if (type === 'IHDR') {
       w = dv.getUint32(p + 8); h = dv.getUint32(p + 12); ct = data[9];
-      if (data[8] !== 8 || !(ct in CHANNELS) || data[12] !== 0) throw new Error(`unsupported PNG (bit depth ${data[8]}, colour type ${data[9]}, interlace ${data[12]})`);
+      if (data[8] !== 8 || !(ct in CHANNELS) || data[12] !== 0) throw new Error(`unsupported PNG (bit depth ${data[8]}, color type ${data[9]}, interlace ${data[12]})`);
     }
     if (type === 'IDAT') idat.push(data);
     p += 12 + len;

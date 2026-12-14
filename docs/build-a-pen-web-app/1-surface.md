@@ -12,7 +12,7 @@ The surface is where pixels live. Everything else draws into it or reads from it
 
 * A buffer of a fixed integer width and height.
 * A pixel convention, written down. In the reference, pixel (i, j) covers the square from (i, j) to (i+1, j+1), and its centre is (i+0.5, j+0.5). Positions are floating point throughout. Nothing rounds a position to a whole pixel.
-* A colour convention. The reference stores premultiplied RGBA as floats from 0 to 1. Premultiplied colour makes compositing one multiply-add per channel, and floats avoid the rounding that builds up when many translucent dabs overlap in 8 bits.
+* A color convention. The reference stores premultiplied RGBA as floats from 0 to 1. Premultiplied color makes compositing one multiply-add per channel, and floats avoid the rounding that builds up when many translucent dabs overlap in 8 bits.
 * A few drawing operations: fill a rectangle, draw a round-ended line, stamp a round dab, and composite another surface onto this one.
 * Conversion of a region to 8-bit straight-alpha RGBA, which is what `ImageData` holds.
 
@@ -49,5 +49,5 @@ This is the check that answers "is that one-pixel jump in my line coming from th
 
 * **Drawing at integer positions.** `Math.round(x)` anywhere in a drawing path makes slow diagonal strokes faceted. See the "Faceted" symptom in [Diagnosing a bad stroke](../build-a-scribble-app/diagnosing-a-bad-stroke.md).
 * **Pixel corners versus pixel centres.** Code that treats (i, j) as the centre of pixel (i, j) draws everything half a pixel off. S2 catches this.
-* **Straight alpha during compositing.** Compositing straight-alpha colours with the premultiplied formula darkens edges. Convert once, at the display boundary.
+* **Straight alpha during compositing.** Compositing straight-alpha colors with the premultiplied formula darkens edges. Convert once, at the display boundary.
 * **Memory.** Four float RGBA layers at 2700 × 1700 device pixels (a 900 × 566 CSS-pixel canvas at scale 3) take about 300 MB. Use 8-bit or 16-bit layers, or allocate the stroke layer only for the stroke's bounding box, if that matters. The headless test page crashed at scale 3 until the tests stopped allocating extra full-size layers.

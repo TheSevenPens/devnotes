@@ -8,7 +8,7 @@ description: How selection and transform tools are laid out and used with a pen 
 
 ## The selection tools
 
-Painting apps group them the same way: **shape tools** (rectangle, ellipse), **freehand** (lasso, polygon), and **by colour** (magic wand). Each shows its options in a bar while it is chosen:
+Painting apps group them the same way: **shape tools** (rectangle, ellipse), **freehand** (lasso, polygon), and **by color** (magic wand). Each shows its options in a bar while it is chosen:
 
 ```
 [▭][◯][ ⌇ lasso ][⬠ polygon][✦ wand]  Mode: (New)(Add)(Subtract)(Intersect)  ☑ Anti-alias  Feather [ 0 ] px

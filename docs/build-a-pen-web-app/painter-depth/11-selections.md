@@ -6,7 +6,7 @@ description: Part 3, page 11. Selections as masks - shapes and lassos turned int
 
 > **Read alongside this page:** [6. Groups, clipping and masks](6-groups-clipping-and-masks.md#masks), because a selection is the same kind of thing as a layer mask, and [Selection and transform tools](../../painting-app-ui/selection-and-transform-tools.md) for how the tools are laid out and used with a pen.
 
-A **selection** marks part of the picture to work on: only there can paint go, and only that part moves when transformed. Artists select constantly: to recolour one area, to fix a face that came out too big, to paint shadows that stay inside a shape.
+A **selection** marks part of the picture to work on: only there can paint go, and only that part moves when transformed. Artists select constantly: to recolor one area, to fix a face that came out too big, to paint shadows that stay inside a shape.
 
 ## A selection is a mask
 
@@ -64,7 +64,7 @@ The connected area is found by a **flood fill**: the same one the fill bucket us
 
 ## Showing the selection
 
-The usual display is **marching ants**: a dashed outline, animated so it is visible on any colour. Draw it on the overlay canvas ([Layer 2](../2-layers.md#the-overlay)), never on the document:
+The usual display is **marching ants**: a dashed outline, animated so it is visible on any color. Draw it on the overlay canvas ([Layer 2](../2-layers.md#the-overlay)), never on the document:
 
 * Find the outline **once, when the selection changes**, not every frame. The simplest way follows pixel edges: wherever a pixel inside the selection (value 0.5 or more) is next to one outside, that edge is part of the outline. Join neighbouring edges into longer runs, so a rectangle comes out as four segments. (A grid method such as *marching squares* gives smoother diagonals, at more work.)
 * Each frame, only shift the dash pattern. Then the ants cost almost nothing while the artist paints inside the selection.
@@ -85,7 +85,7 @@ From the [selections reference](../reference-selections/README.md):
 ## Things that go wrong
 
 * **Selections kept as shapes,** tested by every tool with its own geometry: slow, and each tool gets edges slightly differently. Turn shapes into a mask once.
-* **Hard-edged selections** where anti-aliasing was expected: every recolour leaves a jagged edge.
+* **Hard-edged selections** where anti-aliasing was expected: every recolor leaves a jagged edge.
 * **A lasso that deselects when circled twice.** Even-odd, where non-zero was expected.
 * **Mode modifiers only on the keyboard.** A pen user without a keyboard cannot add to a selection.
 * **Marching ants recomputed every frame.** Their cost lands on every stroke painted inside the selection.

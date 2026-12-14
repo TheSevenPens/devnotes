@@ -1,7 +1,7 @@
-// The fill bucket: fill the area around a point with colour.
+// The fill bucket: fill the area around a point with color.
 //
 // The area is found on a *reference* picture: the current layer, or all visible layers
-// (to fill flat colour on a layer under the lineart). Then three things make fills usable
+// (to fill flat color on a layer under the lineart). Then three things make fills usable
 // for real lineart:
 //   tolerance   how different a pixel can be from the one tapped and still be filled
 //   closeGaps   lines are drawn by hand and have small breaks. Treat breaks up to this

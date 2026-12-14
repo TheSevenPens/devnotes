@@ -91,7 +91,7 @@ Shared code is organised like the guide, so each file maps to a page:
 | `shared/pressure/` | Pressure curves and smoothing | [Pressure and smoothing](../painter/3-pressure-and-smoothing.md) |
 | `shared/view/` | Pan, zoom, rotate, flip; screen ↔ document | [The view](../painter/1-view.md) |
 | `shared/document/` | The 8-bit layer stack, the stroke mask, tiles, undo | [Layers, eraser and undo](../painter/2-layers-and-undo.md) |
-| `shared/colour/` | Colour conversions (RGB, HSV, OKLCH); no picker | [Colour picker](../../painting-app-ui/colour-picker.md) |
+| `shared/color/` | Color conversions (RGB, HSV, OKLCH); no picker | [Color picker](../../painting-app-ui/colour-picker.md) |
 | `shared/replay/` | Loading Stroke Corpus and other recordings, replaying them | [Layer 4](../4-recordings.md) |
 
 Two rules make this work:

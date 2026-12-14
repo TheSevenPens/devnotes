@@ -31,7 +31,7 @@ A vector stroke is kept as:
 | **Anchors** | Points the line passes through, in document pixels, each with two **handles**: the line leaves an anchor towards its *out* handle and arrives at the next from that one's *in* handle. Between two anchors the line is a **cubic Bézier** curve, defined by the two anchors and the two handles between them. An anchor marked **corner** has independent handles, so the line can turn sharply there; otherwise the handles line up and the line is smooth |
 | **Pressure** at each anchor | Between anchors, it changes evenly along the curve's parameter `t` (below) |
 | **Closed** | The last anchor joins the first: a shape |
-| **The brush** | Size, colour, opacity and the brush's own settings, copied into the stroke, so it draws the same way even after the artist changes their brush |
+| **The brush** | Size, color, opacity and the brush's own settings, copied into the stroke, so it draws the same way even after the artist changes their brush |
 | **Seed** | The number every random choice for this stroke starts from (below) |
 | **Engine** | The version of the drawing rules that drew it (below) |
 
@@ -124,7 +124,7 @@ The reference fits 300 such strokes, at 1 to 3.5 document pixels per step, with 
 
 ## Showing the paths
 
-Clip Studio Paint can show each vector stroke's **path**, its centre line, as a thin line drawn over the ink, in a colour that stands out from it (orange-red by default, and the artist can change it). Zoomed in far enough, it also shows the **anchors** as small squares. Artists use it all the time on vector layers: it shows where a stroke really begins and ends, which is what the vector eraser goes by (the round end of thick ink reaches well past the end of the path); it shows whether two lines really cross or only touch with their ink ([page 18](18-vector-erasers.md#centre-lines-cross-not-ink)); and it shows where the anchors are before editing them ([page 19](19-editing-vector-strokes.md)).
+Clip Studio Paint can show each vector stroke's **path**, its centre line, as a thin line drawn over the ink, in a color that stands out from it (orange-red by default, and the artist can change it). Zoomed in far enough, it also shows the **anchors** as small squares. Artists use it all the time on vector layers: it shows where a stroke really begins and ends, which is what the vector eraser goes by (the round end of thick ink reaches well past the end of the path); it shows whether two lines really cross or only touch with their ink ([page 18](18-vector-erasers.md#centre-lines-cross-not-ink)); and it shows where the anchors are before editing them ([page 19](19-editing-vector-strokes.md)).
 
 ![A thick black stroke in Clip Studio Paint, with its path shown as a thin orange line along its middle, stopping well inside the round ends of the ink.](images/csp-path-display.png)
 
@@ -137,7 +137,7 @@ In this app:
 * **Draw it from the curves themselves.** A view transform (pan, zoom, rotate, mirror) turns a cubic Bézier into a cubic Bézier, so transform each anchor and handle to the screen and draw with the canvas's `bezierCurveTo()`: the path is smooth at every zoom. (Clip Studio Paint's looks slightly faceted, as if drawn through points; a smooth one is better.) Keep each stroke's path as a `Path2D` in document coordinates, and draw them all with the view's transform and a line width of one CSS pixel divided by the zoom.
 * **Anchors as squares** (about 5 CSS pixels), drawn when they are far enough apart on screen to tell apart, about 12 CSS pixels on average for the strokes in view, and always while the control point tool is active. A corner anchor can be drawn hollow, so corners are visible.
 * **Which strokes:** those on the current vector layer by default; an option shows every visible vector layer's. This is what Clip Studio Paint does (confirmed by Seven, 13 December 2026).
-* **Controls:** *View → Show vector paths* (on or off, remembered), and the path colour in the app's settings. Pick a default that stands out from black ink and white paper; the artist changes it for other ink colours.
+* **Controls:** *View → Show vector paths* (on or off, remembered), and the path color in the app's settings. Pick a default that stands out from black ink and white paper; the artist changes it for other ink colors.
 * **While the pen is down**, the stroke in progress has no path yet; its path appears when it is fitted, at pen-up. During an eraser swipe, show the paths of the result so far.
 * **Speed:** draw only strokes whose bounding boxes are in view, and redraw the overlay only when the view, the strokes or the setting change, not every frame. A page of 2000 strokes must not slow panning.
 

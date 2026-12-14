@@ -1,5 +1,5 @@
 ---
-description: The layout of a painting app's window - menu bar, canvas, a sidebar of collapsible sections, a status bar with the view controls - built once, from the first painter stage, and filled in stage by stage; with a shortcut registry, the brush and eraser keys artists expect, and rules that keep the canvas from moving.
+description: The layout of a painting app's window - menu bar, tab strip, a left dock for tools, tool options and color, the canvas, a right dock for layers, a status bar with the view controls - built once, from the first painter stage, and filled in stage by stage; with icon buttons, light and dark themes, a shortcut registry, the brush and eraser keys artists expect, and rules that keep the canvas from moving.
 ---
 
 # The app shell
@@ -14,50 +14,52 @@ So **build the shell in the first painter stage (2A)**, with menus that start ne
 ## The layout
 
 ```
-┌────────────────────────────────────────────────────────────────────────────┐
-│ File   Edit   Layer   Select   View   Help                                  │  menu bar
-├────────────────────────────────────────────────────────────────────────────┤
-│ [ Portrait • ×] [ pose-ref.jpg ×]  [+]                                   ▾ │  tab strip
-├──────────────────────────────────────────────────────┬─────────────────────┤
-│                                                      │ ▾ TOOLS             │
-│                                                      │ [✎][⬚][▧][◉][⤢]     │
-│                                                      ├─────────────────────┤
-│                                                      │ ▾ TOOL OPTIONS      │
-│                                                      │ (changes with the   │
-│                 Drawing canvas                       │  tool: brush, select│
-│            (view canvas + overlay canvas)            │  fill, eyedropper,  │
-│                                                      │  transform)         │
-│                                                      ├─────────────────────┤
-│                                                      │ ▾ COLOUR            │
-│                                                      ├─────────────────────┤
-│                                                      │ ▾ LAYERS  [+][📁]…  │
-│                                                      │ (takes the height   │
-│                                                      │  the others leave)  │
-├──────────────────────────────────────────────────────┴─────────────────────┤
-│ 67% · 0° · Round 16 px · Layer 2 · undo 12 MB   │ Fit 100% − [67% ▾] + ⟲ 0° ⟳ ⇋ ⇅ │  status bar
-└────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│ File   Edit   Layer   Select   View   Help                                        │  menu bar
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ [ Portrait • ×] [ pose-ref.jpg ×]  [+]                                         ▾ │  tab strip
+├────────────────────┬────────────────────────────────────────┬────────────────────┤
+│ ▾ TOOLS            │                                        │ ▾ LAYERS [+▾][⧉][🗑]│
+│ [✎][⬚][▧][◉][⤢]    │                                        │ [Normal ▾] [↳ Clip] │
+│ ▾ BRUSH OPTIONS  ⋯ │                                        │ Opacity [=====•]   │
+│ (changes with the  │           Drawing canvas               │ ≡ 👁 Ink            │
+│  tool)             │    (view canvas + overlay canvas)      │ ≡ 👁 Flats          │
+│ ▾ COLOR            │                                        │ ≡ 👁 Sketch         │
+│  hue ring and      │                                        │   Paper            │
+│  triangle          │                                        │                    │
+│  favorites         │                                        │ Painting on: [L][M]│
+├────────────────────┴────────────────────────────────────────┴────────────────────┤
+│ 67% · 0° · Round 16 px · Layer 2 · memory 12 MB      │ Fit 100% − [67% ▾] + ⟲ 0° ⟳ ⇋ ⇅ │  status bar
+└──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 | Region | What goes there |
 | --- | --- |
 | **Menu bar** | `File`, `Edit`, `Layer`, `Select`, `View`, `Help`. Every command lives in a menu, with its shortcut shown beside it, even if it also has a button. Menus may start with one or two items; later stages add to them |
 | **Tab strip** | One tab per open document: its name, a **•** for unsaved changes, **×** to close; **+** for a new document ([Documents and tabs](../build-a-pen-web-app/documents/14-documents-and-tabs.md#tabs)). From 2A, with the one document; it holds still when documents are added in stage 4 |
-| **Canvas** | As large as possible. Nothing else changes its size or position, except the window and *hide the panels* (Tab) |
-| **Sidebar** | Collapsible sections, each with a header that folds it: **Tools**, **Tool options** (whose contents change with the tool), **Colour**, **Layers**. Layers takes whatever height the others leave, so folding them gives it room. When a tool needs its options visible (Transform's Apply and Cancel), its section opens itself |
-| **Status bar** | Left: what the artist is working with (zoom, angle, brush and size, current layer, undo memory). Right: the view controls (Fit, 100%, zoom out, the zoom menu, zoom in, rotation, mirroring), where artists look for them |
+| **Left dock** | Collapsible sections, each with a header that folds it: **Tools**, **Tool options** (whose contents change with the tool), **Color**. When a tool needs its options visible (Transform's Apply and Cancel), its section opens itself |
+| **Canvas** | Between the docks, as large as possible. Nothing else changes its size or position, except the window and *hide the panels* (Tab) |
+| **Right dock** | **Layers**, with the whole height to itself |
+| **Status bar** | Left: what the artist is working with (zoom, angle, brush and size, current layer, memory). Right: the view controls (Fit, 100%, zoom out, the zoom menu, zoom in, rotation, mirroring), where artists look for them |
+
+![The Gemini build of stage 5B before the stage 5 UI session: one sidebar on the right holds tools, brush options, the color square and the layers, and has to scroll.](images/shell-before-stage-5-ui.png)
+
+![The same app after the session: tools, brush options and the color wheel in a left dock, layers in a right dock, icon-only tool buttons.](images/shell-after-stage-5-ui.png)
+
+**Why two docks.** With tools, tool options, color and layers in one sidebar, the sidebar is taller than the window and has to scroll, so a control the artist wants is often out of sight. Splitting them, tools and color on the left and layers on the right, as Clip Studio Paint does, removes the scrolling (Seven, in the stage 5 UI session, devnotes #105). Each dock is a fixed width (the guide's app: about 285 and 295 CSS pixels) and scrolls on its own only if a window is very short.
 
 ### Filling it in, stage by stage
 
 | Stage | Adds |
 | --- | --- |
-| **2A** | The whole shell, with one tab, *Untitled*. Menus: `Edit` (Undo, Redo), `View` (Fit, 100%, zoom, rotate, mirror), `Help` (*Notes and known limitations*). Tools: Brush, Eraser. Tool options: the brush settings, as plain controls. Colour: a plain colour field. Layers: the plain list. Status bar with the view controls |
-| **2B** | `File` (Import, Export). `Edit` gains Clear (Backspace). `Help` gains *Keyboard shortcuts* (from the shortcut registry, below). Tools gain the Eyedropper as a tool of its own, usable with the pen. Tool options become the real brush panel and *Brush settings…*; Colour becomes the colour picker; Layers the full panel |
-| **3A** | `Layer` menu (new layer, group, mask, adjustment, clip, merge). Layers becomes the tree, with the blend menu |
+| **2A** | The whole shell, both docks, with one tab, *Untitled*. Menus: `Edit` (Undo, Redo), `View` (Fit, 100%, zoom, rotate, mirror, **Theme: System, Light, Dark**), `Help` (*Notes and known limitations*). Tools: Brush, Eraser, as icon buttons. Tool options: the brush settings, as plain controls. Color: a plain color field. Layers: the plain list. Status bar with the view controls. The UI's colors as theme variables from the start (below) |
+| **2B** | `File` (Import, Export). `Edit` gains Clear (Backspace). `Help` gains *Keyboard shortcuts* (from the shortcut registry, below). Tools gain the Eyedropper as a tool of its own, usable with the pen. Tool options become the real brush panel: the brushes as icon buttons, a paint or erase switch, the **promoted settings** (size and opacity by default), and *Settings…* in the section header for the full editor, whose settings each have an eye to promote them ([Brush settings](brush-settings.md#promoting-settings-to-the-brush-panel)). Color becomes the picker: the hue ring and triangle, foreground and background, hex, and the **favorites** ([Color picker](colour-picker.md)). Layers becomes the full panel, with the **layer menu** on right-click ([Layer management](layer-management.md#the-layer-menu)) |
+| **3A** | `Layer` menu (new layer, group, mask, adjustment, clip, **Merge Down**, Ctrl+E). Layers becomes the tree, with the blend menu and clip above the list and *Painting on: Layer, Mask* below it; the layer menu gains clip, masks, Wrap in New Group and Merge Down |
 | **3B** | Smudge and Blender in the brush list; *Brush settings…* gains dynamics, tips, textures, stabiliser and symmetry, inside the same Tool options |
 | **3C** | `Select` menu (all, none, reselect, invert, grow, shrink, feather, hide selection). Tools gain Select (remembering the last of rectangle, ellipse, lasso, polygon, magic wand), Fill and Transform, each with its options in the same Tool options section |
 | **4A** | Tabs for several documents. `File` gains New…, Open image… and Close; `View` gains Next and Previous document. The status bar's memory figure covers every open document |
 | **4B** | `File` gains Open…, Open recent, Save, Save as…; saving progress in the status bar; `Help` gains Storage |
-| **5A** | `Layer` gains New vector layer, Reference, Rasterize. `View` gains Show vector paths. The Eraser's options gain Mode and Scope on vector layers |
+| **5A** | `Layer` gains New vector layer, Reference, Rasterize (and the layer menu with them). `View` gains Show vector paths. The Eraser's options gain Mode and Scope on vector layers |
 | **5B** | Tools gain Shape, Object and Control point (and Connect); the Fill bucket's options gain Fill up to vector path |
 
 No stage moves a region. If a stage seems to need a new one, that is a finding worth reporting.
@@ -66,13 +68,23 @@ No stage moves a region. If a stage seems to need a new one, that is a finding w
 
 The pen lands where the artist aims only if the canvas stays put.
 
-* **Switching tools never moves the canvas.** A tool options bar that appears only for some tools shifts the canvas by its height every time; the Gemini build's trusted-input check missed its target by 36 pixels for exactly this reason. Tool options belong in the sidebar section, or in a strip of fixed height that is always there.
+* **Switching tools never moves the canvas.** A tool options bar that appears only for some tools shifts the canvas by its height every time; the Gemini build's trusted-input check missed its target by 36 pixels for exactly this reason. Tool options belong in their section of the left dock, or in a strip of fixed height that is always there.
 * **Menus and pop-ups float above everything**, in `position: fixed`, placed from their button's `getBoundingClientRect()` and kept inside the window. Inside a scrolling container they get clipped, and a menu that opens out of sight looks like a dead button ([Verifying](../build-a-pen-web-app/7-verifying.md#other-things-the-test-runs-found)).
-* **Folding a sidebar section** changes only the sidebar.
+* **Folding a section** changes only its dock.
 
 ## Icons
 
-Use simple inline SVG icons drawn with `currentColor`, so they follow the theme and look the same on every system. Avoid emoji: they look different on each operating system, and some mislead. A water drop means blur, water or smudge in painting apps; the Gemini build used one for the eyedropper. Give every icon button a text label in its tooltip, with its shortcut.
+**Tool and brush buttons are icons only**, with no text under them: a row of icons takes far less room than labelled buttons, and it is how Clip Studio Paint does it (Seven, devnotes #105). Use simple inline SVG icons drawn with `currentColor`, so they follow the theme and look the same on every system. Avoid emoji: they look different on each operating system, and some mislead. A water drop means blur, water or smudge in painting apps; the Gemini build used one for the eyedropper. Give every icon button a text label in its tooltip, with its shortcut, and the same text as its accessible name (`aria-label`), since there is no visible label to read. Make the buttons at least 28 CSS pixels high, with the icon about 16, so a pen can hit them.
+
+## Themes
+
+Offer **light and dark**, and **System**, which follows the operating system and changes with it while the app is open (`prefers-color-scheme`). Put them in `View`, with a check beside the one in use, and keep the choice as a preference.
+
+**Build it in 2A, not later.** Theming an app after the fact means finding every hard-coded color in it. From the first stage, define every color the interface uses (panels, borders, text, the accent, hover and selected states, warnings, menus' shadows) as a CSS custom property on `:root`, and give the light theme its own values under `:root[data-theme="light"]`. Then a theme is one attribute.
+
+![The light theme of the same app.](images/shell-light-theme.png)
+
+**The theme never changes the picture.** Document pixels, the paper, exports and the eyedropper read the document, not the screen around it; only the interface and the empty area around the canvas change. Check it: export with each theme and compare the files byte for byte.
 
 ## The shortcut registry
 
@@ -111,6 +123,7 @@ The usual defaults; keep them unless there is a reason not to.
 | `I`, or hold Alt | The eyedropper (Alt: only while held, while painting) | 2B |
 | Backspace or Delete | Clear the current layer, inside the selection if there is one | 2B |
 | Tab | Hide the panels | 2B |
+| Ctrl+E | Merge down | 3A |
 | Ctrl+A, Ctrl+D, Ctrl+Shift+D, Ctrl+Shift+I | Select all, deselect, reselect, invert selection | 3C |
 | Ctrl+T | Transform | 3C |
 | Ctrl+X, Ctrl+C, Ctrl+V | Cut, copy, paste as a new layer | 3C |

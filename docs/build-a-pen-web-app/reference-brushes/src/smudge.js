@@ -14,12 +14,12 @@
 // length 0 would keep most of it at high strength.
 // strength: how much of the carried paint goes down (pressure usually drives it).
 // length:   how much of the carried paint it keeps from one dab to the next: 0 picks up
-//           everything fresh each dab (short smears), near 1 drags colour a long way.
-// A blender also mixes some of the brush colour into what it carries (wet paint).
+//           everything fresh each dab (short smears), near 1 drags color a long way.
+// A blender also mixes some of the brush color into what it carries (wet paint).
 //
 // Mixing is done on premultiplied values. That way smudging paint into a transparent area
-// drags colour and alpha together, and never darkens it: transparent pixels have no
-// colour to mix in.
+// drags color and alpha together, and never darkens it: transparent pixels have no
+// color to mix in.
 
 export function makeLayer(w, h) { return { w, h, px: new Uint8ClampedArray(w * h * 4) }; }
 export function put(l, x, y, [r, g, b], a = 1) { l.px.set([r * a, g * a, b * a, a].map(v => Math.round(v * 255)), (y * l.w + x) * 4); }
@@ -54,7 +54,7 @@ export class SmudgeBrush {
     for (let i = 0; i < fresh.length; i++) this.carried[i] = fresh[i] + (this.carried[i] - fresh[i]) * this.length;
   }
 
-  // What is under the dab, as a patch (premultiplied, 0..1), with the blender's colour mixed in.
+  // What is under the dab, as a patch (premultiplied, 0..1), with the blender's color mixed in.
   #sample(x, y) {
     const l = this.layer, R = Math.ceil(this.radius + 1), size = 2 * R + 1, fresh = new Float32Array(size * size * 4);
     for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
@@ -62,7 +62,7 @@ export class SmudgeBrush {
       const q = (py * l.w + px) * 4, c = (j * size + i) * 4;
       for (let ch = 0; ch < 4; ch++) fresh[c + ch] = this.sample === 'all' ? this.source[q + ch] : l.px[q + ch] / 255;
       if (this.blend > 0) {
-        // A blender: mix the brush colour (opaque) into what it picks up.
+        // A blender: mix the brush color (opaque) into what it picks up.
         const b = this.blend, col = this.color;
         for (let ch = 0; ch < 3; ch++) fresh[c + ch] = fresh[c + ch] * (1 - b) + col[ch] * b;
         fresh[c + 3] = fresh[c + 3] * (1 - b) + b;

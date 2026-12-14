@@ -10,9 +10,9 @@ description: Draft. The spec for stage 4A of the agent-build exercise - document
 
 ## What it is for
 
-An artist paints with a reference open beside the painting: a photo of a pose, a colour study, an earlier version. 4A lets them open both, switch between them with the brush still in hand, pick colours from one and paint with them in the other, and copy part of one into the other. Nothing is saved to disk yet (4B); the work is in tracking, for each document, what is its own and whether it has changes to lose.
+An artist paints with a reference open beside the painting: a photo of a pose, a color study, an earlier version. 4A lets them open both, switch between them with the brush still in hand, pick colors from one and paint with them in the other, and copy part of one into the other. Nothing is saved to disk yet (4B); the work is in tracking, for each document, what is its own and whether it has changes to lose.
 
-**The workflow it must support:** make a new 2480 × 3508 document (the A4 preset); open a photo as a second document; pick a colour from the photo; switch back and paint with it; select part of the photo, copy, switch, paste it as a new layer and move it; undo in each document independently; close the photo (not asked: no changes); try to close the painting (asked, Cancel keeps it).
+**The workflow it must support:** make a new 2480 × 3508 document (the A4 preset); open a photo as a second document; pick a color from the photo; switch back and paint with it; select part of the photo, copy, switch, paste it as a new layer and move it; undo in each document independently; close the photo (not asked: no changes); try to close the painting (asked, Cancel keeps it).
 
 ## Read first
 
@@ -43,7 +43,7 @@ An artist paints with a reference open beside the painting: a photo of a pose, a
 
 | Element | What it does |
 | --- | --- |
-| File → New… (and **+** on the tab strip) | The new document dialog of [page 14](../documents/14-documents-and-tabs.md#making-a-new-document): name, preset, width and height in pixels, swap, background (white, transparent, a colour), the memory a layer will take and what is left. Create is disabled, with the reason beside the field, for sizes that are not whole numbers from 1 to 16384, or do not fit in memory. The new document opens in a tab to the right of the front one, fitted |
+| File → New… (and **+** on the tab strip) | The new document dialog of [page 14](../documents/14-documents-and-tabs.md#making-a-new-document): name, preset, width and height in pixels, swap, background (white, transparent, a color), the memory a layer will take and what is left. Create is disabled, with the reason beside the field, for sizes that are not whole numbers from 1 to 16384, or do not fit in memory. The new document opens in a tab to the right of the front one, fitted |
 | File → Open image… | Opens a PNG, JPEG or WebP as a new document of its size, one layer, with no file (so Save asks where), and no unsaved changes until it is edited (so closing an untouched reference does not ask). Also by dropping an image on the canvas. (Dropping on the Layers panel imports it as a layer, as in 3A) |
 | Tab | The document's name; **•** when it has unsaved changes; **×** closes it. Click to bring it to the front. The window title shows the front document's name and mark |
 | ▾ at the end of the strip | Lists every open document; shown when the tabs do not fit (the strip scrolls) |
@@ -51,14 +51,14 @@ An artist paints with a reference open beside the painting: a photo of a pose, a
 | Empty window | When no document is open: *New…* and *Open image…* buttons. Tools that need a document are disabled |
 | View → Next document, Previous document | Keys only where the browser lets them through ([page 14](../documents/14-documents-and-tabs.md#keys)) |
 | Copy, paste between documents | The clipboard from 3C is the app's, not a document's: copy in one, paste in another as a new layer, at the same position, as a floating selection to move |
-| Eyedropper | Picks from the front document; the colour it picks is the app's, so it is there in every tab |
+| Eyedropper | Picks from the front document; the color it picks is the app's, so it is there in every tab |
 | Status bar | *Memory*: layers and undo of all open documents, against one budget. It replaces the *undo* figure the status bar had since 2A |
 
-Everything from earlier stages works in every document, independently: layers, history, view, selection, transforms, the brush cache. The tools, brushes, their settings, colours and panels are the app's, the same in every tab.
+Everything from earlier stages works in every document, independently: layers, history, view, selection, transforms, the brush cache. The tools, brushes, their settings, colors and panels are the app's, the same in every tab.
 
 ## Rules
 
-* **Each document keeps its own** layers, view, history, selection and unsaved state; **the app** keeps tools, brushes, colours, panels and shortcuts ([the table](../documents/14-documents-and-tabs.md#what-belongs-to-a-document-and-what-to-the-app)). Switching shows a document exactly as it was left.
+* **Each document keeps its own** layers, view, history, selection and unsaved state; **the app** keeps tools, brushes, colors, panels and shortcuts ([the table](../documents/14-documents-and-tabs.md#what-belongs-to-a-document-and-what-to-the-app)). Switching shows a document exactly as it was left.
 * **Unsaved changes follow the history:** undoing back to the saved position (for now: to when it was made or opened) clears the •. View changes do not set it.
 * **Nothing switches documents during a stroke** or an unapplied transform.
 * **One memory budget** for all documents. Before making or opening a document, check it fits; never leave a half-made one.
@@ -81,7 +81,7 @@ As well as [stage 4's](stage-4-documents.md#known-limitations):
 2. **Tests that combine features:**
    * **The workflow** above, start to finish, with pixel checks after each step.
    * **Independence:** with two documents of different sizes, a stroke, a fill, a selection, a transform and five undos in one change no pixel, setting or history in the other; switching back restores zoom, pan, rotation and mirroring exactly.
-   * **The brush is the app's:** change brush, size and colour in one document, switch: the same in the other.
+   * **The brush is the app's:** change brush, size and color in one document, switch: the same in the other.
    * **Memory:** with a small budget set for the test, a new document that would not fit is refused with the reason, and nothing is made; closing a document frees its memory (the figure goes down).
    * **Keys:** each document command from the menu and the tab strip; which shortcuts reach the page in this browser, recorded in the app's notes.
 3. **Speed:** switching between two 4000 × 3000 documents of ten layers shows the other document within a quarter of a second; the first stroke after switching is as fast as any.

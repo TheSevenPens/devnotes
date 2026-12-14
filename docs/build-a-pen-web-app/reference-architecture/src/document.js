@@ -33,10 +33,10 @@ export class Document {
   }
   redo() { const s = this.redoStack.pop(); if (s) { s.do(); this.undoStack.push(s); } }
 
-  // The colour under a point: the top mark there, else paper.
-  colourAt(x, y) {
+  // The color under a point: the top mark there, else paper.
+  colorAt(x, y) {
     const l = this.layer();
-    for (let i = l.marks.length - 1; i >= 0; i--) if (l.marks[i].points.some(p => Math.hypot(p.x - x, p.y - y) <= l.marks[i].size / 2)) return l.marks[i].colour;
+    for (let i = l.marks.length - 1; i >= 0; i--) if (l.marks[i].points.some(p => Math.hypot(p.x - x, p.y - y) <= l.marks[i].size / 2)) return l.marks[i].color;
     return '#ffffff';
   }
   serialise() { return JSON.stringify({ w: this.width, h: this.height, layers: this.layers }); }

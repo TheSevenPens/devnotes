@@ -1,10 +1,10 @@
 ---
-description: Three brushes that each test something different (a hard round brush, an airbrush that can build up while the pen is still, a tilt pencil with paper grain), the basic tools (colour, eyedropper, shortcuts, PNG export), and the real-pen test that ends Part 2.
+description: Three brushes that each test something different (a hard round brush, an airbrush that can build up while the pen is still, a tilt pencil with paper grain), the basic tools (color, eyedropper, shortcuts, PNG export), and the real-pen test that ends Part 2.
 ---
 
 # 4. Brushes and tools
 
-> **Read alongside this page:** [Brush engine](../5-brush-engine.md) from Part 1, which this page builds on; [Performance](../performance.md), especially [Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size); and [Colour picker](../../painting-app-ui/colour-picker.md) for the colour controls.
+> **Read alongside this page:** [Brush engine](../5-brush-engine.md) from Part 1, which this page builds on; [Performance](../performance.md), especially [Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size); and [Color picker](../../painting-app-ui/colour-picker.md) for the color controls.
 
 Part 1's brush engine had one brush with options. The painter has three, chosen because each one tests a different part of the app. Getting all three right means the engine, the view and the input are right; a fourth brush adds little.
 
@@ -44,7 +44,7 @@ Check T2 tests the ellipse (stretched along the tilt, round when upright); V8 on
 
 ## Each brush keeps its own settings
 
-Size, opacity, minimum width, taper and the **pressure curve** ([Editing the curve](3-pressure-and-smoothing.md#editing-the-curve)) belong to each brush. Switching brushes brings that brush's settings back, both on screen and in what it paints. Flow, spray rate and *spray while held still* belong only to the airbrush, and grain only to the pencil; show only the controls that apply to the chosen brush. Colour and the view are shared by all brushes. In the reference, smoothing is shared too; giving each brush its own is an equally good choice, as long as it is written down. These settings are preferences: Undo does not touch them.
+Size, opacity, minimum width, taper and the **pressure curve** ([Editing the curve](3-pressure-and-smoothing.md#editing-the-curve)) belong to each brush. Switching brushes brings that brush's settings back, both on screen and in what it paints. Flow, spray rate and *spray while held still* belong only to the airbrush, and grain only to the pencil; show only the controls that apply to the chosen brush. Color and the view are shared by all brushes. In the reference, smoothing is shared too; giving each brush its own is an equally good choice, as long as it is written down. These settings are preferences: Undo does not touch them.
 
 ## Hardness
 
@@ -78,11 +78,11 @@ All three remove paint from the active layer ([A real eraser](2-layers-and-undo.
 
 ## Tools
 
-* **Colour.** A colour input. The reference keeps colour as three numbers 0..1.
-* **Eyedropper.** Hold Alt and touch the canvas with the pen (or click with a mouse): the colour of the composite under the pen becomes the brush colour, and nothing is painted. Read the colour from the document's own layer data (composite one pixel), not from the screen canvas, which would mean reading a canvas back (see [Performance](../performance.md#traps)) and would give a resampled colour when zoomed out. Check T3.
-* **What a contact does is decided when it starts.** Space held: pan. Alt held: pick a colour. Otherwise: paint or erase. Releasing the key mid-stroke does not change it.
-* **Shortcuts.** Space + drag to pan, Alt to pick a colour, `[` and `]` for brush size, the wheel to zoom about the cursor, Ctrl+Z to undo, Ctrl+Shift+Z or Ctrl+Y to redo. Prevent the browser's default for Space (it scrolls) and Alt (it can focus the menu bar). Ignore key presses while a text field has focus.
-* **PNG export.** The off-screen document canvas already holds the composite at full size ([page 1](1-view.md#drawing-the-view)), so export is `canvas.toBlob(..., 'image/png')`, after bringing it up to date. Check T4 decodes the PNG and checks its size and a pixel. The reference exports on the paper colour; exporting with transparency would composite without the paper.
+* **Color.** A color input. The reference keeps color as three numbers 0..1.
+* **Eyedropper.** Hold Alt and touch the canvas with the pen (or click with a mouse): the color of the composite under the pen becomes the brush color, and nothing is painted. Read the color from the document's own layer data (composite one pixel), not from the screen canvas, which would mean reading a canvas back (see [Performance](../performance.md#traps)) and would give a resampled color when zoomed out. Check T3.
+* **What a contact does is decided when it starts.** Space held: pan. Alt held: pick a color. Otherwise: paint or erase. Releasing the key mid-stroke does not change it.
+* **Shortcuts.** Space + drag to pan, Alt to pick a color, `[` and `]` for brush size, the wheel to zoom about the cursor, Ctrl+Z to undo, Ctrl+Shift+Z or Ctrl+Y to redo. Prevent the browser's default for Space (it scrolls) and Alt (it can focus the menu bar). Ignore key presses while a text field has focus.
+* **PNG export.** The off-screen document canvas already holds the composite at full size ([page 1](1-view.md#drawing-the-view)), so export is `canvas.toBlob(..., 'image/png')`, after bringing it up to date. Check T4 decodes the PNG and checks its size and a pixel. The reference exports on the paper color; exporting with transparency would composite without the paper.
 
 ## Speed
 
@@ -102,7 +102,7 @@ PF6 also checks that committing marks nothing for redisplay. The times are repor
 | --- | --- | --- |
 | T1 | By default the airbrush adds nothing while held still; with *spray while held still* on, it builds up over 0.6 s of simulated time with no samples | Spraying by default; an airbrush that only paints when events arrive |
 | T2 | The pencil dab is stretched along the tilt (by more than 1.6×) and round when the pen is upright | A pencil that ignores how far the pen leans |
-| T3 | Alt + pen contact picks the exact colour of the composite and paints nothing | No eyedropper, or one that paints too |
+| T3 | Alt + pen contact picks the exact color of the composite and paints nothing | No eyedropper, or one that paints too |
 | T4 | The exported PNG is the document's size and holds the document's pixels | Exporting the view, or a stale document canvas |
 | T5 | Round set to 10% to 80% and Pencil left straight: 5%, 45% and 80% pressure give Round widths of 0, 16 and 32 pixels (size 32), Pencil's curve is unchanged and Pencil still paints at 5%, and the eraser end erases without changing the chosen brush | One curve shared by all brushes; the eraser end switching brushes for good |
 | T6 | The curve editor's plot is square within one device pixel; the top node drags to 70%; the bottom node dragged past it stops 1% short; no ink and no undo step | A stretched plot; nodes that cross; an editor that paints |

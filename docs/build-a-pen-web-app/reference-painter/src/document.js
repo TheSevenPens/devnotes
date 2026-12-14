@@ -5,9 +5,9 @@
 //   drawing reference (Layers 1 to 6) used 32-bit floats, 16 bytes a pixel, which is
 //   fine at screen size but not at an artist's size: a 4000 x 4000 float layer is 256 MB,
 //   and an app needs several. In 8 bits it is 64 MB. The cost is precision: very faint
-//   colour (alpha near 0) keeps fewer colour levels. Krita's default is 8-bit too.
-// * The stroke being drawn is not a full colour layer. It is a coverage mask, one float
-//   per pixel, 0..1. Every dab in a stroke has the same colour, so the colour is applied
+//   color (alpha near 0) keeps fewer color levels. Krita's default is 8-bit too.
+// * The stroke being drawn is not a full color layer. It is a coverage mask, one float
+//   per pixel, 0..1. Every dab in a stroke has the same color, so the color is applied
 //   once, when the stroke is shown or committed. Dabs combine in the mask (the larger
 //   coverage wins, or, for an airbrush, they build up), and the stroke's opacity is
 //   applied once on top. This is the same "stroke layer" idea as Layer 2, smaller.
@@ -294,7 +294,7 @@ export class PaintDocument {
     }
   }
 
-  // The colour shown at a document pixel, for the eyedropper: [r, g, b] 0..255.
+  // The color shown at a document pixel, for the eyedropper: [r, g, b] 0..255.
   colorAt(x, y) {
     x = Math.floor(x); y = Math.floor(y);
     if (x < 0 || y < 0 || x >= this.width || y >= this.height) return null;

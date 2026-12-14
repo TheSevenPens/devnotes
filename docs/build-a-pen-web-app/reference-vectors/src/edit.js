@@ -53,7 +53,7 @@ export function reverse(st) {
 const endPoint = (st, end) => { const a = end === 'start' ? st.anchors[0] : st.anchors.at(-1); return [a.x, a.y]; };
 
 // Join two chosen ends with a straight segment. Two ends of one stroke close it into a
-// loop. The joined stroke takes the first stroke's brush, colour and seed, and its dabs are
+// loop. The joined stroke takes the first stroke's brush, color and seed, and its dabs are
 // laid out afresh. Returns the layer's new list of strokes.
 export function connect(strokes, a, b) {
   const A = strokes.find(s => s.id === a.id), Bs = strokes.find(s => s.id === b.id);

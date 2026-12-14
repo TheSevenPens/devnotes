@@ -10,7 +10,7 @@ description: Draft. The spec for stage 5B of the agent-build exercise - editing 
 
 ## What it is for
 
-Fixing lines instead of redrawing them: joining a hair strand drawn in two strokes, thinning a line's end, nudging a curve, swapping the brush on a finished inking, drawing panel borders and speech balloons as shapes, and putting flat colours under the lines with no halo and no leak.
+Fixing lines instead of redrawing them: joining a hair strand drawn in two strokes, thinning a line's end, nudging a curve, swapping the brush on a finished inking, drawing panel borders and speech balloons as shapes, and putting flat colors under the lines with no halo and no leak.
 
 **The workflow it must support:** on 5A's inked figure, draw panel borders with the rectangle tool and a speech balloon with the ellipse tool; with the object tool, move the balloon and change its line to a thinner brush; with the control point tool, move an anchor on the chin, add one on the shoulder and drag it, make one a corner, and thin a line's end; in a tangle of hair strands, Connect two chosen ends (and see the gesture pick the nearest ones); Simplify a wobbly line; on a pixel layer under the lines, fill each area up to the vector path, with a scattered brush's lines among them; save and reopen.
 
@@ -23,12 +23,12 @@ Fixing lines instead of redrawing them: joining a hair strand drawn in two strok
 
 ## The screen
 
-5A's screen, with these additions in the sidebar's Tools and Tool options:
+5A's screen, with these additions in the left dock's Tools and Tool options:
 
 | Element | What it does |
 | --- | --- |
 | Shape tool | Line, Polyline, Rectangle, Ellipse (remembering the last), each with *Shift* to constrain (45° lines, squares, circles) and *Alt* to draw from the centre. On a vector layer it makes strokes; on a pixel layer it paints the same shape with the brush |
-| Object tool | Pick strokes by their centre line; drag a rectangle or lasso to pick several. Handles to move, scale and rotate, as 3C's transform; *Scale line width* option. Tool options show the selected strokes' colour, size, opacity and brush, and changing them restyles the strokes. Delete, copy, paste |
+| Object tool | Pick strokes by their centre line; drag a rectangle or lasso to pick several. Handles to move, scale and rotate, as 3C's transform; *Scale line width* option. Tool options show the selected strokes' color, size, opacity and brush, and changing them restyles the strokes. Delete, copy, paste |
 | Control point tool | Shows the anchors and handles of the stroke under the pen. Drag an anchor or handle; tap the line to add an anchor; options: *Delete point*, *Switch corner*, *Line width* (drag up or down on an anchor), *Select end points* (for Connect) |
 | Connect | A tool (drag from one end to another) and a command, *Connect selected ends*, enabled when the control point tool has exactly two end anchors selected |
 | Simplify | A command on the selected strokes, with a tolerance in pixels |
@@ -59,7 +59,7 @@ As well as [stage 5's](stage-5-vector-layers.md#known-limitations): Connect join
    * **Edits are local:** moving an anchor changes no pixel outside its two segments' bounds; adding an anchor changes no pixel at all.
    * **Crowded ends:** in a fan of 20 strand ends within 10 px, Connect by choosing ends joins the chosen pair every time.
    * **Every pairing:** Connect end to start, end to end, start to start and start to end, choosing the two strokes in either order: all eight give the same line, both strokes keep their ends where they were, and pressure goes straight across the new segment.
-   * **Fill:** under lines drawn with a scattered brush, fill up to vector path fills each area and leaks nowhere; the ink over the fill leaves no paper-coloured halo.
+   * **Fill:** under lines drawn with a scattered brush, fill up to vector path fills each area and leaks nowhere; the ink over the fill leaves no paper-colored halo.
 3. **Speed:** dragging an anchor on a long stroke redraws at the frame rate; restyling 500 selected strokes takes under a second.
 4. **The page starts** every way it is opened; the launcher's links work.
 5. **The review comment** for 5B, and the review of stage 5 as a whole.
