@@ -1,8 +1,9 @@
 // Checks for the vectors reference (Part 5, pages 17 to 19).   node test.mjs
 import { split, point } from './src/bezier.js';
 import { polyline, makeStroke, anchor, segments, seg, pointAt, pressureAt, sub, render, dabs, toJSON, fromJSON, totalLength, ENGINE } from './src/stroke.js';
+import { length } from './src/bezier.js';
 import { fitStroke } from './src/fit.js';
-import { erase, touched, nearest } from './src/erase.js';
+import { erase, touched, nearest, EraseSession } from './src/erase.js';
 import { rectangle, ellipse, moveAnchor, connect, connectByGesture, simplify, fillToVectorPath, reverse } from './src/edit.js';
 
 const results = [];
@@ -13,6 +14,7 @@ const maxDiff = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) m = Ma
 const ends = st => st ? [pointAt(st, 0), pointAt(st, segments(st))] : [[NaN, NaN], [NaN, NaN]];
 const near = (p, q, e = 0.01) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= e;
 const f2 = p => p.map(v => v.toFixed(2)).join(',');
+const centreLineOf = st => { const out = []; for (let i = 0; i < segments(st); i++) for (let k = 0; k <= 100; k++) out.push(point(seg(st, i), k / 100)); return out; };
 
 // A pen stroke: half a circle, a sharp corner, then a straight run, with pressure varying.
 const penSamples = () => {
@@ -87,6 +89,52 @@ const scatterBrush = { size: 10, brush: { spacing: 0.15, scatter: 2.5 }, seed: 7
   let refused = false; try { dabs({ ...st, engine: ENGINE + 1 }); } catch { refused = true; }
   check('VS5', 'a stroke draws the same every time and after saving and opening (byte-identical data); its seed decides the scatter; a newer engine\'s stroke is refused',
     same && other && refused, `same: ${same}; another seed differs: ${other}; newer engine refused: ${refused}`);
+}
+{
+  // Real pen input zoomed out: positions arrive in whole CSS pixels, each several document
+  // pixels, so a slow shallow curve is a staircase. 300 such strokes, at 1 to 3.5 document
+  // pixels per step, fitted (a) as an app should, with the step size, and (b) naively, with
+  // none. Checked BOTH ways round: the points near the curve, and the curve near the points
+  // (a curve can pass through every point and still swing far away between them), with
+  // handles no longer than their segment and the length no more than 15% over.
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let worstHandle = 0, worstAway = 0, worstLen = 0, worstAnchors = 0, naiveHandle = 0;
+  for (let trial = 0; trial < 300; trial++) {
+    const q = 1 + rnd() * 2.5, n = 60 + Math.floor(rnd() * 500), a = rnd() * Math.PI, bend = (rnd() - 0.5) * 0.003, samples = [];
+    for (let i = 0; i <= n; i++) { const u = i * 0.6, x = 2000 + u * Math.cos(a) - bend * u * u * Math.sin(a), y = 1500 + u * Math.sin(a) + bend * u * u * Math.cos(a);
+      samples.push({ x: Math.round(x / q) * q, y: Math.round(y / q) * q, p: 0.6 }); }
+    const pts = samples.filter((s, i) => i === 0 || s.x !== samples[i - 1].x || s.y !== samples[i - 1].y).map(s => [s.x, s.y]);
+    let poly = 0; for (let i = 1; i < pts.length; i++) poly += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    const toPoly = p => { let d = Infinity; for (let i = 1; i < pts.length; i++) { const A = pts[i - 1], B = pts[i], dx = B[0] - A[0], dy = B[1] - A[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / l)) : 0; d = Math.min(d, Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy)); } return d; };
+    const st = fitStroke(samples, { quantum: q }), naive = fitStroke(samples);
+    for (const [S, isNaive] of [[st, false], [naive, true]]) for (let i = 0; i < segments(S); i++) {
+      const c = seg(S, i), L = length(seg(S, i)), h = Math.max(Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]), Math.hypot(c[2][0] - c[3][0], c[2][1] - c[3][1])) / L;
+      if (isNaive) { naiveHandle = Math.max(naiveHandle, h); continue; }
+      worstHandle = Math.max(worstHandle, h);
+      for (let k = 0; k <= 20; k++) worstAway = Math.max(worstAway, toPoly(point(c, k / 20)) / q);
+    }
+    worstLen = Math.max(worstLen, totalLength(st) / poly);
+    worstAnchors = Math.max(worstAnchors, (st.anchors.length - 1) / Math.max(1, poly / 100));
+  }
+  check('VS6', 'fitting real, zoomed-out pen input: 300 slow shallow staircase strokes fit with few anchors, the curve never more than 1.5 steps from the pen\'s path, handles never longer than their segment, length within 15%; and even fitted with no allowance for the staircase, no handle runs away',
+    worstHandle <= 1 && worstAway <= 1.5 && worstLen <= 1.15 && worstAnchors <= 6 && naiveHandle <= 1,
+    `worst: ${worstAnchors.toFixed(1)} segments per 100 px, ${worstAway.toFixed(2)} steps away, handle ${worstHandle.toFixed(2)} × its segment, length × ${worstLen.toFixed(3)}; fitted naively, handle ${naiveHandle.toFixed(2)} × its segment`);
+}
+{
+  // A big brush at light pressure, as in a taper: 56 px at full pressure, spacing 0.15,
+  // pressure rising from 0.1 to 1 and back. Dabs must follow their own size (no step more
+  // than 0.18 of the local diameter, so no beads), the centre line must be solid all the
+  // way, and cutting it in the thin part must still leave every dab where it was.
+  const pts = []; for (let i = 0; i <= 200; i++) { const u = i / 200; pts.push({ x: 30 + u * 240, y: 110 + 30 * Math.sin(u * 3), p: 0.1 + 0.9 * Math.sin(Math.PI * u) }); }
+  const st = fitStroke(pts, { size: 56, brush: { spacing: 0.15, scatter: 0 } });
+  const ds = dabs(st).sort((a, b) => a.d - b.d);
+  let worstGap = 0; for (let i = 1; i < ds.length; i++) worstGap = Math.max(worstGap, Math.hypot(ds[i].x - ds[i - 1].x, ds[i].y - ds[i - 1].y) / (2 * Math.min(ds[i].r, ds[i - 1].r)));
+  const a = draw([st]); let weak = 0;
+  for (const q of centreLineOf(st)) { const v = a[Math.floor(q[1]) * W + Math.floor(q[0])]; if (v < 0.98) weak++; }
+  const n = segments(st), cut = 0.3, pieces = [sub(st, 0, cut), sub(st, cut, n)];
+  const same = maxDiff(a, draw(pieces));
+  check('VS7', 'dabs follow their own size: a 56 px brush at 0.1 pressure leaves no beads (no step over 0.18 of the dab), a solid centre line, and cutting it in the thin part changes no pixel',
+    worstGap <= 0.18 && weak === 0 && same < 1e-6, `worst step ${worstGap.toFixed(3)} × diameter; weak centre-line pixels ${weak}; cut differs by ${same.toExponential(1)}`);
 }
 
 // ---- page 18: vector erasers -----------------------------------------------------------------
@@ -193,6 +241,44 @@ const plus = () => [polyline([[0, 50], [100, 50]], { id: 'H' }), polyline([[50, 
   const current = erase(mine, [[80, 50]], 2, 'intersection'), withRef = erase(mine, [[80, 50]], 2, 'intersection', { barriers: [...mine, ...ref] });
   check('VE7', 'scope: a crossing stroke on a reference layer stops the eraser when the scope includes reference layers, and not when it is the current layer only',
     current.length === 0 && withRef.length === 1 && near(ends(withRef[0])[1], [50, 50]), `current layer only: ${current.length} left; with reference layers: ${withRef.map(s => ends(s).map(f2).join(' → '))}`);
+}
+{
+  // A thick line trimmed at a thin one: its end must not stick out past the thin line. Two
+  // strokes (60 px across 6 px), and one stroke whose thick leg crosses its own thin leg:
+  // the thick end is cut flush along the thin line, and the thin leg is not clipped.
+  const thick = polyline([[20, 110], [280, 110]], { id: 'K', size: 60 }), thin = polyline([[150, 20], [150, 200]], { id: 'N', size: 6 });
+  const k = erase([thick, thin], [[260, 110]], 3, 'intersection').find(s => s.id.startsWith('K'));
+  const a = k ? draw([k]) : new Float32Array(W * H);
+  let past = 0; for (let y = 0; y < H; y++) for (let x = 151; x < W; x++) past = Math.max(past, a[y * W + x]);
+  const before = draw([thick]); let atCut = 0; for (let y = 85; y < 135; y++) atCut = Math.max(atCut, before[y * W + 170]);
+  // One stroke: a thin leg going right, a turn, and a thick leg coming back across it.
+  const loop = makeStroke([anchor(20, 60, 0.1), anchor(200, 60, 0.1), anchor(230, 110, 1), anchor(110, 150, 1), anchor(100, 20, 1)].map((q, i, all) => {
+    const prev = all[i - 1], next = all[i + 1];
+    if (next) { q.ox = (next.x - q.x) / 3; q.oy = (next.y - q.y) / 3; } if (prev) { q.ix = (prev.x - q.x) / 3; q.iy = (prev.y - q.y) / 3; }
+    q.corner = true; return q; }), { id: 'Lp', size: 50 });
+  const r = erase([loop], [[100, 25]], 3, 'intersection');
+  const thinLeg = (st) => { if (!st) return 0; const img = draw([st]); let m = 1; for (let x = 60; x <= 140; x++) m = Math.min(m, img[58 * W + x]); return m; };   // the thin leg's upper half, which a clip on the wrong dabs would cut away
+  const tail = r[0], end = tail ? pointAt(tail, segments(tail)) : [NaN, NaN];
+  check('VE10', 'a thick line trimmed at a thin one ends flush: no ink past the thin line\'s centre, and on a stroke crossing itself the thin leg it was trimmed at is not clipped',
+    atCut > 0.9 && past < 0.02 && r.length === 1 && thinLeg(tail) >= thinLeg(loop) - 1e-6 && Math.abs(end[1] - 60) < 1e-6,
+    `ink past the thin line: ${past.toFixed(3)} (before the trim: ${atCut.toFixed(2)}); the loop's thin leg ${thinLeg(tail).toFixed(3)} (was ${thinLeg(loop).toFixed(3)}), its trimmed end at y = ${end[1].toFixed(3)}`);
+}
+{
+  // Erasing while the pen moves: 120 pen samples rubbing along one thick stroke's tail.
+  // A session does work only when something new is erased: here, once. And its result is
+  // exactly erase() on the whole path, in every mode.
+  const scene = () => [polyline([[20, 110], [280, 110]], { id: 'K', size: 60 }), polyline([[150, 20], [150, 200]], { id: 'N', size: 6 })];
+  const path = []; for (let i = 0; i < 120; i++) path.push([200 + 70 * (i / 119), 110 + 4 * Math.sin(i / 5)]);
+  const ends2 = r => r.map(st => st.id.split('.')[0] + ':' + ends(st).map(f2).join('→')).sort().join(' ');
+  const out = {};
+  for (const mode of ['whole', 'intersection', 'touched']) {
+    const ses = new EraseSession(scene(), 3, mode);
+    let redraws = 0; for (const p of path) redraws += ses.add(p).length;
+    out[mode] = { redraws, same: ends2(ses.result()) === ends2(erase(scene(), path, 3, mode)) };
+  }
+  check('VE11', 'erasing while the pen moves: 120 samples rubbing one stroke redraw it once (whole line, up to intersection), and the session\'s result is exactly the whole swipe\'s, in every mode',
+    out.whole.redraws === 1 && out.intersection.redraws === 1 && out.touched.redraws <= 120 && Object.values(out).every(o => o.same),
+    Object.entries(out).map(([m, o]) => `${m}: ${o.redraws} redraws, same result ${o.same}`).join('; '));
 }
 
 // ---- page 19: editing ---------------------------------------------------------------------------

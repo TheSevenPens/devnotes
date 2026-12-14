@@ -39,7 +39,7 @@ Fixing lines instead of redrawing them: joining a hair strand drawn in two strok
 * **Shapes are ordinary strokes**: every eraser mode, Connect, the control point tool and fill work on them.
 * **Editing never moves what the artist did not touch:** adding an anchor cuts exactly; moving one redraws only its two segments; restyling keeps each stroke's seed.
 * **Connect by choosing ends joins exactly those ends**, whichever direction each stroke was drawn in; the joined stroke passes through both unchanged.
-* **Fill up to vector path** stops at centre lines, spreads to side neighbours only, includes the path, and leaks through no gap in the ink.
+* **Fill up to vector path** stops at centre lines, ignores the vector layers' ink, spreads to side neighbours only, includes the path, and leaks through no gap in the ink.
 * Every operation is one undo step, and saved and reopened exactly.
 
 ## Left out

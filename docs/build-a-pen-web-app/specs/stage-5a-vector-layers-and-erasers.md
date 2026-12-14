@@ -33,7 +33,7 @@ An inker draws lines on a vector layer with the same brushes as anywhere else, t
 | Brushes on a vector layer | Every painting brush draws vector strokes. Brushes that cannot (Smudge, Blender: they need the pixels below) are greyed out on a vector layer, saying why |
 | Eraser on a vector layer | The vector eraser. Its tool options gain **Mode** (Whole line, Up to intersection, Touched part only) and, for Up to intersection, **Scope** (Current layer, With reference layers, All vector layers). A brush in erase mode, and the pen's eraser end, use the same vector eraser |
 | Layer → Rasterize | Turns the vector layer into a pixel layer with the same picture. (Listed here because selections and transforms need it; 5B's object tool transforms strokes directly) |
-| Selections and transforms on a vector layer | 3C's transform moves the selected strokes as strokes when every selected stroke is wholly inside the selection; otherwise it asks to rasterize first. Fill on a vector layer: not allowed, saying why |
+| Selections and transforms on a vector layer | 3C's transform moves the selected strokes as strokes when every selected stroke is wholly inside the selection; otherwise it asks to rasterize first. With no selection, it moves every stroke on the layer, as strokes. Fill on a vector layer: not allowed, saying why |
 
 ## Rules
 
@@ -60,9 +60,13 @@ As well as [stage 5's](stage-5-vector-layers.md#known-limitations): strokes cann
    * **The same brushes:** a stroke from the same recording with the same brush on a pixel layer and on a vector layer gives the same picture (within the fitting tolerance), for each brush.
    * **Nothing shimmers:** a scattered, textured stroke cut into pieces by *touched part only* leaves every remaining pixel exactly as it was.
    * **The path display:** with it on, the export, `mergedimage.png` and the eyedropper are exactly as with it off; the path lies on the stroke's centre line on screen within half a CSS pixel at six zoom levels, rotated and mirrored; anchors appear only when zoomed in enough (or with the control point tool); panning a page of 2000 strokes with it on stays within the frame budget.
+   * **Real input, zoomed out:** slow, shallow curves drawn with trusted pen input at Fit on a 4000 × 3000 document (so each CSS pixel is 2 to 3 document pixels) fit with a few anchors, and leave no ink outside a corridor round the pen's path.
+   * **Light pressure, big brush:** a 50 to 60 px brush at 0.1 to 0.2 pressure, and tapered ends, look the same before and after the pen lifts: no beads.
+   * **Thick meets thin:** a 150 px line trimmed where it crosses a 15 px line (as two strokes, and as one stroke crossing itself) leaves no ink past the thin line.
+   * **Ink and paths together:** with the path display on, a fast eraser swipe across a thick stroke, with trusted input sending coalesced events, shows the ink and the path disappear in the same frame.
    * **Through the view:** erasing with trusted pen input in a rotated, flipped, zoomed view removes the line under the pen.
    * **Saving:** a document with vector layers using every eraser result (trimmed, split, opened shapes) saves and reopens with identical strokes and pixels; read with the extensions ignored, the layer is its picture.
-3. **Speed:** inking on a vector layer is as fast as on a pixel layer; fitting at pen-up stays within the pen-up limit of [Performance](../performance.md) (150 ms) for a long stroke; an eraser swipe across a page of 2000 strokes stays within the frame budget.
+3. **Speed:** inking on a vector layer is as fast as on a pixel layer; fitting at pen-up stays within the pen-up limit of [Performance](../performance.md) (150 ms) for a long stroke; an eraser swipe across a page of 2000 strokes, **and a swipe of 120 samples across one thick 150 to 200 px stroke**, stay within the frame budget. Report the median and 95th-percentile frame times after the first frame (the first pays one-off costs), and count redraws: a swipe that rubs out one span redraws its stroke once, and pen-up redraws nothing.
 4. **The page starts** every way it is opened; the launcher's links work.
 5. **The review comment** for 5A, as the brief asks.
 6. **A real pen, at the end of the run:** the workflow above; Seven compares *up to intersection* with Clip Studio Paint's on the same lines, including a trimmed loop (the app's trimmed end must follow its course, where Clip Studio Paint's bends).

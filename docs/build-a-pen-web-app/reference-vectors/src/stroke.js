@@ -84,7 +84,9 @@ export function sub(st, s0, s1) {
     end.ix = p2[0] - p3[0]; end.iy = p2[1] - p3[1];
     anchors.push(end);
   });
-  return { ...st, closed: false, anchors };
+  // A clip on an end (from an earlier trim, erase.js) stays only on a piece that keeps that end.
+  const n0 = segments(st);
+  return { ...st, closed: false, anchors, clipStart: !st.closed && s0 <= 0 ? st.clipStart ?? null : null, clipEnd: !st.closed && s1 >= n0 ? st.clipEnd ?? null : null };
 }
 
 // The dab distances a segment runs from and to.
@@ -127,17 +129,43 @@ export const rand = (seed, k, j) => mix32(seed ^ Math.imul(k + 1, 0x9E3779B1) ^ 
 
 const spacingOf = st => Math.max(0.5, st.brush.spacing * st.size);
 
+// Spacing follows the dab's own size, as a pixel brush's does (Part 1): dabs every
+// spacing × diameter. A stroke that does not would bead at light pressure and in tapers,
+// where the dabs are small but still a full-pressure step apart (Gemini's build did,
+// devnotes #103). But dabs must also sit at fixed dab distances, so cutting and editing
+// move none of them. Both at once: a fixed grid that halves where needed.
+//   * Level 0: dab distances k × base, base = spacing × full diameter.
+//   * Level L: the midpoints between level L − 1's dabs, at (k + (2j + 1) / 2^L) × base.
+//     A midpoint is used when the brush there wants a step smaller than its level's
+//     parent step: spacing × diameter(at that point) < base / 2^(L − 1).
+// Whether a dab exists depends only on its own dab distance and the pressure there, so a
+// piece cut from a stroke has exactly the dabs it had. Each dab's random choices come from
+// its position on the finest grid, an integer, so they stay put too. With more dabs
+// overlapping, each puts down less, so the stroke's opacity does not build up with them:
+// opacity per dab = 1 − (1 − opacity)^(step / base).
+const LEVELS = 6, FINE = 2 ** LEVELS;
+
 export function dabs(st, from = 0, to = segments(st)) {
   if (st.engine > ENGINE) throw new Error(`stroke drawn by engine ${st.engine}; this version has ${ENGINE}`);
-  const sp = spacingOf(st), out = [];
+  const base = spacingOf(st), out = [], sc = st.brush.scatter, wrap = st.period ? st.period * FINE : 0;
   for (let i = from; i < to; i++) {
-    const c = seg(st, i), L = length(c), [a, e] = span(st, i);
-    for (let k = Math.ceil(a / sp - 1e-9); k * sp < e - 1e-9; k++) {
-      const t = atLength(c, ((k * sp - a) / (e - a)) * L, L), p = point(c, t);
-      const kk = st.period ? ((k % st.period) + st.period) % st.period : k;   // closed: the count wraps
-      const pr = pressureAt(st, i + t), sc = st.brush.scatter;
-      const x = p[0] + (sc ? (rand(st.seed, kk, 0) * 2 - 1) * sc : 0), y = p[1] + (sc ? (rand(st.seed, kk, 1) * 2 - 1) * sc : 0);
-      out.push({ k: kk, x, y, r: (st.size / 2) * pr });
+    const c = seg(st, i), L = length(c), [a, e] = span(st, i), n = st.anchors.length;
+    const at = d => atLength(c, ((d - a) / (e - a)) * L, L);
+    const want = t => st.brush.spacing * Math.max(1, st.size * pressureAt(st, i + t));
+    // The finest level this segment can need (pressure is linear between its two anchors,
+    // so its smallest is at one of them): only a bound, to save work.
+    const pmin = Math.min(st.anchors[i % n].p, st.anchors[(i + 1) % n].p);
+    const need = Math.min(LEVELS, Math.max(0, Math.ceil(Math.log2(base / (st.brush.spacing * Math.max(1, st.size * pmin))))));
+    const step = base / 2 ** need;
+    for (let m = Math.ceil(a / step - 1e-9); m * step < e - 1e-9; m++) {
+      // This grid point's level: how many times its index divides by two.
+      let level = need, j = m; while (level > 0 && j % 2 === 0) { j /= 2; level--; }
+      const d = m * step, t = at(d);
+      if (level > 0 && !(want(t) < base / 2 ** (level - 1))) continue;
+      const p = point(c, t), idx = Math.round(d / (base / FINE)), key = wrap ? ((idx % wrap) + wrap) % wrap : idx;
+      const x = p[0] + (sc ? (rand(st.seed, key, 0) * 2 - 1) * sc : 0), y = p[1] + (sc ? (rand(st.seed, key, 1) * 2 - 1) * sc : 0);
+      const used = level > 0 ? base / 2 ** level : base;
+      out.push({ k: key, d, x, y, r: (st.size / 2) * pressureAt(st, i + t), a: 1 - (1 - st.opacity) ** (used / base) });
     }
   }
   return out;
@@ -146,12 +174,18 @@ export function dabs(st, from = 0, to = segments(st)) {
 // Draws into alpha, a Float32Array of w × h coverage (0..1): the vector layer's own
 // picture, in document pixels. A round, anti-aliased dab, put down source-over.
 export function render(st, alpha, w, h, from, to) {
+  // Clipped ends: only dabs within reach of that end, by dab distance, are clipped.
+  const reach = st.size / 2 + 1, d0 = st.anchors[0].d, d1 = st.anchors.at(-1).d;
+  const side = (c, x, y) => Math.min(1, Math.max(0, (x + 0.5 - c.x) * c.nx + (y + 0.5 - c.y) * c.ny + 0.5));
   for (const d of dabs(st, from, to)) {
+    const cs = !st.closed && st.clipStart && d.d - d0 <= reach ? st.clipStart : null;
+    const ce = !st.closed && st.clipEnd && d1 - d.d <= reach ? st.clipEnd : null;
     const x0 = Math.max(0, Math.floor(d.x - d.r - 1)), x1 = Math.min(w - 1, Math.ceil(d.x + d.r + 1));
     const y0 = Math.max(0, Math.floor(d.y - d.r - 1)), y1 = Math.min(h - 1, Math.ceil(d.y + d.r + 1));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const c = Math.min(1, Math.max(0, d.r + 0.5 - Math.hypot(x + 0.5 - d.x, y + 0.5 - d.y))) * st.opacity;
-      if (c > 0) { const i = y * w + x; alpha[i] += c * (1 - alpha[i]); }
+      const c = Math.min(1, Math.max(0, d.r + 0.5 - Math.hypot(x + 0.5 - d.x, y + 0.5 - d.y))) * d.a;
+      const k = c > 0 ? c * (cs ? side(cs, x, y) : 1) * (ce ? side(ce, x, y) : 1) : 0;
+      if (k > 0) { const i = y * w + x; alpha[i] += k * (1 - alpha[i]); }
     }
   }
   return alpha;
@@ -171,6 +205,7 @@ export function centreLine(st, step = 0.25) {
 export function toJSON(strokes) {
   const a = st => ({ id: st.id, closed: st.closed, color: st.color, opacity: st.opacity, size: st.size,
     brush: { spacing: st.brush.spacing, scatter: st.brush.scatter }, seed: st.seed, engine: st.engine, loop: st.loop ?? null, period: st.period ?? null,
+    clipStart: st.clipStart ?? null, clipEnd: st.clipEnd ?? null,
     anchors: st.anchors.map(q => ({ x: q.x, y: q.y, ix: q.ix, iy: q.iy, ox: q.ox, oy: q.oy, corner: q.corner, p: q.p, d: q.d })) });
   return JSON.stringify({ format: 1, strokes: strokes.map(a) });
 }

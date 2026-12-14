@@ -54,8 +54,29 @@ A brush puts a dab every so many pixels along the line, and textured and scatter
 * **Each anchor records its dab distance** `d`: the distance along the stroke at that anchor, measured once, when the stroke is made, and never changed by editing. Dabs sit at fixed dab distances, `k × spacing`, and each segment spreads the dab distances from its anchor's `d` to the next anchor's `d` evenly along its real length.
   * Cutting a segment gives the new anchor the dab distance the grid had there, so **the pieces keep exactly the dabs they had** (check VS3).
   * Moving an anchor stretches its two segments' dabs slightly, and **nothing else moves**: only those two segments are drawn again (check VS4). Measuring the distances again from the start of the stroke would slide every dab after the edit.
-  * A closed shape's last segment runs to a total rounded up to a whole number of dabs, so the count wraps cleanly where the loop closes.
+  * A closed shape's last segment runs to a total rounded up to a whole number of dabs, so the count wraps cleanly where the loop closes. A piece cut out across that point carries on counting: the anchors after it get their `d` plus that total, and the random choices (next rule) use the dab's number modulo the loop's count, so every dab keeps its scatter. (Gemini's build instead kept a second distance on the anchor where the loop starts; either works, provided no dab moves.)
 * **Every random choice comes from the stroke's seed and the dab's number `k`**, through a hash, never from a random generator that runs on from one dab to the next, and never from `Math.random()`. Dab 37 of a stroke always gets the same scatter, whatever happened to the rest of the stroke, and after saving and opening (check VS5).
+
+Two details decide whether "exactly" really is exact (Gemini's build was 0.4 pixels out on curved strokes until it got both right, devnotes #103):
+
+* **Measure a segment's length accurately.** Adding up 16 straight chords along a curve gives a little less than its length, and a different "little less" for each half of a cut segment, so the dabs of the pieces land in slightly different places. Use Gauss–Legendre quadrature (16 points per segment, or 5 points on each of several sub-intervals): the halves' lengths then add up to the whole's to the last few digits. Find the point at a given distance with Newton's method on that integral.
+* **Give a cut's new anchor its dab distance by length, not by `t`**: `d = d0 + (d1 − d0) × (length up to the cut) / (segment length)`. The curve's parameter `t` does not run evenly along a curve with uneven handles.
+* And a dab exactly at a cut belongs to one piece only: count each segment's dabs from its start up to, but not including, its end.
+
+### Dabs that follow their size
+
+A pixel brush puts dabs every `spacing × diameter`, so a light, thin part of a stroke gets small dabs close together ([Part 1, page 5](../5-brush-engine.md)). A vector stroke must look the same, but its dabs must also stay at fixed dab distances. The two pull against each other: a single spacing worked out from the full-pressure size keeps the dabs fixed, but leaves small dabs far apart in light, tapered parts, a string of **beads**. Gemini's build did exactly that: smooth while drawing, beaded the moment the pen lifted (devnotes #103). The way to have both:
+
+* **A fixed grid that halves where it must.** Level 0 is the dabs at `k × base`, with `base = spacing × full diameter`. Level 1 adds the midpoints between them, level 2 the midpoints between those, and so on, to six levels.
+* **A midpoint is used when the brush there wants a smaller step than its level's parent step:** `spacing × diameter(at that point) < base / 2^(L − 1)`. Whether a dab exists depends only on its own dab distance and the pressure there, so cutting, which keeps both, keeps every dab (checks VS3 and VS7).
+* **Each dab's random choices** come from its position on the finest grid (`d` divided by `base / 64`, an integer).
+* **More dabs would build up more opacity.** Give each dab `1 − (1 − opacity)^(step / base)`, so a stretch of small, close dabs is no darker than one of large dabs (for a brush that builds a stroke mask first and applies opacity once, as Part 2's does, this is not needed).
+
+The reference draws a 56-pixel brush at 0.1 pressure with no step more than 0.16 of the dab's diameter and a solid centre line (VS7).
+
+### Tapers and other things measured from the ends
+
+A taper, and anything else that depends on how far a dab is from the stroke's ends, is measured in dab distances **of the original stroke**: keep the original start and end dab distances with the stroke, and carry them to every piece. A piece cut out of the middle then keeps the full width it had at the cut, instead of starting a new taper there.
 
 ### The engine version
 
@@ -75,6 +96,29 @@ The pen sends hundreds of points per stroke. Keeping them all would make every l
 4. **Still too far, or the pressure does not fit?** Split the run at the worst point, and fit each half, meeting smoothly there.
 
 Treat **pressure like position**: if the pressure, changing evenly between two anchors, is more than a small tolerance (0.05) from the pen's, add an anchor there. Otherwise a quick press in the middle of a long, straight line is lost, because the line's shape does not need an anchor there. With 0.5 pixels and 0.05 of pressure, the reference fits 181 pen points of a half-circle, a corner and a straight run with 6 anchors (VS1).
+
+Corners: a sharp turn is found over a stretch of several points, so it shows up at several points in a row; keep only the sharpest of each run, or one corner becomes five.
+
+### Three guards the textbook leaves out
+
+Step 2 solves a pair of equations for the two handle lengths. On real pen input it can go badly wrong, and in Gemini's build it did: a slow, shallow curve grew handles thousands of pixels long, and the stroke shot straight lines across the whole canvas, while still passing through every one of the pen's points (devnotes #103). Three guards, each simple:
+
+1. **Three points or fewer: do not solve.** Put each handle a third of the way along the chord.
+2. **Judge "the equations cannot be solved" relative to their size**, not against a tiny fixed number: when `det < 0.001 × c00 × c11`, use a third of the chord. On a straight or shallow run, the two end directions are nearly opposite, the determinant is nearly zero, and floating-point noise slips past any fixed threshold.
+3. **Cap the handles by the run's own length** (along its points): each at most 0.85 of it, both together at most 1.3. A cubic stays inside the shape its four points enclose, so with short handles it cannot swing far from the points it fits.
+
+### Real pen input is a staircase when zoomed out
+
+Pointer positions often arrive in whole CSS pixels. Zoomed out to fit a 4000-pixel document on a screen, one CSS pixel is 2 or 3 document pixels, and a slow, shallow curve arrives as a **staircase** of 2- or 3-pixel steps. Fitted to half a pixel, the fitter chases every step: Gemini's build turned one shallow curve into 150 anchors, and the reference, before this section was written, into up to 84 per 100 pixels. Tests with exact, fractional positions never show it. So, with the step size `quantum = 1 / zoom` (document pixels per CSS pixel) when zoomed out:
+
+* **Smooth out the staircase first**, between corners only: replace each point by the average of the points within 1.5 steps of it along the line, keeping the ends where they are.
+* **Fit to `max(0.5, 0.85 × quantum)` pixels**: a step on a diagonal is up to 0.71 of a step from the true line.
+* **Take end directions over at least three steps**, not from the next point, which is one stair.
+* **Look for corners over at least three steps**, for the same reason.
+
+The reference fits 300 such strokes, at 1 to 3.5 document pixels per step, with at most 4 segments per 100 pixels (VS6).
+
+**Check fits both ways round.** "Every pen point is within half a pixel of the curve" is true of a curve that loops a thousand pixels away between two points. Also check that the curve stays near the pen's path (sample the curve, measure each sample's distance to the polyline through the points), that no handle is longer than its segment, and that the fitted length is not much more than the pen's (VS6 checks all three).
 
 ## Showing the paths
 
@@ -124,12 +168,18 @@ From the [vectors reference](../reference-vectors/README.md):
 | VS3 | A scattered stroke cut into three draws exactly as before | Pieces whose dabs shift |
 | VS4 | Moving an anchor changes pixels only around its two segments | Edits that redraw, and shift, the whole stroke |
 | VS5 | The same stroke draws the same every time and after saving; the seed decides the scatter; a newer engine's stroke is refused | Randomness that runs on; strokes drawn with the wrong rules |
+| VS6 | 300 zoomed-out staircase strokes fit with few anchors, staying near the pen's path both ways round; even fitted naively, no handle runs away | No staircase smoothing; least squares without guards |
+| VS7 | A 56 px brush at 0.1 pressure: no beads, a solid centre line, and a cut in the thin part changes nothing | One spacing for the whole stroke |
 
 The path display is checked in the app, not by the reference: see [stage 5A](../specs/stage-5a-vector-layers-and-erasers.md#how-it-is-checked).
 
 ## Things that go wrong
 
 * **Keeping every pen point.** Slow to erase and edit, and impossible to edit by hand.
+* **Fitting tested only on exact, fractional points.** Real input zoomed out is a staircase; test with it.
+* **A fitter without guards,** which throws lines across the canvas on a slow, shallow curve while every check of "points near the curve" passes.
+* **One dab spacing from the full-pressure size,** so light pressure and tapers turn to beads when the pen lifts.
+* **Lengths by adding up chords, or new dab distances by `t`,** so pieces shift by fractions of a pixel.
 * **Rounding corners off** by fitting through them.
 * **Dabs counted from the start of the stroke**, or random numbers drawn in sequence: every edit makes the line shimmer.
 * **A second renderer for vector layers** that differs from the brush engine: vector and pixel strokes from the same brush should look the same.

@@ -52,8 +52,20 @@ function chordParams(pts) {
   return u.map(v => v / L);
 }
 
+// The handles for a run of points, by least squares. Three guards that textbook versions
+// leave out, each of which real pen input hits (Gemini's build drew lines across the whole
+// canvas without them, devnotes #103):
+//   * three points or fewer: no solve at all, handles a third of the chord;
+//   * a solve that is badly conditioned (the two end directions nearly parallel, as on any
+//     straight or shallow run): judged RELATIVE to the sums, never against a tiny constant;
+//   * handle lengths capped by the run's own length along the points, so the curve, which
+//     stays inside its control points, cannot swing far from the points it fits.
 function generate(pts, u, t1, t2) {
   const p0 = pts[0], p3 = pts.at(-1);
+  let run = 0; for (let i = 1; i < pts.length; i++) run += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  const chordThird = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]) / 3;
+  const third = () => [p0, add(p0, mul(t1, chordThird)), add(p3, mul(t2, chordThird)), p3];
+  if (pts.length <= 3) return third();
   let c00 = 0, c01 = 0, c11 = 0, x0 = 0, x1 = 0;
   for (let i = 0; i < pts.length; i++) {
     const t = u[i], s = 1 - t, a1 = mul(t1, 3 * s * s * t), a2 = mul(t2, 3 * s * t * t);
@@ -62,9 +74,13 @@ function generate(pts, u, t1, t2) {
     x0 += dot(a1, tmp); x1 += dot(a2, tmp);
   }
   const det = c00 * c11 - c01 * c01, seg = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]);
-  let al = det ? (x0 * c11 - x1 * c01) / det : 0, ar = det ? (c00 * x1 - c01 * x0) / det : 0;
+  if (!(det > 1e-3 * c00 * c11)) return third();
+  let al = (x0 * c11 - x1 * c01) / det, ar = (c00 * x1 - c01 * x0) / det;
   // Degenerate or backwards handles: use a third of the chord instead (Wu and Barsky).
-  if (!(al > seg * 1e-6) || !(ar > seg * 1e-6)) al = ar = seg / 3;
+  if (!(al > seg * 1e-6) || !(ar > seg * 1e-6)) return third();
+  // Never longer than the run allows.
+  al = Math.min(al, 0.85 * run); ar = Math.min(ar, 0.85 * run);
+  if (al + ar > 1.3 * run) { const k = 1.3 * run / (al + ar); al *= k; ar *= k; }
   return [p0, add(p0, mul(t1, al)), add(p3, mul(t2, ar)), p3];
 }
 
@@ -89,7 +105,14 @@ function worst(c, pts, u, pr, tol, ptol) {
   return { at, maxD, maxP, score: worstScore };
 }
 
-function fitRun(pts, pr, t1, t2, tol, ptol, out) {
+// The direction at the start (or end) of a run: towards the first point at least `reach`
+// pixels away, not the next point, which on whole-pixel input is a staircase step.
+function dirFrom(P, i, step, reach) {
+  for (let j = i + step; j >= 0 && j < P.length; j += step) if (Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]) >= reach) return norm(sub(P[j], P[i]));
+  return norm(sub(P[step > 0 ? P.length - 1 : 0], P[i]));
+}
+
+function fitRun(pts, pr, t1, t2, tol, ptol, out, reach) {
   if (pts.length === 2) {
     const d = Math.hypot(...sub(pts[1], pts[0])) / 3;
     out.push({ c: [pts[0], add(pts[0], mul(t1, d)), add(pts[1], mul(t2, d)), pts[1]], p0: pr[0], p1: pr[1] });
@@ -101,25 +124,50 @@ function fitRun(pts, pr, t1, t2, tol, ptol, out) {
   }
   if (w.score <= 1) { out.push({ c, p0: pr[0], p1: pr.at(-1) }); return; }
   const m = w.at;
-  const tc = norm(sub(pts[Math.max(0, m - 1)], pts[Math.min(pts.length - 1, m + 1)]));   // the direction through the split point
-  fitRun(pts.slice(0, m + 1), pr.slice(0, m + 1), t1, tc, tol, ptol, out);
-  fitRun(pts.slice(m), pr.slice(m), mul(tc, -1), t2, tol, ptol, out);
+  const tc = norm(sub(dirFrom(pts, m, -1, reach), dirFrom(pts, m, 1, reach)));   // the direction through the split point
+  fitRun(pts.slice(0, m + 1), pr.slice(0, m + 1), t1, tc, tol, ptol, out, reach);
+  fitRun(pts.slice(m), pr.slice(m), mul(tc, -1), t2, tol, ptol, out, reach);
 }
 
-export function fitStroke(samples, { tolerance = 0.5, pressureTolerance = 0.05, ...props } = {}) {
+// quantum: how far apart, in document pixels, the positions the pen can report are. Pointer
+// positions often come in whole CSS pixels, so zoomed out to fit a 4000-pixel document on
+// a screen, every step of the pen is 2 or 3 document pixels: a staircase. Fitting that
+// staircase to half a pixel splits a smooth curve into hundreds of anchors. So the
+// tolerance, the corner test and the end directions all grow with the quantum: pass
+// 1 / zoom (document pixels per CSS pixel) when zoomed out, 0 otherwise.
+// Smooth out a staircase: each point becomes the average of the points within `half`
+// pixels of it along the line, ends kept where they are. Done between corners only, so a
+// real corner stays sharp.
+function destair(P, half) {
+  const at = [0];
+  for (let i = 1; i < P.length; i++) at.push(at[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  return P.map((p, i) => {
+    if (i === 0 || i === P.length - 1) return p;
+    const w = Math.min(half, at[i], at.at(-1) - at[i]);        // narrower near the ends, so they do not drift
+    let sx = 0, sy = 0, n = 0;
+    for (let j = i; j >= 0 && at[i] - at[j] <= w; j--) { sx += P[j][0]; sy += P[j][1]; n++; }
+    for (let j = i + 1; j < P.length && at[j] - at[i] <= w; j++) { sx += P[j][0]; sy += P[j][1]; n++; }
+    return [sx / n, sy / n];
+  });
+}
+
+export function fitStroke(samples, { tolerance = 0.5, pressureTolerance = 0.05, quantum = 0, ...props } = {}) {
+  tolerance = Math.max(tolerance, 0.85 * quantum);   // a staircase step on a diagonal is up to 0.71 of the quantum from the line
+  const reach = Math.max(3, 3 * quantum);
   const pts = [], pr = [];
   for (const s of samples) {
     if (pts.length && Math.hypot(s.x - pts.at(-1)[0], s.y - pts.at(-1)[1]) < 0.01) continue;
     pts.push([s.x, s.y]); pr.push(s.p ?? 1);
   }
   if (pts.length < 2) throw new Error('a stroke needs two distinct points');
-  const cut = [0, ...corners(pts), pts.length - 1], pieces = [];
+  const cut = [0, ...corners(pts, { reach: Math.max(4, 3 * quantum) }), pts.length - 1], pieces = [];
   const isCorner = new Set(cut.slice(1, -1));
   for (let k = 0; k + 1 < cut.length; k++) {
-    const a = cut[k], b = cut[k + 1], P = pts.slice(a, b + 1), R = pr.slice(a, b + 1);
-    const t1 = norm(sub(P[Math.min(2, P.length - 1)], P[0])), t2 = norm(sub(P[Math.max(0, P.length - 3)], P.at(-1)));
+    const a = cut[k], b = cut[k + 1], R = pr.slice(a, b + 1);
+    const P = quantum > 0 ? destair(pts.slice(a, b + 1), 1.5 * quantum) : pts.slice(a, b + 1);
+    const t1 = dirFrom(P, 0, 1, reach), t2 = dirFrom(P, P.length - 1, -1, reach);
     const out = [];
-    fitRun(P, R, t1, t2, tolerance, pressureTolerance, out);
+    fitRun(P, R, t1, t2, tolerance, pressureTolerance, out, reach);
     out.forEach((o, j) => pieces.push({ ...o, cornerStart: j === 0 && isCorner.has(a) }));
   }
   const anchors = [];
