@@ -9,7 +9,7 @@
 //   speed          how fast the hand moves, 0..1 for 0 up to `fullSpeed` screen pixels per second
 //   random         a new random number per dab, from a seeded generator (so replays repeat)
 // A pairing { input, setting, curve } multiplies a setting by curve(input), or, for angle,
-// sets it. The curve is Part 2's endpoints curve: { low, high, bend }.
+// sets it. Pairings on the same setting are combined first (dabSettings, below). The curve is Part 2's endpoints curve: { low, high, bend }.
 
 export function curveAt(p, { low = 0, high = 1, bend = 0 } = {}) {
   if (!(p > low)) return 0;
@@ -65,10 +65,24 @@ export function inputs(s, view, speed, rand, { fullSpeed = 2000 } = {}) {
 // size, opacity, flow, strength: multiplied by curve(input).
 // angle: set to curve(input) × 360°, added to the base angle.
 // scatter: the dab is moved sideways by up to scatter × size × (curve(input) − 0.5) × 2.
-export function dabSettings(base, pairings, inp) {
+//
+// Several pairings on one setting (pressure and tilt both on size, say) are combined
+// first, then applied once, as Krita does: by `combine[setting]`, one of
+//   'multiply' (the default: each input can only take away), 'add' (capped at 1),
+//   'max' (the strongest input wins), 'min' (the weakest wins).
+// Applying each pairing to the base value in turn would let the last one silently win.
+const COMBINE = {
+  multiply: vs => vs.reduce((a, b) => a * b, 1),
+  add: vs => Math.min(1, vs.reduce((a, b) => a + b, 0)),
+  max: vs => Math.max(...vs),
+  min: vs => Math.min(...vs),
+};
+export function dabSettings(base, pairings, inp, { combine = {} } = {}) {
+  const values = {};
+  for (const { input, setting, curve } of pairings) (values[setting] ??= []).push(curveAt(inp[input], curve));
   const out = { ...base };
-  for (const { input, setting, curve } of pairings) {
-    const v = curveAt(inp[input], curve);
+  for (const [setting, vs] of Object.entries(values)) {
+    const v = (COMBINE[combine[setting] ?? 'multiply'] ?? COMBINE.multiply)(vs);
     if (setting === 'angle') out.angle = (base.angle ?? 0) + v * 2 * Math.PI;
     else if (setting === 'scatter') out.offset = (base.scatter ?? 0) * base.size * (v - 0.5) * 2;
     else out[setting] = (base[setting] ?? 1) * v;

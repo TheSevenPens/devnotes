@@ -9,7 +9,8 @@
 // Options that switch these choices off, for comparison and for tools that want them:
 //   placement: 'distance' (default) | 'every-sample' | 'new-position'
 //   blend:     'stroke' (default: max inside the stroke, opacity once) | 'flow' (each dab
-//              source-over at `flow`, so overlaps build up)
+//              source-over at `flow`, so overlaps build up) | 'wash' (each dab moves alpha
+//              toward its own alpha by coverage × `flow`, never past it: Krita's Wash mode)
 //   opacityFromPressure: dab alpha follows the pressure curve
 //   airbrushRateHz: > 0 adds dabs at this rate, by sample time, even when the pen is still
 import { Rect } from './surface.js';
@@ -112,9 +113,12 @@ export class BrushEngine {
   #dab(x, y, pressure, resetCarry = true) {
     const d = this.diameterFor(pressure);
     const p = this.curve(Math.min(1, Math.max(0, pressure)));
+    // flow: the dab's alpha is flow (× pressure). stroke and wash: the dab's alpha is its
+    // cap (pressure, or 1); wash approaches it at the rate `flow`, stroke jumps to it.
     const alpha = (this.blend === 'flow' ? this.flow : 1) * (this.opacityFromPressure ? p : 1);
     const color = [this.color[0], this.color[1], this.color[2], this.color[3] * alpha];
-    const r = this.layers.stroke.stampDab(x, y, d, color, this.blend === 'flow' ? 'over' : 'max');
+    const mode = { flow: 'over', wash: 'wash' }[this.blend] ?? 'max';
+    const r = this.layers.stroke.stampDab(x, y, d, color, mode, this.flow);
     this.bounds = this.bounds.union(r);
     this.layers.markDirty(r);
     if (resetCarry) { this.lastDabPressure = pressure; this.carry = 0; }

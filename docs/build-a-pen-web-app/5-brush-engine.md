@@ -75,6 +75,16 @@ Dabs overlap heavily. With spacing at 15% of the diameter, a point on the stroke
 * With flow, a light section still darkens wherever dabs are dense, so pressure loses much of its meaning: 0.2 pressure can render close to opaque.
 * With stroke opacity, each pixel shows the heaviest pressure that touched it within the stroke. A light stroke crossing itself stays light (B9 measures 0.2); where a heavy part overlaps a light part, the heavy one wins, which is what artists usually expect. A second stroke over the first builds up (0.2 then 0.2 gives 0.36).
 
+**A third model: approach a ceiling (wash).** Krita calls it *Wash* painting mode and computes it with its *alpha darken* blend; Moko does the same on the GPU with a second buffer, its opacity envelope ([Moko's brush engine](../misc/moko-brush-engine.md)). Each dab moves the stroke's alpha toward that dab's own alpha, its **ceiling**, by `coverage × flow`, and never past it:
+
+```js
+if (cap > a) a = a + (cap - a) * coverage * flow;   // a pixel above this dab's ceiling is left alone
+```
+
+* **With one ceiling for the whole stroke, wash gives the same result as flow.** Applying the stroke's opacity once at the end, as the reference does for both, already caps a flow stroke. The difference appears when the ceiling changes from dab to dab.
+* **With pressure on opacity, pressure sets the ceiling and flow sets the rate.** A light part of the stroke climbs toward its own light opacity however many times it is gone over, and stops there; a heavy part is left alone when a light part crosses it. Flow cannot do this (light pressure builds up to near opaque) and stroke opacity cannot either (it ignores flow). This is the soft, controllable build-up artists use for shading (`blend: 'wash'`, check B11).
+* **Krita's default is Build-up, not Wash**: dabs go straight into the layer, as flow does here. The reference defaults to stroke opacity, so a reader comparing the two apps should expect different results from the same settings.
+
 Painting programs such as Photoshop and Krita expose both as separate controls (Moko keeps them as two GPU buffers per stroke; see [Moko's brush engine](../misc/moko-brush-engine.md)): **opacity** caps the stroke, **flow** sets each dab's contribution. For a tool that compares pressure curves, use stroke opacity, or label clearly which one is active: otherwise differences between views can come from dab density rather than from pressure.
 
 ## Where a stroke ends
@@ -99,10 +109,11 @@ The reference draws straight between samples, with no smoothing. Klecks, for com
 | B8 | The same dense stroke at 30%, with spacing 0.1 (10%): as flow its centre builds up past 0.95; as stroke opacity it is exactly 0.3 | Opacity building up inside a stroke when it should not |
 | B9 | Pressure-to-opacity at pressure 0.2, stroke opacity: a stroke crossing itself stays at 0.2; a second stroke over it gives 0.36 | Overlaps inside a stroke darkening; separate strokes not building up |
 | B10 | Airbrush at 100 Hz, pen still for 500 ms, flow 0.2: 51 dabs and alpha above 0.99; with the rate at 0, one dab at 0.2 | Airbrush not depositing, or depositing when off |
+| B11 | Pressure-to-opacity at 0.2, flow 0.3, a stroke that goes over itself eight times: as wash the centre is below 0.2 after one pass and exactly 0.2 after eight; as flow it passes 0.9. In wash, light passes over a heavy first pass leave it unchanged | Wash building past each dab's ceiling, or lowering a heavier part |
 
 B1, B2 and B3 are exact (to 1e-9 px). They are possible only because the input is synthetic and its ideal output is known: B3 computes the expected diameter from the ramp's formula, not from the engine. B4 and B6 look at rendered pixels rather than the dab list, so they test what is drawn.
 
-Each of B3, B4, B6, B9 and B10 has been confirmed to fail when the fault it targets is put back; see [Verifying](7-verifying.md#confirming-the-checks-can-fail).
+Each of B3, B4, B6, B9, B10 and B11 has been confirmed to fail when the fault it targets is put back; see [Verifying](7-verifying.md#confirming-the-checks-can-fail).
 
 ## Things that go wrong
 

@@ -66,7 +66,7 @@ Drives the reference with trusted pen events from the Chrome DevTools Protocol: 
 node check-faults.mjs
 ```
 
-For each of 18 known faults, this copies the reference to a temporary folder, puts the fault in, runs the self-test at scale 1, and expects the named check to fail. Last run, every fault was caught:
+For each of 21 known faults, this copies the reference to a temporary folder, puts the fault in, runs the self-test at scale 1, and expects the named check to fail. Last run, every fault was caught:
 
 | Fault put back | Check expected to fail | Checks that failed |
 | --- | --- | --- |
@@ -77,6 +77,7 @@ For each of 18 known faults, this copies the reference to a temporary folder, pu
 | A long input gap stamps an extra, larger dab | B4 | B4 |
 | Stroke blend adds dabs instead of keeping the maximum | B9 | B9 |
 | Airbrush rate ignored | B10 | B10 |
+| Wash adds dabs source-over, ignoring each dab's ceiling | B11 | B11 |
 | Dabs spaced three diameters apart | B6 | C3, D5, B2, B3, B6, B7, B8, B9, I6, I7, I8, I12 |
 | Touch accepted | I4 | I4 |
 | Any accepted pointer can take over during a stroke | I5 | I5 |
@@ -88,6 +89,8 @@ For each of 18 known faults, this copies the reference to a temporary folder, pu
 | The release sample always drawn | I9 | I9 |
 | Clear does not cancel the stroke in progress | I10 | I10 |
 | `pointerleave` not handled | I11 | I11 |
+| Predicted points painted as samples | I14 | I14 |
+| The predicted path left on the overlay after the stroke | I14 | I14 |
 
 The D3 fault shows why the corners were added: with the offset dropped from both directions, the round trip alone still passed.
 

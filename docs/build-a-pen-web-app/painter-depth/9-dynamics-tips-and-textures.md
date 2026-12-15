@@ -1,5 +1,5 @@
 ---
-description: Part 3, page 9. Brush dynamics - any pen input (pressure, tilt, twist, speed, random) driving any brush setting through its own curve - brush tips that are images, turned by the stroke or the pen, and textures fixed to the document.
+description: Part 3, page 9. Brush dynamics - any pen input (pressure, tilt, twist, speed, random) driving any brush setting through its own curve, several inputs combined on one setting - brush tips that are images, turned by the stroke or the pen and filtered by size, and textures fixed to the document.
 ---
 
 # 9. Brush dynamics, tips and textures
@@ -27,6 +27,19 @@ The idea, used in one form or another by Krita, Clip Studio Paint and Procreate:
 
 **The curve** is Part 2's curve, with a dead zone, a point where output is full, and a bend, edited in the same square editor. Each pairing has its own. Check DY1 drives size from pressure with a curve from 10% to 80%, as Part 2's T5 did, and opacity from tilt amount, and confirms each pairing changes only its own setting, by its curve.
 
+### Two inputs on one setting
+
+A brush often wants two inputs on the same setting: size from pressure *and* tilt, or opacity from pressure *and* speed. **Combine their curves first, then apply the result once.** Applying each pairing to the base setting in turn lets the last one silently win, and the first input does nothing.
+
+| Combine | Result for 0.5 and 0.5 | Use |
+| --- | --- | --- |
+| Multiply (the default) | 0.25 | Each input can only take away: full size needs full pressure *and* a flat pen |
+| Max | 0.5 | The strongest input wins |
+| Min | 0.5 | The weakest input wins |
+| Add (capped at 1) | 1 | Either input alone can reach full |
+
+These are Krita's options, with multiply its default too (Krita also offers *difference*). Check DY5 puts pressure 0.5 and tilt amount 0.5 on a size of 32 and gets 8 multiplied, 16 with max and 32 with add.
+
 ![Two strokes: a round tip whose size follows pressure, thin to thick to thin; and a flat chisel tip whose angle follows the pen's tilt direction, so the stroke is thick where it runs across the chisel and thin where it runs along it.](images/dynamics.png)
 
 ### Speed
@@ -46,6 +59,7 @@ A **tip** is a small greyscale image stamped instead of a circle: a flat chisel 
 
 * **Sample backwards.** For each pixel the dab covers, work out where in the tip image it comes from (undo the turn and the scale), and read the tip there with bilinear filtering. Drawing the tip forwards, pixel by pixel into the layer, leaves gaps when it is turned or enlarged.
 * **The angle can come from three places:** fixed, the stroke's direction (the tip follows the line, like a ribbon), or the pen's tilt direction (the tip turns as the hand does, like a real chisel). Tilt direction must go through the view first: in a canvas turned 90° and mirrored, a chisel following tilt must still point the way the pen leans **on screen** (check DY3).
+* **Filter by size on screen.** A tip shrunk well below its own size reads one texel in many for each pixel, so fine grain breaks into specks and holes that change from dab to dab. Keep a **mip chain** for each tip (each level half the size of the one before, made by averaging 2 × 2 texels), and read the level that matches how many texels fall in one pixel: `log2(tip width / dab width)`, blending the two nearest levels. At full size or larger nothing changes. Moko's dab shader does this, with the comment "Minifying a sampled tip at level zero aliases its fine grain into holes" ([Moko's brush engine](../../misc/moko-brush-engine.md#tips)). Check TP1 stamps a grainy tip at 1/8 of its size: from the mip level it is an even half; from level 0 it breaks into specks.
 * **Spacing** depends on the tip. Part 2 spaced round dabs a fraction of their width apart; a long thin tip, or one with gaps, may need closer spacing to look continuous. Show spacing as a setting.
 
 ## Textures
@@ -68,12 +82,16 @@ From the [brushes reference](../reference-brushes/README.md):
 | DY2 | Speed is 1000 px/s for 10 px every 10 ms, however the samples were grouped | Speed timed by frames |
 | DY3 | A chisel following tilt points the way the pen leans on screen, in a plain view and in one turned 90° and mirrored | Tilt direction not turned by the view |
 | DY4 | The random input repeats when a stroke is replayed | `Math.random()` |
+| DY5 | Pressure 0.5 and tilt 0.5 on size 32: 8 multiplied, 16 with max, 32 with add | Pairings on one setting applied in turn, so the last one wins |
+| TP1 | A one-texel grain tip at 1/8 size: from its mip level, coverage inside the dab averages about 0.5 with little spread; from level 0, it scatters between specks and gaps; at full size the two are identical | Tips always read at full resolution |
 
 ## Things that go wrong
 
 * **Speed in document pixels.** The brush feels different at every zoom.
 * **Speed from frame times.** It jumps with every burst of coalesced samples.
 * **Unseeded randomness.** Replays and tests stop being repeatable.
+* **Two pairings on one setting, applied in turn.** Only the last one has any effect.
+* **A small tip read at full resolution.** Grain turns into flickering specks.
 * **A tip drawn forwards.** Gaps and moiré when it is turned or enlarged.
 * **A tip angle from tilt that ignores the view.** It points the wrong way once the canvas is turned.
 * **Too many settings shown at once.** See how apps organise them in [Brush settings](../../painting-app-ui/brush-settings.md).

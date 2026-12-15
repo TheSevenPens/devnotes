@@ -39,10 +39,10 @@ The [brushes reference](../reference-brushes/README.md) implements pages 8 to 10
 | Checks | Page |
 | --- | --- |
 | SM1–SM5 | [8. Smudge and mixing](8-smudge-and-mixing.md#checks) |
-| DY1–DY4 | [9. Brush dynamics, tips and textures](9-dynamics-tips-and-textures.md#checks) |
+| DY1–DY5, TP1 | [9. Brush dynamics, tips and textures](9-dynamics-tips-and-textures.md#checks) |
 | ST1–ST2, SY1–SY2 | [10. Stabilisers and symmetry](10-stabilisers-and-symmetry.md#checks) |
 
-`node test.mjs` runs all 13; `node check-faults.mjs` puts 14 known mistakes back, and each makes its check fail.
+`node test.mjs` runs all 15; `node check-faults.mjs` puts 16 known mistakes back, and each makes its check fail.
 
 The [selections reference](../reference-selections/README.md) implements pages 11 to 13: selections as masks, the magic wand, transforms with resampling, and the fill bucket.
 

@@ -317,6 +317,32 @@ export async function runSelfTest(app) {
       `alpha where one stroke crosses itself ${once.toFixed(3)} (expected 0.200); after a second stroke ${twice.toFixed(3)} (expected 0.360)`);
   }
   {
+    // Wash (alpha darken): pressure sets each dab's ceiling, flow the rate it is approached.
+    // A light stroke that goes back over itself many times climbs toward its own opacity and
+    // stops there; as flow it builds up past it. A light part over a heavy part of the same
+    // stroke leaves the heavy part alone.
+    const render = (blend, pressureAt) => {
+      const L = new LayerStack(200, 60);
+      const pts = [];
+      for (let lap = 0; lap < 8; lap++)
+        for (let i = 0; i <= 80; i++) { const x = lap % 2 ? 180 - i * 2 : 20 + i * 2; pts.push({ x, y: 30, pressure: pressureAt(x, lap), t: pts.length * 5000 }); }
+      pts.forEach((s, i) => { s.phase = i ? (i === pts.length - 1 ? 'u' : 'm') : 'd'; });
+      new BrushEngine(L, { size: 10, spacing: 0.1, blend, flow: 0.3, opacityFromPressure: true }).playStroke(pts);
+      return L.paint.get(100, 30)[3];
+    };
+    const washOnce = (() => { const L = new LayerStack(200, 60);
+      new BrushEngine(L, { size: 10, spacing: 0.1, blend: 'wash', flow: 0.3, opacityFromPressure: true })
+        .playStroke(synthetic.line(20, 30, 0, 160, { step: 0.5 }).map(s => ({ ...s, pressure: 0.2 })));
+      return L.paint.get(100, 30)[3]; })();
+    const wash = render('wash', () => 0.2), flow = render('flow', () => 0.2);
+    const heavyThenLight = render('wash', (x, lap) => lap === 0 ? 0.8 : 0.2);
+    const heavyOnly = render('wash', (x, lap) => lap === 0 ? 0.8 : 0);
+    check('B11', 'wash: pressure sets the ceiling and flow the rate; a light stroke over itself stops at its own opacity, flow builds past it',
+      washOnce > 0.05 && washOnce < 0.199 && wash > 0.199 && wash <= 0.2 + 1e-9 && flow > 0.9 && heavyOnly > 0.7 && near(heavyThenLight, heavyOnly, 1e-9),
+      `centre alpha at pressure 0.2, flow 0.3: wash one pass ${washOnce.toFixed(3)}, eight passes ${wash.toFixed(4)} (cap 0.200); ` +
+      `flow eight passes ${flow.toFixed(3)}; heavy first pass ${heavyOnly.toFixed(3)}, then seven light passes ${heavyThenLight.toFixed(3)}`);
+  }
+  {
     // Time-based dabs (airbrush): a pen held still for 500 ms at 100 Hz adds about 50 dabs,
     // which build up with flow. With the rate at 0 (the default), holding still adds nothing.
     const still = Array.from({ length: 101 }, (_, i) => ({ x: 60, y: 40, pressure: 0.5, t: i * 5000, phase: i ? (i === 100 ? 'u' : 'm') : 'd' }));

@@ -263,7 +263,7 @@ In the Gemini build these all measured well under a millisecond per frame at 225
 
 These were measured with default brush sizes. Dab placement stays cheap only while the dab code is written for big dabs too ([Big brushes](#big-brushes-the-worst-case-is-the-largest-size)).
 
-Keep them as the guide describes. Rewriting the surface for speed would lose the exact checks (S1 to S4, B1 to B10) for nothing, and caching the canvas rectangle would break the coordinate mapping (M2). Measure first, and change what the measurements point at.
+Keep them as the guide describes. Rewriting the surface for speed would lose the exact checks (S1 to S4, B1 to B11) for nothing, and caching the canvas rectangle would break the coordinate mapping (M2). Measure first, and change what the measurements point at.
 
 Before reaching for the GPU, read [Using the GPU](using-the-gpu.md): the picture already reaches the screen through it, and the rest is better measured first.
 
