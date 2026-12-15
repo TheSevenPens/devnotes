@@ -75,7 +75,7 @@ Dabs overlap heavily. With spacing at 15% of the diameter, a point on the stroke
 * With flow, a light section still darkens wherever dabs are dense, so pressure loses much of its meaning: 0.2 pressure can render close to opaque.
 * With stroke opacity, each pixel shows the heaviest pressure that touched it within the stroke. A light stroke crossing itself stays light (B9 measures 0.2); where a heavy part overlaps a light part, the heavy one wins, which is what artists usually expect. A second stroke over the first builds up (0.2 then 0.2 gives 0.36).
 
-Painting programs such as Photoshop and Krita expose both as separate controls: **opacity** caps the stroke, **flow** sets each dab's contribution. For a tool that compares pressure curves, use stroke opacity, or label clearly which one is active: otherwise differences between views can come from dab density rather than from pressure.
+Painting programs such as Photoshop and Krita expose both as separate controls (Moko keeps them as two GPU buffers per stroke; see [Moko's brush engine](../misc/moko-brush-engine.md)): **opacity** caps the stroke, **flow** sets each dab's contribution. For a tool that compares pressure curves, use stroke opacity, or label clearly which one is active: otherwise differences between views can come from dab density rather than from pressure.
 
 ## Where a stroke ends
 

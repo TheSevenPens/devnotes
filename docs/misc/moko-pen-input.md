@@ -4,7 +4,7 @@ description: How Moko, an Electron painting app, handles pen and tablet input on
 
 # How Moko handles pen input
 
-Moko is a painting app by Marc Brunet (Cubebrush). It is an Electron app: a web page that paints with WebGPU, inside Chromium, with a few native helpers. That makes it the closest shipping example of what these notes' web track builds, and its code works around several problems the notes describe.
+Moko is a painting app by Marc Brunet (Cubebrush). Its GPU canvas and its brushes have pages of their own: [Moko's GPU canvas](moko-gpu-canvas.md) and [Moko's brush engine](moko-brush-engine.md). It is an Electron app: a web page that paints with WebGPU, inside Chromium, with a few native helpers. That makes it the closest shipping example of what these notes' web track builds, and its code works around several problems the notes describe.
 
 > **Read from version 1.0.0 only.** Moko 1.0.0 (Electron 43.8.7, Chromium 150) was released on 14 December 2026, and read the next day. Everything here comes from its installed code, not from running it with a tablet. **Take another pass at a later version:** a 1.0 changes quickly, and several of its workarounds are dated weeks before release.
 >
