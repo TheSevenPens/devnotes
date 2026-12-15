@@ -44,7 +44,7 @@ Check T2 tests the ellipse (stretched along the tilt, round when upright); V8 on
 
 ## Each brush keeps its own settings
 
-Size, opacity, minimum width, taper and the **pressure curve** ([Editing the curve](3-pressure-and-smoothing.md#editing-the-curve)) belong to each brush. Switching brushes brings that brush's settings back, both on screen and in what it paints. Flow, spray rate and *spray while held still* belong only to the airbrush, and grain only to the pencil; show only the controls that apply to the chosen brush. Color and the view are shared by all brushes. In the reference, smoothing is shared too, but [Smoothing: what the artist feels](../../processing-pen-data/smoothing-what-the-artist-feels.md#smoothing-belongs-to-the-brush) explains why each brush should keep its own, and new builds should. These settings are preferences: Undo does not touch them.
+Size, opacity, minimum width, taper, the **pressure curve** ([Editing the curve](3-pressure-and-smoothing.md#editing-the-curve)) and **smoothing**, for position and for pressure ([Smoothing belongs to the brush](3-pressure-and-smoothing.md#smoothing-belongs-to-the-brush)), belong to each brush. Switching brushes brings that brush's settings back, both on screen and in what it paints. Flow, spray rate and *spray while held still* belong only to the airbrush, and grain only to the pencil; show only the controls that apply to the chosen brush. Color and the view are shared by all brushes. These settings are preferences: Undo does not touch them.
 
 ## Hardness
 
@@ -135,7 +135,7 @@ Like Part 1, Part 2 is not done until a person has used it with a real pen. The 
 | RP1 | Draw at 100%, then zoom in with the wheel over a line | The point under the cursor stays put; at 200% and 400% the pixels are crisp squares |
 | RP2 | Rotate the view about 30° and flip it, then draw | The line appears exactly under the pen tip, in every view |
 | RP3 | With the pencil, lean the pen to the right, draw; rotate the view 90° and draw again leaning right | On screen both marks are stretched the same way relative to the pen |
-| RP4 | Set position smoothing high and draw quick strokes | Lines are steadier, lag behind, and still end where the pen lifted |
+| RP4 | Set the brush's Smoothing to Basic at a high Amount and draw quick strokes; then try Pulled string | Lines are steadier, lag behind, and still end where the pen lifted; the string is drawn while drawing, and a tap still leaves a dot |
 | RP5 | Set a dead zone of about 0.1 and touch very lightly | No ink until the pen presses a little |
 | RP6 | Hold the airbrush still on the canvas for two seconds, first as it starts, then with *spray while held still* on | Nothing more builds up by default; with the setting on, paint keeps building up while the pen does not move |
 | RP7 | Paint on two layers, then erase on the top one with the eraser end | The lower layer shows through, not white |

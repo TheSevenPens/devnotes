@@ -21,17 +21,29 @@ import { TILE } from './document.js';
 // when the pen lifts the stroke is redrawn from its dabs with the end tapered too. The
 // stroke mask is separate from the layer, which is what makes that redraw cheap and exact.
 
-// Each brush owns its settings, including its own pressure curve, so switching brushes
-// restores that brush's response. Color and the view are shared; smoothing is shared too
-// in this reference (a choice: it could belong to each brush as well).
+// Each brush owns its settings, including its own pressure curve and its own smoothing,
+// so switching brushes restores that brush's response and feel. Color and the view are
+// shared.
 // The eraser is a brush of its own: a round brush that removes paint. It is also what
 // the pen's eraser end uses while it touches.
+//
+// Smoothing (pressure.js has the model): position smoothing is None, Basic or Pulled
+// string ('none', 'basic', 'string'), pressure smoothing None or Basic, each with an
+// amount from 0 to 100. The defaults follow the brush's job, as "Smoothing: what the
+// artist feels" advises:
+//   pencil    the sketching brush: Basic 15, so fast corners and handwriting stay sharp
+//   round     the inking brush, for slow, careful lines: Basic 50, so slow wobble goes
+//   airbrush  broad, soft, quick strokes: Basic 10; its soft edge hides any wobble
+//   eraser    quick strokes, where lag only gets in the way: Basic 10
+// Pressure smoothing is Basic 30 for all four (tau 17 ms): enough to steady light
+// pressure near the dead zone, and it adds no position lag.
 const curve = () => ({ low: 0, high: 1, bend: 0 });
+const basic = amount => ({ mode: 'basic', amount });
 export const BRUSHES = {
-  round:    { kind: 'round', size: 16, opacity: 1, antialias: 'medium', spacing: 0.1, minWidth: 1, taper: 0, endTaper: false, curve: curve() },
-  airbrush: { kind: 'air', size: 80, opacity: 1, flow: 0.04, spacing: 0.15, rateHz: 60, timed: false, minWidth: 2, taper: 0, endTaper: false, curve: curve() },
-  pencil:   { kind: 'pencil', size: 5, opacity: 0.85, spacing: 0.15, minWidth: 0.8, grain: 0.55, taper: 0, endTaper: false, curve: curve() },
-  eraser:   { kind: 'round', size: 40, opacity: 1, antialias: 'medium', spacing: 0.1, minWidth: 1, taper: 0, endTaper: false, erase: true, curve: curve() },
+  round:    { kind: 'round', size: 16, opacity: 1, antialias: 'medium', spacing: 0.1, minWidth: 1, taper: 0, endTaper: false, curve: curve(), smoothing: basic(50), pressureSmoothing: basic(30) },
+  airbrush: { kind: 'air', size: 80, opacity: 1, flow: 0.04, spacing: 0.15, rateHz: 60, timed: false, minWidth: 2, taper: 0, endTaper: false, curve: curve(), smoothing: basic(10), pressureSmoothing: basic(30) },
+  pencil:   { kind: 'pencil', size: 5, opacity: 0.85, spacing: 0.15, minWidth: 0.8, grain: 0.55, taper: 0, endTaper: false, curve: curve(), smoothing: basic(15), pressureSmoothing: basic(30) },
+  eraser:   { kind: 'round', size: 40, opacity: 1, antialias: 'medium', spacing: 0.1, minWidth: 1, taper: 0, endTaper: false, erase: true, curve: curve(), smoothing: basic(10), pressureSmoothing: basic(30) },
 };
 
 export class BrushEngine {

@@ -6,13 +6,19 @@ import { PainterApp } from './app.js';
 const PainterAppSteps = PainterApp.ZOOM_STEPS;
 import { PaintDocument, TILE } from './document.js';
 import { BrushEngine, BRUSHES, stampPencil, stampRound } from './brushes.js';
-import { applyCurve, Ema, PositionSmoother, SamplePipeline } from './pressure.js';
+import { applyCurve, SamplePipeline, spreadBursts } from './pressure.js';
 
 export async function runSelfTest(app) {
   const results = [];
   const check = (id, name, pass, detail = '') => results.push({ id, name, pass: !!pass, detail: String(detail) });
   const near = (a, b, eps) => Math.abs(a - b) <= eps;
   await app.ready;
+  // Most checks below test other things, so they turn smoothing off on every brush; the
+  // brushes' own smoothing is put back at the end.
+  const savedSmoothing = Object.fromEntries(Object.entries(app.brushSettings).map(([k, b]) => [k, [b.smoothing, b.pressureSmoothing]]));
+  const OFF = { mode: 'none', amount: 0 };
+  const noSmoothing = () => { for (const b of Object.values(app.brushSettings)) Object.assign(b, { smoothing: OFF, pressureSmoothing: OFF }); };
+  noSmoothing();
 
   // ---- View: mapping ----------------------------------------------------------------
   const views = [
@@ -204,7 +210,6 @@ export async function runSelfTest(app) {
   {
     layer.px.fill(0); doc.markAllDirty();
     app.selectBrush('round'); app.setBrush({ size: 6, opacity: 1, taper: 0, minWidth: 1 });
-    app.pipeline.position.strength = 0; app.pipeline.pressure.strength = 0;
     show({ zoom: 2.5, angle: 0.7, flipped: true, panX: 0, panY: 0 });
     const c = app.view.docToScreen(500, 400); app.view.panBy(W / 2 - c.x, H / 2 - c.y); show({});
     strokeDoc(line(480, 400, 520, 400));
@@ -374,35 +379,37 @@ export async function runSelfTest(app) {
       `0.15→${applyCurve(0.15, c)}, 0.5→${applyCurve(0.5, c)}, 0.85→${applyCurve(0.85, c)}`);
   }
   {
-    // Light pressure from a real hand wobbles. Smoothing must reduce the wobble and,
-    // at strength 0, change nothing.
+    // Light pressure from a real hand wobbles. Pressure smoothing must reduce the wobble
+    // and, at amount 0, change nothing. Samples 5 ms apart (200 a second).
     let seed = 3; const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296 - 0.5;
     const raw = Array.from({ length: 400 }, (_, i) => 0.06 + 0.02 * Math.sin(i / 40) + 0.03 * rnd());
     const sd = a => { const d = a.slice(1).map((v, i) => v - a[i]); const m = d.reduce((s, v) => s + v, 0) / d.length; return Math.sqrt(d.reduce((s, v) => s + (v - m) ** 2, 0) / d.length); };
-    const sm = new Ema(0.7), off = new Ema(0);
-    const out = raw.map(v => sm.push(v)), same = raw.map(v => off.push(v));
-    check('Q2', 'pressure smoothing reduces sample-to-sample wobble; strength 0 changes nothing',
+    const pressures = amount => {
+      const p = new SamplePipeline({ pressureSmoothing: { mode: 'basic', amount } });
+      return raw.map((v, i) => p.push({ x: 0, y: 0, pressure: v, time: i * 5 })[0].smoothedPressure);
+    };
+    const out = pressures(50), same = pressures(0);
+    check('Q2', 'pressure smoothing reduces sample-to-sample wobble; amount 0 changes nothing',
       sd(out) < sd(raw) / 2 && same.every((v, i) => v === raw[i]), `wobble ${sd(raw).toFixed(4)} -> ${sd(out).toFixed(4)}`);
   }
   {
     let seed = 5; const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296 - 0.5;
-    const raw = Array.from({ length: 300 }, (_, i) => ({ x: i, y: 100 + 1.5 * rnd() }));
-    const sm = new PositionSmoother(0.7), off = new PositionSmoother(0);
+    const raw = Array.from({ length: 300 }, (_, i) => ({ x: i, y: 100 + 1.5 * rnd(), pressure: 1, time: i * 5 }));
+    const positions = amount => { const p = new SamplePipeline({ smoothing: { mode: 'basic', amount } }); return raw.map(s => p.push(s)[0]); };
     const dev = a => Math.sqrt(a.slice(20).reduce((s, p) => s + (p.y - 100) ** 2, 0) / (a.length - 20));
-    const out = raw.map(p => sm.push(p.x, p.y)), same = raw.map(p => off.push(p.x, p.y));
-    check('Q3', 'position smoothing steadies a jittery line; strength 0 changes nothing',
+    const out = positions(50), same = positions(0);
+    check('Q3', 'position smoothing steadies a jittery line; amount 0 changes nothing',
       dev(out) < dev(raw) / 2 && same.every((p, i) => p.x === raw[i].x && p.y === raw[i].y), `jitter ${dev(raw).toFixed(3)} -> ${dev(out).toFixed(3)} px`);
   }
   {
-    // With strong smoothing the line trails the pen. When the pen lifts, the stroke must
-    // still reach the last place the pen touched.
+    // With a long pulled string the line trails the pen by 50 screen pixels. When the pen
+    // lifts, the stroke must still reach the last place the pen touched.
     layer.px.fill(0); doc.markAllDirty();
-    app.selectBrush('round'); app.setBrush({ size: 6, opacity: 1, taper: 0, minWidth: 1 });
-    app.pipeline.position.strength = 0.85; app.pipeline.pressure.strength = 0;
+    app.selectBrush('round'); app.setBrush({ size: 6, opacity: 1, taper: 0, minWidth: 1, smoothing: { mode: 'string', amount: 100 } });
     show({ zoom: 1, angle: 0, flipped: false });
     strokeDoc(line(200, 600, 400, 600, 10));
     const end = alphaAt(layer, 399, 600);
-    app.pipeline.position.strength = 0.5; app.pipeline.pressure.strength = 0.5;
+    noSmoothing();
     check('Q4', 'with smoothing on, the stroke still ends where the pen lifted (catch-up)', end > 200, `ink at the last contact point: ${end}`);
   }
   {
@@ -457,11 +464,191 @@ export async function runSelfTest(app) {
     p.begin();
     const d = new PaintDocument(100, 100);
     const e = new BrushEngine(d, { ...BRUSHES.round, minWidth: 2 });
-    e.begin(p.push({ x: 20, y: 50, pressure: 0.1 }), { color: [0, 0, 0] });
-    for (let x = 25; x <= 80; x += 5) e.add(p.push({ x, y: 50, pressure: 0.15 }));
+    e.begin(p.push({ x: 20, y: 50, pressure: 0.1, time: 0 })[0], { color: [0, 0, 0] });
+    for (let x = 25; x <= 80; x += 5) for (const q of p.push({ x, y: 50, pressure: 0.15, time: x })) e.add(q);
     e.end();
     let ink = 0; for (let i = 3; i < d.layers[0].px.length; i += 4) ink += d.layers[0].px[i];
     check('Q6', 'pressure inside the dead zone puts down no ink', ink === 0, `total alpha ${ink}`);
+  }
+
+  // ---- Smoothing: SF1 to SF8 ----------------------------------------------------------
+  // The checks of "Smoothing: what the artist feels" (Checks an app's code can run), with
+  // its fixed tolerances. Synthetic strokes are sampled at 200 Hz with even timing unless a
+  // check says otherwise; amounts are on the chapter's 0 to 100 scale. Each expectation is
+  // worked out here from the chapter's own formulas, not from pressure.js.
+  {
+    const basic = amount => ({ mode: 'basic', amount }), str = amount => ({ mode: 'string', amount });
+    const TAU = amount => 160 * Math.pow(amount / 100, 1.6);           // the chapter's tau, ms
+    // Run samples through a fresh pipeline. drawn: every point given to the brush, the
+    // catch-up included; heads: where the line was being drawn after each sample.
+    const run = (samples, smoothing = OFF, pressureSmoothing = OFF, zoom = 1) => {
+      const p = new SamplePipeline({ smoothing, pressureSmoothing }); p.begin({ zoom });
+      const drawn = [], heads = [];
+      for (const q of samples) { drawn.push(...p.push(q)); heads.push(p.head && { ...p.head }); }
+      drawn.push(...p.catchUp());
+      return { drawn, heads };
+    };
+    // n + 1 samples, `hz` a second, along a path given as a function of time in seconds.
+    const sampled = (seconds, hz, at) => Array.from({ length: Math.round(seconds * hz) + 1 }, (_, i) => ({ ...at(i / hz), pressure: 0.6, time: i * 1000 / hz }));
+    const segDist = (q, a, b) => {
+      const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+      const t = l2 > 0 ? Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l2)) : 0;
+      return Math.hypot(q.x - a.x - t * dx, q.y - a.y - t * dy);
+    };
+    const toPath = (q, path) => { let m = Infinity; for (let i = 1; i < path.length; i++) m = Math.min(m, segDist(q, path[i - 1], path[i])); return path.length === 1 ? Math.hypot(q.x - path[0].x, q.y - path[0].y) : m; };
+    // How far apart two drawn paths are: the furthest any point of one is from the other.
+    const apart = (a, b) => Math.max(...a.map(q => toPath(q, b)), ...b.map(q => toPath(q, a)));
+    // Consecutive repeats of one position count once: a pulled string draws nothing for them.
+    const dedupe = pts => pts.filter((q, i) => i === 0 || q.x !== pts[i - 1].x || q.y !== pts[i - 1].y);
+
+    { // SF1: off means off. A Stroke Corpus recording (Wacom PTK-870, "Four loops", CC BY 4.0
+      // TheSevenPens), timed by `arrived` with its bursts spread, drawn exactly through the
+      // pen's samples in None, and in Basic and Pulled string at amount 0.
+      let detail = '', pass = true;
+      try {
+        const rec = await (await fetch(new URL('../strokes/multi-stroke-intuosprolarge-2025-20261008-172455.json', import.meta.url))).json();
+        const c = n => rec.columns.indexOf(n), full = rec.device.fullScalePressure;
+        let worst = 0, counted = 0, strokes = 0;
+        for (const st of rec.strokes) {
+          const rd = st.readings; if (!rd.length) continue;
+          const times = spreadBursts(rd.map(r => (r[c('arrived')] - rd[0][c('arrived')]) / 1000));
+          const pen = rd.map((r, i) => ({ x: r[c('x')], y: r[c('y')], pressure: r[c('pressure')] / full, time: times[i] }));
+          const want = dedupe(pen.filter(q => q.pressure > 0));
+          for (const sm of [OFF, basic(0), str(0)]) {
+            const got = dedupe(run(pen, sm).drawn);
+            if (got.length !== want.length) { worst = Infinity; continue; }
+            got.forEach((q, i) => { worst = Math.max(worst, Math.hypot(q.x - want[i].x, q.y - want[i].y)); });
+          }
+          counted += want.length; strokes++;
+        }
+        pass = worst === 0 && strokes > 0;
+        detail = `${strokes} recorded strokes, ${counted} contact positions, each drawn in all three; furthest drawn point from the pen's sample over None, Basic 0, Pulled string 0: ${worst} px`;
+      } catch (e) { pass = false; detail = `could not run: ${e.message}`; }
+      check('SF1', 'None, and Basic and Pulled string at amount 0, draw a recorded stroke exactly through the pen\'s samples', pass, detail);
+    }
+    { // SF2: a slow diagonal at 80 px/s with a ±3 px, 12 Hz wobble across it, for 3 s.
+      const u = Math.SQRT1_2;
+      const pen = sampled(3, 200, t => { const along = 80 * t, off = 3 * Math.sin(2 * Math.PI * 12 * t); return { x: 100 + along * u - off * u, y: 100 + along * u + off * u }; });
+      const offLine = q => Math.abs((q.y - 100) * u - (q.x - 100) * u);   // distance from the straight line
+      const after = (amount, sm = basic(amount)) => { const r = run(pen, sm); return r.heads.filter((h, i) => pen[i].time >= 500).concat(r.drawn.slice(-1)); };
+      const worst50 = Math.max(...after(50).map(offLine));
+      const rms = [0, 20, 50, 80, 100].map(a => { const pts = after(a); return Math.sqrt(pts.reduce((s, q) => s + offLine(q) ** 2, 0) / pts.length); });
+      const falling = rms.every((v, i) => i === 0 || v < rms[i - 1]);
+      check('SF2', 'a slow wobbly diagonal: Basic 50 keeps within 1.0 px of the straight line after 0.5 s; the wobble falls at every step of 0, 20, 50, 80, 100',
+        worst50 <= 1.0 && falling, `Basic 50: furthest ${worst50.toFixed(2)} px; wobble (RMS) at 0, 20, 50, 80, 100: ${rms.map(v => v.toFixed(2)).join(', ')} px`);
+    }
+    { // SF3: lag on a straight line at a steady speed, in the middle of a 1.5 s stroke.
+      // Between samples the pen moves on while the line waits for the next one, so Basic's
+      // lag is measured halfway between samples: the average the eye sees. The string's
+      // length is between the weight and the pen sample that pulled it, so its lag is
+      // measured at the samples. The string is run at zoom 2, to show it is measured on screen.
+      const rows = [], fails = [];
+      for (const v of [100, 400, 1200]) {
+        const pen = sampled(1.5, 200, t => ({ x: 50 + v * t, y: 300 }));
+        const mid = pen.map((q, i) => i).filter(i => pen[i].time >= 500 && pen[i].time <= 1000);
+        for (const a of [20, 50, 80]) {
+          const { heads } = run(pen, basic(a));
+          const lag = mid.reduce((s, i) => s + (pen[i].x + v * 0.0025 - heads[i].x), 0) / mid.length;
+          const want = v * TAU(a) / 1000, err = (lag - want) / want;
+          rows.push(`${v} px/s Basic ${a}: ${lag.toFixed(1)} px (speed x tau ${want.toFixed(1)}, ${(err * 100).toFixed(1)}%)`);
+          if (Math.abs(err) > 0.05) fails.push(`${v}/Basic ${a}`);
+        }
+        for (const a of [20, 50, 80]) {
+          const zoom = 2, { heads } = run(pen, str(a), OFF, zoom);
+          const lags = mid.map(i => Math.hypot(pen[i].x - heads[i].x, pen[i].y - heads[i].y) * zoom);
+          const worst = Math.max(...lags.map(l => Math.abs(l - 0.5 * a)));
+          rows.push(`${v} px/s Pulled string ${a}: ${lags[0].toFixed(2)} screen px (L ${0.5 * a})`);
+          if (!(worst <= 0.5)) fails.push(`${v}/string ${a}`);
+        }
+      }
+      check('SF3', 'lag: Basic is speed x tau within 5% at 100, 400, 1200 px/s and amounts 20, 50, 80; a taut string is L within 0.5 px at every speed',
+        fails.length === 0, (fails.length ? `off: ${fails.join(', ')}. ` : '') + rows.join('; '));
+    }
+    { // SF4: a 360 x 200 px figure eight in 1 s, at 100 and 200 Hz, and in bursts of eight.
+      const eight = t => ({ x: 400 + 180 * Math.sin(2 * Math.PI * t), y: 300 + 100 * Math.sin(4 * Math.PI * t) });
+      const at100 = run(sampled(1, 100, eight), basic(50)).drawn, at200 = run(sampled(1, 200, eight), basic(50)).drawn;
+      // Bursts: the pen lands alone, then every eight samples arrive together, all with the
+      // time the eighth was read. The app's own spreading (spreadBursts) puts them back.
+      const even = sampled(1, 200, eight);
+      const stamped = even.map((q, i) => even[Math.min(even.length - 1, i === 0 ? 0 : Math.ceil(i / 8) * 8)].time);
+      const spread = spreadBursts(stamped);
+      const bursty = run(even.map((q, i) => ({ ...q, time: spread[i] })), basic(50)).drawn;
+      const rate = apart(at100, at200), burst = apart(bursty, at200);
+      check('SF4', 'Basic 50: a figure eight at 100 Hz and at 200 Hz, and in bursts of eight, stays within 1.0 px of the evenly timed 200 Hz path',
+        rate <= 1.0 && burst <= 1.0, `100 Hz vs 200 Hz: ${rate.toFixed(2)} px apart; bursts vs even: ${burst.toFixed(2)} px apart`);
+    }
+    { // SF5: pressure smoothing on its own moves no position.
+      let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296 - 0.5;
+      const pen = sampled(2, 200, t => ({ x: 100 + 300 * t, y: 200 + 40 * Math.sin(5 * t) })).map(q => ({ ...q, pressure: 0.12 + 0.08 * rnd() }));
+      const { drawn } = run(pen, OFF, basic(80));
+      const off = Math.max(...drawn.map((q, i) => pen[i] ? Math.hypot(q.x - pen[i].x, q.y - pen[i].y) : Infinity));
+      const tv = a => a.slice(1).reduce((s, v, i) => s + Math.abs(v - a[i]), 0);
+      const before = tv(pen.map(q => q.pressure)), after = tv(drawn.slice(0, pen.length).map(q => q.smoothedPressure));
+      const fall = 1 - after / before;
+      check('SF5', 'pressure smoothing Basic 80 with position smoothing None: every drawn position is the pen\'s, and the pressure\'s total variation falls by 30% or more',
+        drawn.length === pen.length && off === 0 && fall >= 0.3, `${drawn.length} of ${pen.length} points drawn, furthest ${off} px from the pen; total variation ${before.toFixed(2)} -> ${after.toFixed(2)} (${(fall * 100).toFixed(0)}% less)`);
+    }
+
+    // Strokes through the app itself, as the input layer would queue them: document
+    // positions, the view position for the brush outline, and arrival times in microseconds.
+    const queued = (pts, { pressure = 0.6, hz = 200 } = {}) => {
+      pts.forEach((q, i) => {
+        const v = app.view.docToScreen(q.x, q.y);
+        app.queue.push({ x: q.x, y: q.y, vx: v.x, vy: v.y, pressure: q.pressure ?? pressure, t: i * 1e6 / hz, phase: q.phase ?? (i === 0 ? 'd' : 'm'),
+          tiltX: 0, tiltY: 0, buttons: 1, pointerType: 'pen' });
+      });
+      app.frame(performance.now());
+    };
+    const straight = (x0, x1, y, n) => Array.from({ length: n + 1 }, (_, i) => ({ x: x0 + (x1 - x0) * i / n, y }));
+
+    { // SF6: each brush keeps its own four smoothing values, and a stroke uses them.
+      show({ zoom: 1, angle: 0, flipped: false });
+      const A = { smoothing: str(40), pressureSmoothing: OFF }, B = { smoothing: basic(12), pressureSmoothing: basic(70) };
+      app.selectBrush('round'); app.setBrush(A);
+      app.selectBrush('pencil'); app.setBrush(B);
+      const four = () => [app.settings.smoothing.mode, app.settings.smoothing.amount, app.settings.pressureSmoothing.mode, app.settings.pressureSmoothing.amount].join(' ');
+      const used = () => [app.pipeline.smoothing.mode, app.pipeline.smoothing.amount, app.pipeline.pressureSmoothing.mode, app.pipeline.pressureSmoothing.amount].join(' ');
+      const seen = [];
+      for (const name of ['round', 'pencil', 'round']) {
+        app.selectBrush(name);
+        const kept = four();
+        queued([...straight(100, 160, 820, 12), { x: 160, y: 820, phase: 'u', pressure: 0 }]);
+        seen.push({ name, kept, used: used() });
+      }
+      doc.undo(); doc.undo(); doc.undo();
+      const ok = seen[0].kept === 'string 40 none 0' && seen[1].kept === 'basic 12 basic 70' && seen[2].kept === 'string 40 none 0' && seen.every(r => r.used === r.kept);
+      noSmoothing(); app.selectBrush('round');
+      check('SF6', 'two brushes, each with its own position and pressure smoothing: switching brings back each brush\'s four values, and its strokes use them',
+        ok, seen.map(r => `${r.name}: kept ${r.kept}, stroke used ${r.used}`).join('; '));
+    }
+    { // SF7: the catch-up ends exactly at the last sample with pressure above 0.
+      // A 300 px stroke at 1000 px/s with Basic 80 (the line trails by about 110 px), ended three ways.
+      show({ zoom: 1, angle: 0, flipped: false });
+      app.selectBrush('round'); app.setBrush({ size: 4, smoothing: basic(80) });
+      const body = straight(300, 600, 700, 60);                  // 61 samples, 5 ms apart
+      const ends = [];
+      const end = (tail, want, what) => {
+        queued([...body.slice(0, tail.cut ?? body.length), ...tail.pts]);
+        const L = app.brush.last;
+        ends.push({ what, off: L ? Math.hypot(L.x - want.x, L.y - want.y) : Infinity });
+        doc.undo();
+      };
+      end({ pts: [{ x: 640, y: 700, phase: 'u', pressure: 0 }] }, { x: 600, y: 700 }, 'lift reported 40 px on, at pressure 0');
+      end({ pts: [{ x: 630, y: 700, pressure: 0 }, { x: 640, y: 700, phase: 'u', pressure: 0 }] }, { x: 600, y: 700 }, 'a touching sample at pressure 0, then the lift');
+      end({ cut: body.length - 1, pts: [{ x: 600, y: 700, phase: 'u', pressure: 0.6 }] }, { x: 600, y: 700 }, 'the lift itself still pressing');
+      noSmoothing();
+      check('SF7', 'Basic 80 at 1000 px/s: the line ends within 0.01 px of the last sample with pressure above 0, however the pen lifts',
+        ends.every(e => e.off <= 0.01), ends.map(e => `${e.what}: ${e.off === Infinity ? 'no line' : e.off.toFixed(3) + ' px off'}`).join('; '));
+    }
+    { // SF8: a capital A's peak, 40 px wide and 60 px tall, in 160 ms, at the sketching
+      // brush's (Pencil's) default.
+      const peak = { x: 220, y: 100 };
+      const pen = sampled(0.16, 200, t => { const f = t / 0.16; return f <= 0.5 ? { x: 200 + 40 * f, y: 160 - 120 * f } : { x: 200 + 40 * f, y: 40 + 120 * f }; });
+      const def = BRUSHES.pencil.smoothing, { drawn } = run(pen, def, BRUSHES.pencil.pressureSmoothing);
+      const miss = toPath(peak, drawn);
+      check('SF8', 'a fast capital A\'s peak, at the sketching brush\'s default smoothing: the line passes within 6 px of the peak',
+        miss <= 6, `Pencil, ${def.mode} ${def.amount}: closest ${miss.toFixed(2)} px`);
+    }
   }
 
   // ---- Brushes ----------------------------------------------------------------------
@@ -507,7 +694,6 @@ export async function runSelfTest(app) {
     const pencilCurve = { ...app.settings.curve };
     app.selectBrush('round');
     layer.px.fill(0); doc.markAllDirty(); show({ zoom: 1, angle: 0, flipped: false });
-    app.pipeline.position.strength = 0; app.pipeline.pressure.strength = 0;
     app.setBrush({ size: 32, taper: 0, minWidth: 1 });
     const widthAt = (y, x0, x1) => { let n = 0; for (let x = x0; x < x1; x++) n += layer.px[(y * doc.width + x) * 4 + 3] / 255; return n; };
     const vline = (x, p) => strokeDoc([[x, 100], [x, 160]], { pressure: p });
@@ -605,6 +791,7 @@ export async function runSelfTest(app) {
       `paint change: redrew ${r.x1 - r.x0} x ${r.y1 - r.y0} view pixels for a region ${bw.toFixed(1)} x ${bh.toFixed(1)} on screen; view change: ${r2.x1 - r2.x0} x ${r2.y1 - r2.y0} (view ${W} x ${H}). Times: whole ${full.toFixed(2)} ms, region ${part.toFixed(2)} ms, each with one read-back`);
   }
   // Leave the app as it was, with a pattern for the on-screen 100% check.
+  for (const [k, [sm, ps]] of Object.entries(savedSmoothing)) Object.assign(app.brushSettings[k], { smoothing: sm, pressureSmoothing: ps });
   layer.px.fill(0);
   doc.undoStack.length = 0; doc.redoStack.length = 0;
   Object.assign(app.view, saved);

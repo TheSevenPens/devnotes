@@ -62,7 +62,8 @@ The **Brush settings** panel starts closed and opens beside the left dock, over 
 │ │  ●           │          │
 │ └──────────────┘          │
 │ Bend [-----•----]  Reset  │
-│ Smoothing: position, pressure
+│ Smoothing, Amount;        │
+│ pressure smoothing, Amount│
 │ Taper, minimum width      │
 │ Hardness (Round, Eraser)  │
 │ Flow, rate, spray when    │
@@ -133,7 +134,7 @@ Opens on demand and starts closed; closing it (✕, Escape, or a click or pen ta
 | Preview | One standard light-to-heavy stroke from a Stroke Corpus recording, drawn with this brush's real engine (the same code as live strokes) into its own small canvas. Updates as settings change. Never touches the document or undo ([The brush preview](../painter/4-brushes-and-tools.md#the-brush-preview)) |
 | Pressure curve | A **square** plot (equal input and output scales, square within one device pixel at any display scale). The bottom node is **dragged** left and right to set the dead zone; the top node to set where output is full. Nodes stay in order. Dragging never paints ([Editing the curve](../painter/3-pressure-and-smoothing.md#editing-the-curve)) |
 | Bend, Reset | A slider for the curve's middle; Reset makes this brush's curve straight again |
-| Smoothing | Position and pressure, separately ([Pressure and smoothing](../painter/3-pressure-and-smoothing.md)) |
+| Smoothing | Per brush. **Smoothing:** None, Basic or Pulled string, with an **Amount** from 0 to 100; **pressure smoothing**, separately: None or Basic, with its own Amount. No catch-up setting: the catch-up is always on. The words and the scale are in [The controls](../../processing-pen-data/smoothing-what-the-artist-feels.md#the-controls) and [How it is built](../../processing-pen-data/smoothing-what-the-artist-feels.md#how-it-is-built); building it is in [Pressure and smoothing](../painter/3-pressure-and-smoothing.md#three-modes-and-one-amount) |
 | Taper, minimum width | As in Part 2 |
 | Anti-aliasing | Round and Eraser: *None*, *Weak*, *Medium* (the default) or *Strong*. *None* paints whole pixels only, so a 1 px brush places one exact pixel ([Anti-aliasing](../painter/4-brushes-and-tools.md#anti-aliasing)). Shown in the brush panel by default |
 | Hardness | Round and Eraser: from a hard edge to a soft one. A softer edge keeps the centre's full coverage and the brush's nominal size ([Hardness](../painter/4-brushes-and-tools.md#hardness)) |

@@ -27,10 +27,14 @@ const SETTINGS = [
   { key: 'minWidth', label: 'Min size', min: 0, max: 20, step: 0.5, unit: 'px' },
   // Anti-aliasing: the width of a round dab's soft edge. None places whole pixels only.
   { key: 'antialias', label: 'Anti-alias', kind: 'choice', options: [{ value: 'none', label: 'None' }, { value: 'weak', label: 'Weak' }, { value: 'medium', label: 'Medium' }, { value: 'strong', label: 'Strong' }] },
-];
-const SHARED = [   // the same for every brush, in this engine
-  { key: 'smoothing.position', label: 'Smoothing', min: 0, max: 95, unit: '%', scale: 100 },
-  { key: 'smoothing.pressure', label: 'P. smooth', min: 0, max: 95, unit: '%', scale: 100 },
+  // Smoothing, which belongs to each brush ("Smoothing: what the artist feels", The controls):
+  // the mode, then its Amount under it; pressure smoothing as a pair of its own. The shell's
+  // rows have no groups, and a label fits about nine characters, so the pressure pair is
+  // "P. smooth" and "P. amount".
+  { key: 'smoothing.mode', label: 'Smoothing', kind: 'choice', options: [{ value: 'none', label: 'None' }, { value: 'basic', label: 'Basic' }, { value: 'string', label: 'Pulled string' }] },
+  { key: 'smoothing.amount', label: 'Amount', min: 0, max: 100, unit: '' },
+  { key: 'pressureSmoothing.mode', label: 'P. smooth', kind: 'choice', options: [{ value: 'none', label: 'None' }, { value: 'basic', label: 'Basic' }] },
+  { key: 'pressureSmoothing.amount', label: 'P. amount', min: 0, max: 100, unit: '' },
 ];
 const DEFAULT_PROMOTED = { round: ['size', 'opacity', 'antialias'], airbrush: ['size', 'opacity', 'timed'], pencil: ['size', 'opacity'], eraser: ['size', 'opacity', 'antialias'] };
 const hex = rgb => '#' + rgb.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
@@ -46,7 +50,13 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
   const tell = (...parts) => shell?.changed(parts);
 
   // What changed since the last frame, cheaply, so the shell is told only when it must be.
-  let last = '';
+  // The lag readout changes on almost every frame while drawing, so it has a signature of
+  // its own and redraws only the status bar.
+  let last = '', lastLag = '';
+  const lagSignature = () => p.lag.n ? [p.lag.now === null ? '' : Math.round(p.lag.now), p.lag.avg.toFixed(1), p.lag.max.toFixed(1), Math.round(p.lag.speed / 10)].join('|') : '';
+  const lagStatus = () => !p.lag.n ? [] : p.lag.now !== null
+    ? [`lag ${Math.round(p.lag.now)} px`, `${Math.round(p.lag.speed)} px/s`]
+    : [`lag avg ${p.lag.avg.toFixed(1)} px, max ${p.lag.max.toFixed(1)} px`];
   const signature = () => [p.view.zoom, p.view.angle, p.view.flipped, p.view.flippedV, hex(p.color), p.doc.undoStack.length, p.doc.redoStack.length,
     p.doc.active, p.doc.layers.length, p.brushName, p.settings.size].join('|');
 
@@ -123,16 +133,16 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
 
   // The paper changed: every pixel may look different, so recompose all of it.
   function repaint() { p.doc.markAllDirty(); p.present(); tell('layers'); }
+  // Keys with a dot are one field of a group the brush keeps together: curve.low,
+  // smoothing.mode, pressureSmoothing.amount. A change replaces the group with a new object,
+  // so no two brushes can ever share one.
   function settingValue(key, st) {
-    if (key.startsWith('curve.')) return st.curve[key.slice(6)];
-    if (key === 'smoothing.position') return p.pipeline.position.strength;
-    if (key === 'smoothing.pressure') return p.pipeline.pressure.strength;
-    return st[key];
+    const [group, field] = key.split('.');
+    return field ? st[group]?.[field] : st[key];
   }
   function setSetting(key, v) {
-    if (key.startsWith('curve.')) { const c = { ...p.settings.curve, [key.slice(6)]: v }; p.setBrush({ curve: c }); return; }
-    if (key === 'smoothing.position') { p.pipeline.position.strength = v; return; }
-    if (key === 'smoothing.pressure') { p.pipeline.pressure.strength = v; return; }
+    const [group, field] = key.split('.');
+    if (field) { p.setBrush({ [group]: { ...p.settings[group], [field]: v } }); return; }
     p.setBrush({ [key]: v });
   }
 
@@ -164,7 +174,10 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
       host.onThemeChange(c => { p.surround = c; p.viewDirty = true; });
       const promoted = prefs.get('reference.promoted', DEFAULT_PROMOTED);
       app.promoted = promoted;
-      p.onChange = () => { const s = signature(); if (s !== last) { last = s; tell('view', 'status', 'color', 'layers', 'commands', 'documents', 'settings'); } };
+      p.onChange = () => {
+        const s = signature(); if (s !== last) { last = s; tell('view', 'status', 'color', 'layers', 'commands', 'documents', 'settings'); }
+        const l = lagSignature(); if (l !== lastLag) { lastLag = l; tell('status'); }
+      };
       app.engine = p;   // for the checks
       // The engine does its work once per frame: time it, and tell the shell (for the benchmark).
       const engineFrame = p.frame.bind(p);
@@ -174,7 +187,7 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
       if (!p) return {};
       const st = p.settings, name = p.brushName;
       const promoted = app.promoted[name] ?? [];
-      const settings = [...SETTINGS.filter(d => settingValue(d.key, st) !== undefined), ...SHARED].map(d => {
+      const settings = SETTINGS.filter(d => settingValue(d.key, st) !== undefined).map(d => {
         const raw = settingValue(d.key, st);
         if (d.kind === 'choice') return { path: 'brush.' + d.key, label: d.label, kind: 'choice', value: raw, options: d.options, promoted: promoted.includes(d.key) };
         return d.kind === 'check'
@@ -192,7 +205,7 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
         documentSize: { width: p.doc.width, height: p.doc.height },
         currentLayerId: idOf(L), paper: { color: hex(p.doc.paper.map(v => v / 255)), visible: p.doc.paperVisible },
         status: [`${Math.round(p.view.zoom * 1000) / 10}%`, `${deg}°`, ...(p.view.flipped || p.view.flippedV ? ['mirrored'] : []), `${NAMES[name]} ${Math.round(st.size)} px`, L.name,
-          `undo ${(p.doc.undoBytes / 1048576).toFixed(1)} MB`],
+          `undo ${(p.doc.undoBytes / 1048576).toFixed(1)} MB`, ...lagStatus()],
       };
     },
     isEnabled(id) {
@@ -202,8 +215,8 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
     },
     run(id) { RUN[id]?.(); tell('view', 'status'); },
     setValue(path, v, phase) {
-      if (path.startsWith('brush.') && [...SETTINGS, ...SHARED].some(d => 'brush.' + d.key === path)) {
-        const d = [...SETTINGS, ...SHARED].find(d => 'brush.' + d.key === path);
+      if (path.startsWith('brush.') && SETTINGS.some(d => 'brush.' + d.key === path)) {
+        const d = SETTINGS.find(d => 'brush.' + d.key === path);
         setSetting(d.key, d.kind === 'check' ? !!v : d.kind === 'choice' ? v : v / (d.scale ?? 1)); tell('settings', 'status'); return;
       }
       switch (path) {
@@ -255,7 +268,7 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
       }
       return out;
     },
-    notes: () => 'The reference painting app: the guide\'s painter engine (Part 2) behind the ready-made shell. Not yet here: brush hardness, the brush preview and the square curve editor in the settings flyout, and the unsaved-changes warning.',
+    notes: () => 'The reference painting app: the guide\'s painter engine (Part 2) behind the ready-made shell. Smoothing belongs to each brush: None, Basic or Pulled string, with an Amount from 0 to 100 (more smoothing, more lag), and pressure smoothing (P.) separately. The status bar shows the lag while drawing, and the stroke\'s average and largest after the pen lifts. Not yet here: brush hardness, the brush preview and the square curve editor in the settings flyout, and the unsaved-changes warning.',
   };
   // A layer's pixels change through undo steps; count them to know when its thumbnail is stale.
   const counts = new WeakMap();

@@ -47,15 +47,14 @@ for (const dpr of scales) {
     const figure8 = (i, n, tiltX) => {
       const a = 2 * Math.PI * i / HZ;
       return { phase: i === 0 ? 'd' : i === n - 1 ? 'u' : 'm', x: doc.width / 2 + 1500 * Math.sin(a), y: doc.height / 2 + 1000 * Math.sin(2 * a),
-               vx: 0, vy: 0, pressure: 0.8, tiltX, tiltY: 0, pointerType: 'pen', buttons: 1 };
+               vx: 0, vy: 0, pressure: 0.8, tiltX, tiltY: 0, pointerType: 'pen', buttons: 1, t: i * 1e6 / HZ };
     };
     const still = (i, n) => ({ phase: i === 0 ? 'd' : i === n - 1 ? 'u' : 'm', x: doc.width / 2, y: doc.height / 2,
-                               vx: 0, vy: 0, pressure: 0.8, tiltX: 0, tiltY: 0, pointerType: 'pen', buttons: 1 });
-    const run = (name, brush, settings, seconds, sample, { smoothing = 0.5, samples = true } = {}) => {
+                               vx: 0, vy: 0, pressure: 0.8, tiltX: 0, tiltY: 0, pointerType: 'pen', buttons: 1, t: i * 1e6 / HZ });
+    const run = (name, brush, settings, seconds, sample, { smoothing = 50, samples = true } = {}) => {
       app.selectBrush(brush);
-      const saved = { ...app.settings }, savedSmooth = [app.pipeline.position.strength, app.pipeline.pressure.strength];
-      app.setBrush({ size: 300, ...settings });
-      app.pipeline.position.strength = smoothing; app.pipeline.pressure.strength = smoothing;
+      const saved = { ...app.settings };
+      app.setBrush({ size: 300, ...settings, smoothing: { mode: 'basic', amount: smoothing }, pressureSmoothing: { mode: 'basic', amount: smoothing } });
       app.fit(); app.present();
       const n = seconds * HZ, frames = [];
       let i = 0, now = performance.now();
@@ -76,14 +75,13 @@ for (const dpr of scales) {
       out.push({ name, perSecond, p95: sorted[Math.floor(0.95 * sorted.length)], penUp: frames.at(-1).ms });
       doc.undo();
       app.setBrush(saved);
-      [app.pipeline.position.strength, app.pipeline.pressure.strength] = savedSmooth;
     };
     run('Round, 300 px', 'round', {}, 4, (i, n) => figure8(i, n, 0));
     run('Airbrush, 300 px', 'airbrush', {}, 4, (i, n) => figure8(i, n, 0));
     run('Eraser, 300 px', 'eraser', {}, 4, (i, n) => figure8(i, n, 0));
     run('Pencil, 300 px, upright', 'pencil', {}, 4, (i, n) => figure8(i, n, 0));
     run('Pencil, 300 px, leaning 65°', 'pencil', {}, 4, (i, n) => figure8(i, n, 65));
-    run('Round, 300 px, 300 px end taper, smoothing 0.95', 'round', { taper: 300, endTaper: true }, 4, (i, n) => figure8(i, n, 0), { smoothing: 0.95 });
+    run('Round, 300 px, 300 px end taper, Basic smoothing 100', 'round', { taper: 300, endTaper: true }, 4, (i, n) => figure8(i, n, 0), { smoothing: 100 });
     run('Airbrush, 300 px, held still, spraying', 'airbrush', { timed: true }, 3, still, { samples: false });
     return out;
   });

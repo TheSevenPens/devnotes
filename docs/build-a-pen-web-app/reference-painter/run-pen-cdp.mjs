@@ -36,8 +36,7 @@ for (const dpr of (process.argv[2] ?? '1,2.25').split(',').map(Number)) {
     const c = app.view.docToScreen(500, 400);
     app.view.panBy(app.viewCanvas.width / 2 - c.x, app.viewCanvas.height / 2 - c.y);
     app.viewDirty = true;
-    app.pipeline.position.strength = 0; app.pipeline.pressure.strength = 0;
-    app.setBrush({ size: 6, taper: 0 });
+    app.setBrush({ size: 6, taper: 0, smoothing: { mode: 'none', amount: 0 }, pressureSmoothing: { mode: 'none', amount: 0 } });
     return pts.map(([x, y]) => { const s = app.view.docToScreen(x, y); return app.display.docToClient(s.x, s.y); });
   }, pts);
 

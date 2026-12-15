@@ -42,8 +42,8 @@ What the shell shows, and later stages fill in without moving anything: a menu b
 │ Opacity  [=======•] 100% │         Drawing canvas              │ 👁 Layer 1     100% │
 │ Curve low [0] high [100] │   largest area, ready to draw       │ Opacity [=====•]   │
 │   bend [0]               │                                     │                    │
-│ Smoothing position [ ]   │                                     │                    │
-│   pressure [ ]           │                                     │                    │
+│ Smoothing [▾] amount [ ] │                                     │                    │
+│ P. smoothing [▾] [ ]     │                                     │                    │
 │ Taper [ ] end ☐          │                                     │                    │
 │   min width [ ]          │                                     │                    │
 │ ▾ COLOR  [■]             │                                     │                    │
@@ -103,7 +103,7 @@ The largest area, ready for a first stroke the moment the page opens. Everything
 | Size | 1 to 300 document pixels. Slider and a number you can type |
 | Opacity | **Brush opacity**. A stroke at 20% stays at 20% where it crosses itself; a second stroke over it gives 36% (0.2 + 0.8 × 0.2) |
 | Curve | The pressure curve as three numbers: where output starts (dead zone), where it is full, and the bend ([The pressure curve](../painter/3-pressure-and-smoothing.md#the-pressure-curve)). Per brush |
-| Smoothing | Position and pressure, separately |
+| Smoothing | Per brush: Smoothing (None, Basic, Pulled string) with an Amount, and pressure smoothing (None, Basic) with its own Amount ([Three modes and one amount](../painter/3-pressure-and-smoothing.md#three-modes-and-one-amount)) |
 | Taper, end taper, minimum width | As in [Taper and minimum width](../painter/3-pressure-and-smoothing.md#taper-and-minimum-width). A tapered end must join up at every size, up to 300 px |
 
 ### Color
