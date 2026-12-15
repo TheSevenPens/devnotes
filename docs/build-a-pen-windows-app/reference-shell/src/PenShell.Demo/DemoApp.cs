@@ -330,7 +330,8 @@ public sealed class DemoApp : IShellApp
             Color = new ColorInfo(fg, bg, favorites),
             Layers = Layers.Select(l => new LayerInfo(l.Id, "paint", l.Name, l.Visible, l.Locked, l.AlphaLocked, l.Opacity, "Normal", l.Changed)).ToList(),
             CurrentLayerId = Current, Paper = new PaperInfo(paper.color, paper.visible),
-            Status = [$"{Math.Round(Zoom * 1000) / 10}%", $"{Angle}°", .. (MirrorX || MirrorY ? new[] { "mirrored" } : []), $"{b.Name} {b.S["size"]} px", L?.Name ?? "", $"{W} × {H}"],
+            Status = [$"{Math.Round(Zoom * 1000) / 10}%", $"{Angle}°", .. (MirrorX || MirrorY ? new[] { "mirrored" } : []), $"{b.Name} {b.S["size"]} px", L?.Name ?? ""],
+            DocumentSize = new SizeInfo(W, H),
         };
     }
 

@@ -1,5 +1,5 @@
 ---
-description: The web shell - the painting app's window built to the shell spec, around a small demo app that keeps the contract; with a gallery of every control and the spec's conformance checks C1 to C13, run headless, with faults to show each check catches what it should.
+description: The web shell - the painting app's window built to the shell spec, around a small demo app that keeps the contract; with a gallery of every control and the spec's conformance checks C1 to C15, run headless, with faults to show each check catches what it should.
 ---
 
 # The web shell
@@ -14,7 +14,7 @@ This is the first ready-made **shell**: the painting app's window (menu bar, tab
 | --- | --- |
 | `index.html` | The shell and the demo app. `?stage=2B` picks the stage (2A … 5B); `?theme=light` or `dark` |
 | `gallery.html` | Every control alone ([Galleries](../../painting-app-ui/shell-spec/README.md#galleries)) |
-| `conformance.mjs` | The checks C1 to C13, in headless Chromium |
+| `conformance.mjs` | The checks C1 to C15, in headless Chromium |
 | `src/shell.js` | The shell: the window, surfaces, menus, keys, tooltips, notices, dialogs, the canvas host, the docks, the status bar, and drawing the app's snapshot |
 | `src/controls.js` | The controls, each a function that knows nothing of the app: icon button, section, setting row, check and choice rows, segmented switch, color panel, layer list |
 | `src/commands.js` | The command registry: reads `commands.json`, filters by stage, turns keys into events and labels, finds clashes |
@@ -50,15 +50,15 @@ python -m http.server
 
 ## The checks
 
-`node conformance.mjs` needs [Playwright](https://playwright.dev) (`npm i playwright`). It serves `docs/` itself, opens the shell at 1240 × 800, runs C1 to C13 in the dark and light themes at display scales 1, 1.5 and 2, and prints what fails. `--stage 4A` checks another stage. `--faults` then loads the shell thirteen more times, each with one rule broken on purpose (`?fault=` in `index.html`), and shows that the right check catches it. `--shots DIR` saves a screenshot of each run.
+`node conformance.mjs` needs [Playwright](https://playwright.dev) (`npm i playwright`). It serves `docs/` itself, opens the shell at 1240 × 800, runs C1 to C15 in the dark and light themes at display scales 1, 1.5 and 2, and prints what fails. `--stage 4A` checks another stage. `--faults` then loads the shell fifteen more times, each with one rule broken on purpose (`?fault=` in `index.html`), and shows that the right check catches it. `--shots DIR` saves a screenshot of each run.
 
-**On an app built behind the shell:** `node conformance.mjs --root <the app's repository> --page /stage-2b/ --tokens <the app's repository>/shell/spec/tokens.json --stage 2B`. The page must set `window.shell` and `window.app`, set `document.documentElement.dataset.ready` once it has started, and take `?theme=light` or `dark`. This was tried on a copy of the shell laid out as an app would lay it out, with the demo app as the app: all thirteen checks pass.
+**On an app built behind the shell:** `node conformance.mjs --root <the app's repository> --page /stage-2b/ --tokens <the app's repository>/shell/spec/tokens.json --stage 2B`. The page must set `window.shell` and `window.app`, set `document.documentElement.dataset.ready` once it has started, and take `?theme=light` or `dark`. This was tried on a copy of the shell laid out as an app would lay it out, with the demo app as the app: all the checks passed (C1 to C13, before C14 and C15 were added).
 
 Results, December 2026, headless Chromium:
 
-* **Stage 2B:** all thirteen checks pass in both themes at all three scales.
+* **Stage 2B:** all fifteen checks pass in both themes at all three scales.
 * **Stages 2A, 3A, 3C, 4A, 4B and 5B:** the same.
-* **Faults:** all thirteen are caught, each by its own check.
+* **Faults:** all fifteen are caught, each by its own check.
 
 | Fault (`?fault=`) | What it breaks | Caught by |
 | --- | --- | --- |

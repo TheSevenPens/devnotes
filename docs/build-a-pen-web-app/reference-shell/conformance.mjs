@@ -1,4 +1,4 @@
-// The shell spec's conformance checks, C1 to C13 (painting-app-ui/shell-spec/README.md),
+// The shell spec's conformance checks, C1 to C15 (painting-app-ui/shell-spec/README.md),
 // run against this web shell in headless Chromium.
 //
 //   node conformance.mjs                 all checks, both themes, at scale 1, 1.5 and 2
@@ -226,6 +226,22 @@ const CHECKS = {
     if (await page.evaluate(() => shell.rowsBuilt) !== built) f.push('rows were built again');
     return f;
   },
+  async C14(page) {   // the status bar starts with the document's exact size, from the snapshot
+    return page.evaluate(() => {
+      const d = app.snapshot().documentSize, t = document.querySelector('.statusbar').textContent;
+      if (!d) return ['the snapshot has no documentSize'];
+      return t.trimStart().startsWith(`${d.width} × ${d.height} px`) ? [] : [`the status bar starts "${t.slice(0, 24)}", not "${d.width} × ${d.height} px"`];
+    });
+  },
+  async C15(page) {   // Paint / erase sits at the brush panel's right edge, apart from the brush icons
+    return page.evaluate(() => {
+      const pe = document.querySelector('.paint-erase');
+      if (!pe || getComputedStyle(pe).visibility === 'hidden') return [];      // not at this stage, or the eraser is current
+      const sw = pe.firstElementChild.getBoundingClientRect(), body = pe.parentElement.getBoundingClientRect();
+      const pad = parseFloat(getComputedStyle(pe.parentElement).paddingRight) || 0;
+      return Math.abs(sw.right - (body.right - pad)) <= 1 ? [] : [`Paint / erase ends at ${Math.round(sw.right)}, the panel at ${Math.round(body.right - pad)}`];
+    });
+  },
 };
 
 // The icons are drawn from the same paths as every other shell's.
@@ -271,7 +287,7 @@ for (const theme of ['dark', 'light']) for (const scale of [1, 1.5, 2]) {
 }
 
 if (FAULTS) {
-  const EXPECT = { wideDock: 'C1', noShortcut: 'C2', noTip: 'C3', tallRows: 'C4', narrowField: 'C5', statusPushes: 'C6', menuOffscreen: 'C7', tapThrough: 'C8', clash: 'C9', themeLeak: 'C10', minCut: 'C11', keysInFields: 'C12', rebuildRows: 'C13' };
+  const EXPECT = { wideDock: 'C1', noShortcut: 'C2', noTip: 'C3', tallRows: 'C4', narrowField: 'C5', statusPushes: 'C6', menuOffscreen: 'C7', tapThrough: 'C8', clash: 'C9', themeLeak: 'C10', minCut: 'C11', keysInFields: 'C12', rebuildRows: 'C13', noDocSize: 'C14', paintEraseLeft: 'C15' };
   console.log('\nfaults (each should be caught by its check):');
   for (const [fault, want] of Object.entries(EXPECT)) {
     const r = await runAll({ theme: fault === 'themeLeak' ? 'dark' : 'dark', scale: 1, fault });

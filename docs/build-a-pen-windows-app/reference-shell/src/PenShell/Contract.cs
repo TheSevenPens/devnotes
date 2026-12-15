@@ -19,6 +19,8 @@ public readonly record struct CommandState(bool Enabled, string? Reason = null, 
 
 public sealed record DocumentInfo(string Id, string Name, bool Dirty);
 public sealed record ViewInfo(double Zoom, double Angle, bool MirrorX, bool MirrorY);
+/// <summary>The current document's size in pixels. The shell shows it first in the status bar.</summary>
+public sealed record SizeInfo(int Width, int Height);
 public sealed record BrushInfo(string Id, string Name, string Icon, bool Erases);
 public sealed record ChoiceOption(string Value, string Label);
 
@@ -50,6 +52,8 @@ public sealed record Snapshot
     public string? CurrentLayerId { get; init; }
     public PaperInfo? Paper { get; init; }
     public IReadOnlyList<string>? Status { get; init; }
+    /// <summary>Required from 2A: the current document's exact size, shown first in the status bar.</summary>
+    public SizeInfo? DocumentSize { get; init; }
     public ProgressInfo? Progress { get; init; }
     public IReadOnlyDictionary<string, string>? SettingsValues { get; init; }
     /// <summary>

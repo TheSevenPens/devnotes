@@ -1,4 +1,4 @@
-// The shell spec's conformance checks, C1 to C13 (painting-app-ui/shell-spec/README.md),
+// The shell spec's conformance checks, C1 to C15 (painting-app-ui/shell-spec/README.md),
 // against the Avalonia shell in the headless platform, with any app behind it. The same checks as the web shell's
 // conformance.mjs; each returns what failed, so a test can also show a fault is caught.
 using Avalonia;
@@ -17,7 +17,7 @@ namespace PenShell.Conformance;
 
 public static class Checks
 {
-    public static readonly string[] Ids = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13"];
+    public static readonly string[] Ids = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C15"];
 
     public static List<string> Run(Opened o, string id)
     {
@@ -26,7 +26,7 @@ public static class Checks
             var r = id switch
             {
                 "C1" => C1(o), "C2" => C2(o), "C3" => C3(o), "C4" => C4(o), "C5" => C5(o), "C6" => C6(o),
-                "C7" => C7(o), "C8" => C8(o), "C9" => C9(o), "C10" => C10(o), "C11" => C11(o), "C12" => C12(o), "C13" => C13(o),
+                "C7" => C7(o), "C8" => C8(o), "C9" => C9(o), "C10" => C10(o), "C11" => C11(o), "C12" => C12(o), "C13" => C13(o), "C14" => C14(o), "C15" => C15(o),
                 _ => throw new ArgumentException(id),
             };
             o.Shell.CloseAll(); o.Settle(1);
@@ -278,5 +278,28 @@ public static class Checks
         if (s.Registry.Get("tool.eyedropper") != null) { s.Run("tool.eyedropper"); s.Run("tool.brush"); Still("the eyedropper and back"); }
         if (s.SettingRowsBuilt != built) f.Add("rows were built again");
         return f;
+    }
+
+    // C14: the status bar starts with the document's exact size, from the snapshot.
+    static List<string> C14(Opened o)
+    {
+        o.Settle(1);
+        var d = o.App.Snapshot().DocumentSize;
+        if (d == null) return ["the snapshot has no DocumentSize"];
+        var t = o.Shell.StatusFields.Text ?? "";
+        return t.StartsWith($"{d.Width} × {d.Height} px") ? [] : [$"the status bar starts \"{t[..Math.Min(24, t.Length)]}\", not \"{d.Width} × {d.Height} px\""];
+    }
+
+    // C15: Paint / erase sits at the brush panel's right edge, apart from the brush icons.
+    static List<string> C15(Opened o)
+    {
+        o.Settle(1);
+        var row = o.Shell.PaintEraseRow;
+        if (row == null || row.Opacity == 0) return [];                 // not at this stage, or the eraser is current
+        var body = row.GetVisualParent() as Control;
+        if (body == null) return ["Paint / erase has no panel"];
+        var right = row.TranslatePoint(new Point(row.Bounds.Width, 0), body)!.Value.X;
+        var edge = body.Bounds.Width - ((body as Panel)?.Margin.Right ?? 0);
+        return Near(right, edge) ? [] : [$"Paint / erase ends at {right:0}, the panel at {edge:0}"];
     }
 }
