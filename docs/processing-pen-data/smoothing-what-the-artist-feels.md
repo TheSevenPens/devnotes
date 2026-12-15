@@ -59,7 +59,7 @@ Basic smoothing is the one every app needs. The other three are additions for pa
 
 | App | Where | Its options |
 | --- | --- | --- |
-| Krita | Tool Options, *Brush Smoothing* | *None*; *Basic* (draws a curve through the samples without moving them: interpolation, so no noticeable lag); *Weighted* (a moving average, with *Smooth pressure* inside it); *Stabilizer* (the pulled string, with *Delay*); *Pixel* (pixel-perfect lines for pixel art: not smoothing at all) |
+| Krita | Tool Options, *Brush Smoothing* | *None*; *Basic* (draws a curve through the samples without moving them: interpolation, so no noticeable lag); *Weighted* (a moving average, with *Smooth pressure* inside it); *Stabilizer* (the pulled string, with *Delay*, and *Stabilize sensors* for pressure, speed and tilt); *Pixel* (pixel-perfect lines for pixel art: not smoothing at all) |
 | Clip Studio Paint | The brush's *Correction* settings | *Stabilization* 0 to 100; *Adjust by speed*; *Post correction* |
 | Rebelle | The brush's *Line smoothing* window | *No position smoothing*, *Moving average*, *Pulled string*; pressure smoothing separately |
 
@@ -80,7 +80,7 @@ Smoothing is not only for position. **Pressure smoothing** removes jumps in the 
 
 **Why it matters.** Almost all EMR pens (the kind Wacom, Huion and XP-Pen make, powered by the tablet) are hypersensitive at the light end. Near the **initial activation force** (the lightest press that registers), a tiny change in hand pressure swings the reading between 0 and 20%. That makes a bumpy stroke. A [pressure curve](pressure-curves/README.md) helps; **a pressure curve plus pressure smoothing helps more** than either alone.
 
-**Keep it separate from position smoothing.** Pressure smoothing on its own adds no position lag. Rebelle lets the artist smooth pressure and position independently. Krita offers pressure smoothing only inside its Weighted position smoothing, so to fix a pressure problem the artist must also take position lag they did not want. **Rebelle's model is the better one:** two separate settings.
+**Keep it separate from position smoothing.** Pressure smoothing on its own adds no position lag. Rebelle lets the artist smooth pressure and position independently. Krita ties pressure smoothing to a position mode: *Smooth pressure* inside Weighted, and *Stabilize sensors* inside the Stabilizer ([Krita's manual](https://docs.krita.org/en/reference_manual/tools/freehand_brush.html)). Either way, to fix a pressure problem the artist must also take position lag they did not want. **Rebelle's model is the better one:** two separate settings.
 
 ## Smoothing belongs to the brush
 
@@ -95,6 +95,7 @@ So each brush keeps its own smoothing, as it keeps its own size and pressure cur
 
 * **A sketching or writing brush:** little smoothing, about 10 to 15 on the scale below, so fast corners stay sharp (SF8).
 * **An inking brush for slow lines:** more, about 50 to 60, or a pulled string, so slow wobble goes (SF2).
+* **Pressure smoothing:** Basic 30 (`tau` about 17 ms) on every brush. It is enough to calm the light end without a lag anyone feels in the pressure. *A starting point chosen for the reference app, not yet tested by artists.*
 
 These are starting points on this guide's scale. Apps' scales differ: Seven's reviews found Clip Studio Paint's Stabilization at about 50, or Krita's Weighted at a distance of 130 to 200, removes most tablets' diagonal wobble, but those numbers do not translate to another app's.
 
@@ -140,7 +141,7 @@ What the artist sees, for each brush. The words come from artists, not from the 
 
 * **Technical details go elsewhere:** a tooltip or an "about this mode" panel may show the time constant or the algorithm's name. Never as the label.
 * **There is no catch-up setting** ([above](#the-end-of-the-stroke-always-catch-up)).
-* **What a larger amount does** should be said where it is set: "more smoothing, more lag".
+* **What a larger amount does** should be said where it is set: "more smoothing, more lag". If the app's settings panel has no room for groups or hints (the shell's has neither), a short label such as *P. smooth* and the hint in the app's help are acceptable; say so in the app's notes.
 
 **Smoothing or stabilization?** Artists use the two words interchangeably, about half and half, and apps disagree: Clip Studio Paint calls its plain smoothing *Stabilization*; Krita calls a pulled string *Stabilizer*. A useful distinction, used in these pages: **smoothing** is averaging the samples; **stabilization** is broader, smoothing plus techniques like the pulled string and the on-screen aids that show them. In an app, use whichever the person's other apps use, and keep the mode names above.
 
@@ -163,7 +164,9 @@ With `tau` in milliseconds, the same amount smooths the same way whether the pen
 **Time comes from when each sample arrived,** in milliseconds. Two traps, both met in the pilot on real recordings:
 
 * **Stroke Corpus's `at` is a packet counter on some tablets, not a time.** Use `arrived`.
-* **Samples often arrive in bursts with the same time.** Wintab, for example, delivers about eight at once. With `dt` 0, `k` is 0, the smoother freezes for the whole burst, and a 240 Hz stroke turns into a 30 Hz staircase. Spread a burst's samples evenly over the time since the previous burst.
+* **Samples often arrive in bursts with the same time.** Wintab, for example, delivers about eight at once. With `dt` 0, `k` is 0, the smoother freezes for the whole burst, and a 240 Hz stroke turns into a 30 Hz staircase. Spread a burst's samples evenly over the time since the previous burst. A burst at the very start of a stroke has no earlier burst to spread over: leave it as it is. It holds the line still for a few samples, which no one sees.
+
+**Samples with pressure 0 are not part of the stroke,** in the middle as well as at the end. A pen can touch and report pressure 0; Basic would pull the line towards those positions. Leave them out of the smoother and the brush.
 
 **The pulled string** keeps a weight; the brush draws where the weight goes:
 
@@ -174,12 +177,18 @@ if d > L:  move weight towards pen by (d - L), drawing from the old weight to th
 else:      draw nothing
 ```
 
-* **Measure the string in screen pixels,** so it feels the same at every zoom.
+* **Measure the string in screen pixels,** so it feels the same at every zoom. *Screen pixels* means device pixels, the same pixels the test bench draws one document pixel to. On a high-DPI screen the same amount is therefore a physically shorter string. Convert to document pixels by the zoom when the stroke starts.
 * **The weight starts where the pen lands,** and nothing is drawn until the string is taut. A tap still leaves a dot, from the catch-up.
 * **Show the string:** a line from the weight to the pen tip, and the circle of slack around the weight. It is drawn over the picture, never into it.
 * Each point drawn takes the smoothed pressure of the sample that pulled it.
 
 **Pressure smoothing** is the same Basic smoother on the pressure value, with `tau = 120 ms * (amount / 100) ^ 1.6` (0 to 120 ms), before the pressure curve. Its own *None* passes pressure through untouched.
+
+**Where lag is measured.** Between two samples the pen moves on while the line waits, so the lag depends on when it is read:
+
+* **Basic:** read just after each sample, the lag is about speed × (`tau` − h/2), where h is the time between samples: at Basic 20 on a 200 Hz pen, 19% under speed × `tau`. Averaged over time, which is the same as reading it halfway between samples, it is speed × `tau`.
+* **Pulled string:** a taut string's lag is exactly `L` *at* each sample; halfway between samples it is `L` + speed × h/2.
+* **The live readout** reads at each sample, because that is when the app knows both the pen and the line. **SF3** reads Basic halfway between samples and the string at the samples, so each is compared with its own exact value.
 
 ## A smoothing test bench
 
@@ -215,8 +224,8 @@ A person judges the feel; these checks show the code does what it says. They are
 | --- | --- | --- |
 | SF1 | In mode **None**, a Stroke Corpus recording is drawn exactly through the pen's samples, 0 px off. In Basic and Pulled string at amount 0, the same | Smoothing that is never fully off |
 | SF2 | A slow diagonal at 80 px/s with a ±3 px, 12 Hz wobble: at Basic 50, after the first 0.5 s, no point is more than 1.0 px from the straight line; and the wobble (root mean square) goes down at every step of 0, 20, 50, 80, 100 | Smoothing that does nothing, or does the reverse |
-| SF3 | A straight line at a steady 100, 400 and 1200 px/s, at Basic 20, 50 and 80: the lag in the middle of the stroke is speed × `tau`, within 5%, as a table. With a Pulled string, the lag is `L` at every speed, within 0.5 px | Lag measured in time only; a string whose lag grows with speed |
-| SF4 | A 360 × 200 px figure eight drawn in 1 s, sampled at 100 Hz and at 200 Hz: at Basic 50 the two smoothed paths stay within 1.0 px. The same stroke delivered in bursts of eight samples with one time each stays within 1.0 px of the evenly timed one | A smoother whose strength changes with the pen's report rate; a staircase from bursts |
+| SF3 | A straight line at a steady 100, 400 and 1200 px/s, at Basic 20, 50 and 80: the lag in the middle of the stroke, read halfway between samples, is speed × `tau`, within 5%, as a table. With a Pulled string, the lag read at the samples is `L` at every speed, within 0.5 px ([where lag is measured](#how-it-is-built)) | Lag measured in time only; a string whose lag grows with speed |
+| SF4 | A 360 × 200 px figure eight drawn in 1 s, sampled at 100 Hz and at 200 Hz: at Basic 50 the two smoothed paths stay within 1.0 px. The same stroke delivered in bursts of eight samples with one time each (after a lone first sample) stays within 1.0 px of the evenly timed one. Compare **paths**, not points at the same moments: the furthest any point of one path is from the other path. Point by point, 100 Hz and 200 Hz differ along the path by about speed × Δh/2, which is not a fault | A smoother whose strength changes with the pen's report rate; a staircase from bursts |
 | SF5 | Pressure smoothing Basic 80, position smoothing None: every drawn position equals the pen's, 0 px off, and the pressure's total variation falls by at least 30% | Pressure smoothing that drags position smoothing in with it |
 | SF6 | Two brushes, each with its own mode and amount for position and for pressure: switching between them brings each brush's four values back | Smoothing as one app-wide setting |
 | SF7 | A stroke at 1000 px/s, Basic 80, whose last sample has pressure 0 at a different place: the line ends exactly (within 0.01 px) at the last sample with pressure above 0 | No catch-up (the line ends short); catch-up to the zero-pressure position (a stray tail) |
@@ -235,6 +244,8 @@ For each check, put back the fault it guards against and show the check fails, a
 | Near the initial activation force, a small change in hand pressure swings the reading by up to 20% | **Observed** by Seven on EMR pens |
 | Some pens update pressure at half the rate of position | **Observed** by Seven |
 | Pressure and position smoothing should be separate settings | **Recommended,** from the light-end sensitivity above |
+| Krita ties pressure smoothing to a position mode (Weighted's *Smooth pressure*, the Stabilizer's *Stabilize sensors*) | **Documented** in Krita's manual |
+| Basic 30 is a good default for pressure smoothing | **Chosen** for the reference app; not yet judged by artists |
 | Smoothing makes hooks and shoelaces worse | **Believed,** from experience; the mechanism is not known |
 | Krita, Clip Studio Paint and Rebelle always catch up, with no setting to stop it | **Observed** by Seven, by hand, December 2026 |
 | What Clip Studio Paint's *Adjust by speed* does | **Documented** in its manual; by how much is open ([devnotes #137](https://github.com/TheSevenPens/devnotes/issues/137)) |
