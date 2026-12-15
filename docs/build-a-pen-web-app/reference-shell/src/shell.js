@@ -160,7 +160,19 @@ export async function createShell({ root = document.body, app, stage = '2B', spe
     'help.notes': () => dialog('Notes and known limitations', app.notes?.() || 'No notes yet.', ['Close']),
     'brush.settings': () => brushFlyout(),
     'layer.rename': () => list.rename(snap.currentLayerId),
+    'file.quit': () => quit(),
   };
+  // Quit: ask if anything is unsaved, then close. A page can only close a tab that a script
+  // opened; otherwise it stays open, so say so. shell.close is replaceable, for tests.
+  shell.close = () => { window.close(); setTimeout(() => { if (!window.closed) notice('A web page cannot close its own tab: close it in the browser'); }, 100); };
+  async function quit() {
+    const unsaved = (app.snapshot().documents ?? []).filter(d => d.dirty);   // fresh: the drawn one may lag a frame
+    if (unsaved.length) {
+      const what = unsaved.length === 1 ? `${unsaved[0].name} has unsaved changes.` : `${unsaved.length} documents have unsaved changes.`;
+      if (await dialog('Quit', what + ' Quit and lose them?', ['Cancel', 'Quit without saving']) !== 'Quit without saving') return;
+    }
+    shell.close();
+  }
   shell.handles = id => id in SHELL_RUNS;   // the commands the shell runs itself
   function setTheme(t) { themePref = t; prefs.set('shell.theme', t); applyTheme(); }
   function runCommand(id, args) {

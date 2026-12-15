@@ -60,6 +60,7 @@ The shell draws the controls from your app's snapshot: each tool option is a set
 
 | Menu | Items in 2A |
 | --- | --- |
+| File | Quit (Ctrl+Q): asks first if there are unsaved changes. The shell runs it; in a browser tab it says the tab must be closed in the browser |
 | Edit | Undo (Ctrl+Z), Redo (Ctrl+Shift+Z or Ctrl+Y) |
 | View | Fit (Ctrl+0), 100% (Ctrl+1), Zoom in (Ctrl+plus), Zoom out (Ctrl+minus), Rotate left, Rotate right, Reset rotation, Mirror left–right, Mirror top–bottom; **Theme: System, Light, Dark**, with a check beside the one in use, kept as a preference. System follows the operating system, and changes with it while the app is open |
 | Help | *Notes and known limitations* |

@@ -28,7 +28,7 @@ The app holds the truth. The shell **asks** the app for a **snapshot** (a plain 
 
 ## Commands the shell runs itself
 
-A few commands are about the shell, not the document, so the shell runs them without calling `run`: the three themes, Hide panels, Keyboard shortcuts, Notes (it shows the text from `notes()`), Brush settings (it opens the flyout) and Rename layer (it starts the rename in the layer row; the new name comes back through `setValue('layer.name', { id, name })`). The app still answers `isEnabled` for them, so Rename can be disabled when there is no layer. The web shell tells the app which they are with `shell.handles(commandId)`.
+A few commands are about the shell, not the document, so the shell runs them without calling `run`: the three themes, Hide panels, Keyboard shortcuts, Notes (it shows the text from `notes()`), Brush settings (it opens the flyout), Quit (it asks first if any document in the snapshot is `dirty`, then closes the app; a web page cannot close a tab it did not open, so the web shell says so) and Rename layer (it starts the rename in the layer row; the new name comes back through `setValue('layer.name', { id, name })`). The app still answers `isEnabled` for them, so Rename can be disabled when there is no layer. The web shell tells the app which they are with `shell.handles(commandId)`.
 
 ## The values controls set
 
