@@ -67,9 +67,20 @@ The guide teaches how to build pen-aware web apps, and it is written for AI agen
 
 *(Optional; delete it if the run has no time goal.)* **The goal: a complete app, meeting every criterion, in {{GOAL}}.** It is a target, not a limit: keep going if you pass it, and say where the time went. Speed is never traded for time: every speed limit stays as the guide gives it.
 
+**Keep going to the end, without stopping.** Seven is not watching each stage; he looks when the run is finished. Do not stop between steps or stages to report, summarize, ask for approval, or ask Seven to check or test something: post the step's comment and go straight on to the next step. What to do instead of stopping:
+
+* **A question the guide does not answer:** choose the most reasonable answer, write the choice and why in the step's comment, and carry on. It is a gap in the guide, and the comment is how it gets fixed.
+* **A check you cannot make pass within an hour:** keep the failing result, open an issue in the app repository with the steps to reproduce it, and carry on. Final qualification comes back to it.
+* **Something only a real pen can show:** add it to the real-pen checklist for Seven, and carry on.
+* **A choice between two reasonable designs:** pick one, say which and why, and carry on.
+
+**Stop only for a real emergency:** something that would harm Seven's machine or his work (changing a system setting, deleting or changing files outside the app repository), or something that blocks *every* remaining step and that only Seven can fix (a sign-in, a permission he must grant). Then ask once, in one comment here, and keep working on whatever is not blocked while you wait.
+
+The run ends after step 14, the review. Stop there.
+
 ## Before you start
 
-1. **Read the specs' [overview](https://docs.sevenpens.com/devnotes/the-stages/specs)** first: the repository layout, the launcher page, shared code, tags, traceability, and how the stages build on each other. Then the spec for each stage as you reach it. If this issue and a spec disagree, the spec wins; if something is unclear, ask here.
+1. **Read the specs' [overview](https://docs.sevenpens.com/devnotes/the-stages/specs)** first: the repository layout, the launcher page, shared code, tags, traceability, and how the stages build on each other. Then the spec for each stage as you reach it. If this issue and a spec disagree, the spec wins; if something is unclear, decide, and say so in that step's comment.
 2. **Note the guide commit you start from:** the latest commit on `main` in the guide repository when you begin. Record it on the launcher page, as the spec asks. If the guide changes while you work, say so and which version you used.
 3. **Keep a reading log** as you go: which guide pages you read, in what order, which links you followed, and which pages you skipped. The final step asks for it.
 4. **Start the window from the ready-made shell; build everything else yourself.** From stage 2A, copy the shell into `shell/` unchanged and build your app behind it, as the specs' [The window is given](https://docs.sevenpens.com/devnotes/the-stages/specs#the-window-is-given) says. Do not change its files; report anything wrong with it.

@@ -107,7 +107,7 @@ Make a brief as the [brief template](../build-a-pen-web-app/specs/brief-template
 | `{{AGENT}}` | ChatGPT (Codex), on Seven's Windows PC |
 | `{{APP_REPO}}` | *(the new repository)* |
 | `{{MACHINE}}` | Seven's Windows PC, at his desktop, with a pen tablet attached |
-| `{{EARLIER_RUNS}}` | The web track's agent-build issues |
+| `{{EARLIER_RUNS}}` | The earlier Windows run and the web track's agent-build issues, for example #115, #61, #73, #75, #88 |
 
 ---
 
@@ -137,9 +137,20 @@ A **fresh run**: stages 0, 1, 2A and 2B, in order, then final qualification, in 
 
 **The goal: a complete app, meeting every criterion, with high performance, in about two hours of work.** The last Windows run took most of a day and did not finish ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)). A run that meets this goal becomes the basis for the Windows reference painting app ([devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117#issuecomment-7732603468)). Two hours is a target, not a limit: keep going if you pass it, and say where the time went. **Speed is never traded for time.** Every speed limit stays as the guide gives it; a run that is fast to build but fails the speed gate has not met the goal.
 
+**Keep going to the end, without stopping.** Seven is not watching each stage; he looks when the run is finished. Do not stop between steps or stages to report, summarize, ask for approval, or ask Seven to check or test something: post the step's comment and go straight on to the next step. The last run lost much of a day pausing after every stage. What to do instead of stopping:
+
+* **A question the guide does not answer:** choose the most reasonable answer, write the choice and why in the step's comment, and carry on. It is a gap in the guide, and the comment is how it gets fixed.
+* **A check you cannot make pass within an hour:** keep the failing result, open an issue in the app repository with the steps to reproduce it, and carry on. Final qualification comes back to it.
+* **Something only a real pen can show:** add it to the real-pen checklist for Seven, and carry on.
+* **A choice between two reasonable designs:** pick one, say which and why, and carry on.
+
+**Stop only for a real emergency:** something that would harm Seven's PC or his work (changing a Windows setting, installing beyond the rules below, deleting or changing files outside the app repository), or something that blocks *every* remaining step and that only Seven can fix (a sign-in, a permission he must grant). Then ask once, in one comment here, and keep working on whatever is not blocked while you wait.
+
+The run ends after step 14, the review. Stop there.
+
 ### Before you start
 
-1. **Read the Windows track's [overview](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app)**, then [The solution](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app/0-the-solution) and [Stages and the brief](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app/stages), then the specs' [overview](https://docs.sevenpens.com/devnotes/the-stages/specs) and each stage's spec as you reach it. If this issue, the Windows track and a spec disagree, the Windows track wins over the spec on anything about the platform, and the spec wins on what to build; if something is unclear, ask here.
+1. **Read the Windows track's [overview](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app)**, then [The solution](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app/0-the-solution) and [Stages and the brief](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app/stages), then the specs' [overview](https://docs.sevenpens.com/devnotes/the-stages/specs) and each stage's spec as you reach it. If this issue, the Windows track and a spec disagree, the Windows track wins over the spec on anything about the platform, and the spec wins on what to build; if something is unclear, decide, and say so in that step's comment.
 2. **Note the guide commit you start from** and record it in `LAUNCHER.md`, as on the web. Note WinPenKit's commit too (the submodule records it).
 3. **Keep a reading log**: which pages you read, in what order, and which you skipped.
 4. **From stage 2A, the window is the ready-made [Avalonia shell](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app/reference-shell)**, in this repository's `docs/build-a-pen-windows-app/reference-shell/`. Copy `src/PenShell` and `src/PenShell.Conformance` into your solution unchanged, and build your app behind it. If it is wrong for your app, report it here; do not patch it.
@@ -165,7 +176,7 @@ Build the steps below in order, and get each working, with its checks passing, b
 
 End each comment with the **running total** of elapsed time since the run began, against the two-hour goal. Without these numbers, the next run cannot be compared with this one.
 
-**Seven's PC is shared with Seven.** Never change its display settings, or any other Windows setting, for a test. Run injected pen input only with `--inject`, after saying so in the terminal, and stop if another window comes to the front ([Testing](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app/5-testing#pen-input-without-a-person)). Install nothing system-wide beyond the .NET 11 SDK; target .NET 11 (`net11.0-windows`); NuGet packages are fine. If a step needs something more, ask here.
+**Seven's PC is shared with Seven.** Never change its display settings, or any other Windows setting, for a test. Run injected pen input only with `--inject`, after saying so in the terminal, and stop if another window comes to the front ([Testing](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app/5-testing#pen-input-without-a-person)). Install nothing system-wide beyond the .NET 11 SDK; target .NET 11 (`net11.0-windows`); NuGet packages are fine. If a step seems to need something more, do without it if you can and say so; ask here only if it blocks the run (see *Keep going to the end*).
 
 **Stage 0: foundations** ([spec](https://docs.sevenpens.com/devnotes/the-stages/specs/stage-0-foundations)).
 
