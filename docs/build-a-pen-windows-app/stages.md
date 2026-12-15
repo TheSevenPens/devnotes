@@ -161,18 +161,22 @@ Build the steps below in order, and get each working, with its checks passing, b
 **Stage 2A: painter engine.**
 
 5. **The shell and the view.** Your app behind the Avalonia shell: implement `IShellApp`, add your canvas to the host, paint only on contacts the host owns. The view with every control, the pen under the tip in every view. C1 to C13 pass.
-6. **The document and undo.** The layer stack, the eraser, tile undo, the layer list, the long-session undo test.
+6. **The documents and undo.** The document manager (several documents, one shown), the layer stack, the eraser, tile undo, the layer list, the long-session undo test.
 7. **Pressure and the brush keys.**
-8. **Finishing 2A.** C1 to C13, the combined tests, the speed checks including PF8, stage 1's checks again, the tag `stage-2a-done`.
+8. **Finishing 2A.** C1 to C13, the combined tests (two documents among them), the speed checks including PF8, the speed gate once, stage 1's checks again, the tag `stage-2a-done`.
 
 **Stage 2B: painting app.**
 
 9. **Brushes and tools**, and what the shell's color picker, favorites and promoted brush settings ask of your app.
 10. **The layers panel**, with undo for all of it, import and both exports.
 11. **Brush settings and the rest of the app.**
-12. **Finishing 2B.** C1 to C13, the combined tests, PF8 for every brush, the earlier checks again, the tag `stage-2b-done`.
+12. **Finishing 2B.** C1 to C13, the combined tests, one speed trial including PF8 for every brush, the earlier checks again, the tag `stage-2b-done`.
 
-**13. The review**, as the web brief template's *The review* describes, with its eight headings, plus one more: **9. The Windows track** — what the web guide's pages got wrong or left out for a desktop app; what you needed from WinPenKit's documentation that the track should say itself; and which parts of the core were truly platform-free in practice.
+**13. Final qualification**, as [Implementation order and testing](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/implementation-order#final-qualification) describes: every stage's checks and fault proofs, and the speed gate for every stage's app, once. Report the time it took.
+
+**14. The review**, as the web brief template's *The review* describes, with its eight headings, plus one more: **9. The Windows track** — what the web guide's pages got wrong or left out for a desktop app; what you needed from WinPenKit's documentation that the track should say itself; and which parts of the core were truly platform-free in practice.
+
+**Order and checks.** Follow [Implementation order and testing](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/implementation-order): documents from 2A, the engine before the window, checks by what changed, and an hour at most on a speed problem before you log it and move on.
 
 **Tags and the real pen.** Tag each stage when its automated checks pass, and carry on. Seven runs the real-pen checks for every stage at the end, from the checklist in each stage's report ([Testing](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/5-testing#what-only-a-real-pen-shows)); until then, show each stage's real-pen status as *pending*.
 

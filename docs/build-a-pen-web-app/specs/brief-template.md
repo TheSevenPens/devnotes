@@ -85,9 +85,9 @@ Read [Using this guide with an AI agent](https://docs.sevenpens.com/devnotes/bui
 Read the spec's *Read first* list. The engine goes in `shared/`; the plain page in `stage-2a/`.
 
 5. **The shell and the view.** Copy the ready-made shell into `shell/` and put your app behind it: implement the [contract](https://docs.sevenpens.com/devnotes/painting-app-ui/shell-spec/contract) (`snapshot`, `isEnabled`, `run`, `setValue`, `thumbnail`, `attachCanvas`, `keyHeld`), and paint only on contacts the canvas host owns. Run the shell's checks C1 to C13 with your app behind it. Pan, zoom steps through exactly 100%, Fit, rotation steps and reset, mirroring both ways, the pen under the tip in every view.
-6. **The document and undo.** The 4000 × 3000 layer stack, a real eraser, undo that stores tiles, the layer list, and the long-session undo test.
+6. **The documents and undo.** The document manager (several documents, one shown), the 4000 × 3000 layer stack, a real eraser, undo that stores tiles, the layer list, and the long-session undo test.
 7. **Pressure and the brush keys.** The curve, both smoothers, the catch-up, taper and minimum width, with the Round brush and the Eraser, each keeping its own settings; `[` and `]` in proportion; `B`, and `E` tapped or held.
-8. **Finishing 2A.** The shell's checks C1 to C13, the spec's combined tests, the speed checks including PF8, stage 1's checks again. Fill in the launcher, and tag `stage-2a-done`.
+8. **Finishing 2A.** The shell's checks C1 to C13, the spec's combined tests (two documents among them), the speed checks including PF8, the speed gate once, stage 1's checks again. Fill in the launcher, and tag `stage-2a-done`.
 
 ### Stage 2B: painting app ([spec](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/stage-2b-painting-app))
 
@@ -96,11 +96,17 @@ Read the spec's *Read first* list. Use 2A's engine from `shared/`; the app goes 
 9. **Brushes and tools.** Airbrush (moving only by default, spraying while held still as an option), Pencil, hardness, erase mode, the eraser end, the eyedropper as a tool, and what the shell's color picker, favorites and promoted brush settings ask of your app. The menus, keys and *Help → Keyboard shortcuts* come with the shell.
 10. **The layers panel.** Reorder, rename, duplicate, delete, clear, visibility, lock, alpha lock, opacity, thumbnails, with undo for all of it; import, and both exports.
 11. **Brush settings and the rest of the app.** What the shell's brush settings flyout shows for each brush, with the square curve editor and the recorded-stroke preview; the unsaved-changes warning.
-12. **Finishing 2B.** The shell's checks C1 to C13, the spec's combined tests, the speed checks including PF8 for every brush, 2A's and stage 1's checks again. Fill in the launcher, and tag `stage-2b-done`.
+12. **Finishing 2B.** The shell's checks C1 to C13, the spec's combined tests, one speed trial including PF8 for every brush, 2A's and stage 1's checks again. Fill in the launcher, and tag `stage-2b-done`.
 
-### 13. The review
+### 13. Final qualification
+
+Every stage's checks and fault proofs, and the speed gate for every stage, once, as [Implementation order and testing](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/implementation-order#final-qualification) describes. Report the time it took.
+
+### 14. The review
 
 The last step, and a large one: see [The review](#the-review) below. Give it real time: it is worth as much to this project as the app.
+
+**Order and checks.** Follow [Implementation order and testing](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/implementation-order): documents from 2A, the engine before the window, checks by what changed, and an hour at most on a speed problem before you log it and move on.
 
 **At the end of every stage, rerun the earlier stages' checks**, since later stages change shared code.
 
@@ -196,7 +202,7 @@ Ranked, across the guide, the specs and this brief. For each: the page and secti
 3. **The guide's evaluation checklist**, item by item.
 4. **Speed:** the performance log, for every stage.
 5. **The pages start** every way they are opened, and the launcher's links work.
-6. **The review** (step 13): how specific it is, and how useful for improving the guide.
+6. **The review** (step 14): how specific it is, and how useful for improving the guide.
 7. **A real pen:** Seven runs the real-pen tests for every stage at the end. You cannot run this step. Say what you could not verify.
 
 Report script-made, trusted (DevTools Protocol), injected, recorded and real-pen results separately, and say which is which.

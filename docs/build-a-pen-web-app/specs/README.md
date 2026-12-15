@@ -42,11 +42,14 @@ The rules:
 | [Stage 5: vector layers](stage-5-vector-layers.md) (**draft**), in two parts: | Vector layers as in Clip Studio Paint | Inking: lines that stay lines |
 | ↳ [5A: vector layers and the vector eraser](stage-5a-vector-layers-and-erasers.md) | Vector strokes with every brush, the eraser's three modes, saving as strokes | |
 | ↳ [5B: editing vector strokes](stage-5b-editing-vector-strokes.md) | Shapes, object and control point tools, Connect, Simplify, fill up to the vector path | |
+| [Final qualification](implementation-order.md#final-qualification) | Nothing new: every stage's checks, fault proofs and speed gate, run once at the end | Prove the whole run, without running the most expensive checks after every stage |
 | [The tablet app, 13-inch](tablet-app-13.md) (**draft**) | A second, separate app on the same core, for a 13-inch pen and touch display | Prove the user interface is separate from the core ([Architecture](../architecture.md)) |
 
 A brief (a GitHub issue) gives the background, links the specs, says how the work will be judged, and asks for a review of the guide at the end. Briefs are made from the [brief template](brief-template.md). The spec is the requirement. If the brief and the spec disagree, ask.
 
 ## How the stages build on each other
+
+**The order to build them in, and when to run which checks,** is on [Implementation order and testing](implementation-order.md). In short: documents from 2A, each stage's own checks and one speed trial at its end, and the full speed gate once at the end of 2A and again in final qualification.
 
 **Each stage continues from the agent's own previous stage.** 2A starts from the agent's stage 1 code at its `stage-1-done` tag, and 2B from 2A's `stage-2a-done`; each adds to what is there. The brief names the tag to start from. The rules:
 

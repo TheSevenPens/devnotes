@@ -10,7 +10,7 @@ description: Draft. The spec for stage 4A of the agent-build exercise - document
 
 ## What it is for
 
-An artist paints with a reference open beside the painting: a photo of a pose, a color study, an earlier version. 4A lets them open both, switch between them with the brush still in hand, pick colors from one and paint with them in the other, and copy part of one into the other. Nothing is saved to disk yet (4B); the work is in tracking, for each document, what is its own and whether it has changes to lose.
+An artist paints with a reference open beside the painting: a photo of a pose, a color study, an earlier version. 4A lets them open both, switch between them with the brush still in hand, pick colors from one and paint with them in the other, and copy part of one into the other. Nothing is saved to disk yet (4B). The app has kept several documents since 2A ([Documents from stage 2A](implementation-order.md#documents-from-stage-2a)), but showed only one: 4A adds what puts them on screen, the tab strip, the new-document dialog, closing, and the memory budget, and finishes tracking whether each has changes to lose.
 
 **The workflow it must support:** make a new 2480 × 3508 document (the A4 preset); open a photo as a second document; pick a color from the photo; switch back and paint with it; select part of the photo, copy, switch, paste it as a new layer and move it; undo in each document independently; close the photo (not asked: no changes); try to close the painting (asked, Cancel keeps it).
 
