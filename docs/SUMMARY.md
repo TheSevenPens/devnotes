@@ -88,6 +88,7 @@
     * [Stage 5B: editing vector strokes](build-a-pen-web-app/specs/stage-5b-editing-vector-strokes.md)
   * [The tablet app, 13-inch (draft)](build-a-pen-web-app/specs/tablet-app-13.md)
   * [Brief template](build-a-pen-web-app/specs/brief-template.md)
+  * [Smoothing pilot brief](build-a-pen-web-app/specs/smoothing-pilot-brief.md)
 * [Testing with real input](build-a-pen-web-app/testing-with-real-input.md)
 * [How painting apps test themselves](build-a-pen-web-app/how-painting-apps-test-themselves.md)
 * [Evaluation checklist](build-a-pen-web-app/checklist.md)
