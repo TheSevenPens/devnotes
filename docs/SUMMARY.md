@@ -140,6 +140,11 @@
   * [Stages and the brief](build-a-pen-windows-app/stages.md)
   * [The Avalonia shell](build-a-pen-windows-app/reference-shell/README.md)
 
+## macOS
+
+* [Build a pen Mac app](build-a-pen-mac-app/README.md)
+  * [The Mac probe](build-a-pen-mac-app/probe.md)
+
 ## Reference
 
 * [Rendering options for paint apps](rendering-for-pen-apps.md)
