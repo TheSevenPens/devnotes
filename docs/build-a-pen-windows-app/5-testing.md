@@ -17,6 +17,7 @@ The agent works on Seven's Windows PC, at his desktop. That decides most of this
 | UI checks | `Pen.App.Tests` with `Avalonia.Headless` | No real window | Every build |
 | The app's self-test | `Pen.App.StageN.exe --selftest` | A real window, visible, on the desktop | Every stage, while Seven is not drawing |
 | Replay | `--replay recording` | A real window | Every stage |
+| Speed | `--bench`: [the benchmark](../painting-app-ui/shell-spec/benchmark.md)'s runner, supplied with [the shell](reference-shell/README.md#the-benchmark), which replays its recorded strokes into the canvas host and writes one result file | A real window, Release build | One trial at the end of each stage; five for the speed gate |
 | Injected pen | The self-test, through `InjectSyntheticPointerInput` | A real window, in front | Every stage, while Seven is not using the mouse |
 | Real pen | Seven, with a checklist | A tablet | At the end of each stage |
 

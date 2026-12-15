@@ -32,6 +32,7 @@ An agent building the Windows app starts from it and builds what is behind it. B
 | `src/PenShell/Theme.cs` | One brush per color in `tokens.json`, whose colors change with the theme; the controls' styles; the icons |
 | `src/PenShell.Demo/` | The demo app and a program that opens it in a window |
 | `src/PenShell.Conformance/` | The checks C1 to C13, for this shell with any app behind it: `Opened.Open(() => new MyApp())`, then `Checks.Run(opened, "C1")` and so on. An app's own test project references it |
+| `src/PenShell.Bench/` | [The benchmark](../../painting-app-ui/shell-spec/benchmark.md): the replay of the spec's recorded strokes into the canvas host, and the runner that plays the fixed workloads, measures them and writes the result file. The spec's `benchmark.json` and recordings are built in. An app references it ([below](#the-benchmark)) |
 | `src/PenShell.Gallery/` | Every control alone ([Galleries](../../painting-app-ui/shell-spec/README.md#galleries)) |
 | `tests/PenShell.Tests/` | The checks run with the demo app, the faults, the gallery checks, what an artist does end to end, and screenshots |
 
@@ -42,11 +43,12 @@ With the [.NET 11 SDK](https://dotnet.microsoft.com/download):
 ```
 cd docs/build-a-pen-windows-app/reference-shell
 dotnet run --project src/PenShell.Demo -- --stage 2B --theme dark
+dotnet run -c Release --project src/PenShell.Demo -- --bench --out bench-result.json
 dotnet run --project src/PenShell.Gallery
 dotnet test
 ```
 
-`dotnet test` takes about two minutes. It writes screenshots of the shell and the gallery to `tests/PenShell.Tests/bin/Debug/net11.0/screens/`.
+`dotnet test` takes about two and a half minutes. It writes screenshots of the shell and the gallery to `tests/PenShell.Tests/bin/Debug/net11.0/screens/`.
 
 ## Using it for an app
 
@@ -55,7 +57,23 @@ dotnet test
 3. Put `new ShellView(app, new ShellOptions { Stage = "2B", Prefs = new Prefs(Prefs.DefaultPath("MyApp")) })` in the window. The shell calls `app.AttachCanvas(host, shell)` once. Add the app's canvas control to `host.Surface`, and keep `shell` to call `Changed`, `Notice`, `Error`, `Ask` and `PickFile`.
 4. Paint only on contacts the host owns: `if (!host.Owns(e)) return;` at the top of the canvas's `OnPointerPressed`. That is how a tap that closes a menu never paints.
 5. Run the checks on your app: reference `PenShell.Conformance` from your test project, whose Avalonia application uses Skia and the headless platform with `UseHeadlessDrawing = false` (see `tests/PenShell.Tests/TestApp.cs`), and run `Checks.Run(Opened.Open(() => new MyApp(), stage, theme), id)` for each id in `Checks.Ids`.
-6. Change nothing in `PenShell` to make the app fit. If the shell is wrong for the app, that is a bug in the shell or the spec: report it on #117.
+6. Measure its speed with [the benchmark](#the-benchmark), not a harness of your own.
+7. Change nothing in `PenShell` to make the app fit. If the shell is wrong for the app, that is a bug in the shell or the spec: report it on #117.
+
+## The benchmark
+
+[The benchmark](../../painting-app-ui/shell-spec/benchmark.md) is supplied with the shell, as on the web: the same recorded strokes, the same workloads, the same definitions of a late frame, app work and pen-up cost, the same proof that each stroke committed once, and the same result file (`pen-bench-result/1`). `PenShell.Bench` is its Avalonia runner.
+
+**What your app adds,** both optional (without them the result says *not reported*):
+
+* `Revision` in the snapshot: the number of history steps ever added, up by exactly one per step, never down, unchanged by undo and redo.
+* `shell.FrameWork(ms)` once per frame your app draws, with the time its own frame code took. `DemoApp.cs` times its canvas's `Render` and reports it.
+
+**In a real window,** which is where speed is measured: give your app a `--bench` switch, as `src/PenShell.Demo/Program.cs` does. It calls `Bench.RunAsync` with a function that opens a fresh window, with your app behind the shell, for each workload, writes the result with `Bench.Write`, and exits with 0 when every trial passed, 1 when one failed and 2 when the benchmark could not run. Run it in a Release build, without the debugger: `--gate` for the speed gate's five trials, `--workloads fast,sustained` for some only. Commit every result file in `bench-results/`.
+
+**In the headless tests,** the same runner checks itself: `tests/PenShell.Tests/BenchTests.cs` puts back five faults and shows each is caught (a stroke that commits nothing, one that commits twice, a stall inside the app's frame work, a stall outside it, and focus lost mid-stroke). Headless, pass `Tick = () => AvaloniaHeadlessPlatform.ForceRenderTimerTick()`: the headless platform draws a frame only when told to, and the runner ticks it from a thread of its own, as a real render timer does. **Headless timing is the test machine's CPU and that tick, not a display: it checks the logic, and is never a speed result.**
+
+**Where the replay enters.** It raises Avalonia pen pointer events (a `Pointer` of type `Pen`, with pressure, tilt and twist) on the element under the point, routed as Avalonia routes them, so the canvas host decides which contacts it owns and your app's own pointer handlers receive them. That is what the web replay does with script-made events. It skips everything below those events: Windows, the pen driver, Wintab, WinPenKit and Avalonia's own input manager (whose raw input entry point is private). Those are tested once, in final qualification, with injected pointer input ([Testing](../5-testing.md#pen-input-without-a-person)).
 
 ## How it is built, where Avalonia needed care
 
@@ -79,10 +97,11 @@ dotnet test
 | `ConformanceTests.FaultIsCaught` | Thirteen faults, each breaking one rule on purpose, each caught by its own check |
 | `GalleryTests` | Every control, at widths of 210, 240, 260, 320 and 380 units, in both themes, with usual data, data at its limits, and none: nothing drawn past its box, and no number cut. One more test shows that this check catches a control that is too wide |
 | `BehaviourTests` | End to end: painting and undo, a hidden layer refusing paint with a notice, the eraser key tapped and held, Space panning, renaming from the layer menu, the brush panel's controls staying across tool changes, a disabled command giving its reason, the theme kept and shown in the menu. One test makes sure each check has something to look at, since a check that finds nothing passes |
+| `BenchTests` | [The benchmark](#the-benchmark) with the demo app: the fast stroke reaches the app as pen input and each stroke commits once; then five faults put back (a stroke that commits nothing, one that commits twice, a 40 ms stall inside the app's frame work every 20 frames, a 40 ms stall outside it three times a second, focus lost mid-stroke), each caught by the check that guards against it. One more runs every workload when `PEN_BENCH_OUT` names a result file |
 
-Results, December 2026, .NET 11.0.101, Avalonia 12.1.2, headless on Linux: **all 44 tests pass**. All thirteen faults are caught, each by its own check. `statusPushes` is also caught by C1, as on the web.
+Results, December 2026, .NET 11.0.101, Avalonia 12.1.2, headless on Linux: **all 52 tests pass**. All thirteen faults are caught, each by its own check. `statusPushes` is also caught by C1, as on the web.
 
-**Not covered headless:** display scales other than 100%, real pen input, and the Win32 window itself (its borders, its own menus, WGL or ANGLE). The layout is in DIPs, so a scale changes only how it is drawn. Check those on Seven's PC, at its own scale: open the demo, draw, and look ([Testing](../5-testing.md)).
+**Not covered headless:** display scales other than 100%, real pen input, the benchmark's timing (headless, it checks the runner, not speed), and the Win32 window itself (its borders, its own menus, WGL or ANGLE). The layout is in DIPs, so a scale changes only how it is drawn. Check those on Seven's PC, at its own scale: open the demo, draw, and look ([Testing](../5-testing.md)).
 
 ## What the gallery and the screenshots found
 

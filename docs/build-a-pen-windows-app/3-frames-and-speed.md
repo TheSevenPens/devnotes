@@ -100,6 +100,8 @@ Then set the limit a little above the sum. Say the sum and the limit in the repo
 
 A frame whose work took 3 ms can still reach the screen late. In that run the canvas finished drawing in under 4 ms, frame after frame, while the next frame callback still came 30 ms later. A pass on question 2 says nothing about question 3.
 
+**The benchmark measures this for you.** The Avalonia shell comes with [the benchmark](../painting-app-ui/shell-spec/benchmark.md)'s runner (`PenShell.Bench`, [how to use it](reference-shell/README.md#the-benchmark)): fixed recorded strokes replayed into your app, the work, intervals, late frames and pen-up cost below measured one way, each stroke proved to have committed once, and one result file. Report its result file; do not build a harness of your own. What follows says what it measures and why, and what to trace when it fails.
+
 Measure in a **Release build, run without the debugger** (`dotnet run -c Release`, or the built `.exe`), in a visible window on Seven's PC. A Debug build, or one with Visual Studio attached, can be several times slower and slow in different places.
 
 What to record, with `Stopwatch.GetTimestamp()`:

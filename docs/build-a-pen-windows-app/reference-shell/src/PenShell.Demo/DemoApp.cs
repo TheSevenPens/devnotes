@@ -67,7 +67,18 @@ public sealed class DemoApp : IShellApp
     public Layer Cur => Layers.First(l => l.Id == Current);
     Brush B => brushes.First(b => b.Id == brush);
     void Tell(params string[] parts) => shell?.Changed(parts);
-    void Push(Action u, Action r) { undo.Add((u, r)); if (undo.Count > 30) undo.RemoveAt(0); redo.Clear(); Tell("commands", "layers", "documents"); }
+    // Revision counts every step ever added to the history and only goes up: undo and redo add
+    // none. The benchmark reads it to prove a stroke added exactly one (the shell's contract).
+    long revision;
+    void Push(Action u, Action r) { revision++; undo.Add((u, r)); if (undo.Count > 30) undo.RemoveAt(0); redo.Clear(); Tell("commands", "layers", "documents"); }
+
+    /// <summary>
+    /// Faults put back on purpose, so the benchmark's own tests can show each check fails
+    /// (benchmark.md, "Proving the runner can fail"): commitNothing, commitTwice, stallApp, stallOutside.
+    /// </summary>
+    public HashSet<string> BenchFaults { get; } = [];
+    internal int frames;
+    internal void ReportFrame(double ms) => shell?.FrameWork(ms);
     public int UndoDepth => undo.Count;
 
     // ---- the view ----
@@ -174,7 +185,10 @@ public sealed class DemoApp : IShellApp
         {
             var before = stroke.Before!; var after = (byte[])l.Px.Clone();
             l.Changed++;
-            Push(() => { Array.Copy(before, l.Px, before.Length); l.Changed++; l.Dirty = true; }, () => { Array.Copy(after, l.Px, after.Length); l.Changed++; l.Dirty = true; });
+            if (!BenchFaults.Contains("commitNothing"))
+                Push(() => { Array.Copy(before, l.Px, before.Length); l.Changed++; l.Dirty = true; }, () => { Array.Copy(after, l.Px, after.Length); l.Changed++; l.Dirty = true; });
+            if (BenchFaults.Contains("commitTwice"))
+                Push(() => { Array.Copy(before, l.Px, before.Length); l.Changed++; l.Dirty = true; }, () => { Array.Copy(after, l.Px, after.Length); l.Changed++; l.Dirty = true; });
         }
         stroke = null; pointer?.Capture(null);
     }
@@ -293,6 +307,11 @@ public sealed class DemoApp : IShellApp
         favorites = shell.Prefs.Get("demo.favorites", favorites);
         view = new DemoCanvas(this);
         host.Surface.Children.Insert(0, view);
+        // A fault for the benchmark's own test: something else holds the UI thread 40 ms, three
+        // times a second, outside the app's frame work. Late frames must be put "below the app".
+        if (BenchFaults.Contains("stallOutside"))
+            new Avalonia.Threading.DispatcherTimer(TimeSpan.FromMilliseconds(333), Avalonia.Threading.DispatcherPriority.Background,
+                (_, _) => { var w = System.Diagnostics.Stopwatch.StartNew(); while (w.ElapsedMilliseconds < 40) { } }).Start();
         bool fitted = false;
         host.OnResize(sz => { if (!fitted && sz.Width > 0) { fitted = true; Fit(); Tell("view", "status"); } view.InvalidateVisual(); });
         host.OnThemeChange(_ => view.InvalidateVisual());
@@ -304,7 +323,7 @@ public sealed class DemoApp : IShellApp
         var b = B; var L = Layers.FirstOrDefault(l => l.Id == Current);
         return new Snapshot
         {
-            Documents = [new DocumentInfo("d1", "Untitled", undo.Count > 0)], CurrentDocumentId = "d1",
+            Documents = [new DocumentInfo("d1", "Untitled", undo.Count > 0)], CurrentDocumentId = "d1", Revision = revision,
             View = new ViewInfo(Zoom, Angle, MirrorX, MirrorY),
             Tool = tool, Brushes = brushes.Select(x => new BrushInfo(x.Id, x.Name, x.Icon, x.Erases)).ToList(), CurrentBrushId = brush, PaintOrErase = paintOrErase,
             Settings = b.S.Select(kv => { var d = Setting[kv.Key]; return new SettingInfo("brush." + kv.Key, d.label, d.kind, kv.Value, d.min, d.max, 1, d.unit, Promoted: promoted.GetValueOrDefault(b.Id)?.Contains(kv.Key) == true); }).ToList(),
@@ -408,6 +427,15 @@ public sealed class DemoCanvas : Control
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e) => app.PointerUp(null);
 
     public override void Render(DrawingContext ctx)
+    {
+        // The app's own work for this frame, timed and told to the shell (for the benchmark).
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        RenderLayers(ctx);
+        if (app.BenchFaults.Contains("stallApp") && ++app.frames % 20 == 0) { var s = System.Diagnostics.Stopwatch.StartNew(); while (s.ElapsedMilliseconds < 40) { } }
+        app.ReportFrame((System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
+    }
+
+    void RenderLayers(DrawingContext ctx)
     {
         ctx.FillRectangle(new SolidColorBrush(app.Surround), new Rect(Bounds.Size));
         using (ctx.PushTransform(app.ViewMatrix()))

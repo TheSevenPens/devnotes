@@ -38,6 +38,19 @@ public sealed partial class ShellView : Grid, IShell
     public Prefs Prefs { get; }
     public List<string> Problems { get; } = [];
     readonly IShellApp app;
+
+    // The app's work per frame, for the benchmark (shell-spec/benchmark.md): [when it was
+    // reported, ms], on the Stopwatch clock in milliseconds. Kept short: old entries drop off.
+    readonly List<(double at, double ms)> workLog = [];
+    public void FrameWork(double ms)
+    {
+        workLog.Add((System.Diagnostics.Stopwatch.GetTimestamp() * 1000.0 / System.Diagnostics.Stopwatch.Frequency, ms));
+        if (workLog.Count > 40000) workLog.RemoveRange(0, 20000);
+    }
+    /// <summary>The work the app reported since <paramref name="t"/> (Stopwatch milliseconds).</summary>
+    public IReadOnlyList<(double at, double ms)> WorkSince(double t) => workLog.Where(w => w.at >= t).ToList();
+    /// <summary>The app behind the shell (for tools such as the benchmark, which go through the contract).</summary>
+    public IShellApp App => app;
     readonly IReadOnlySet<string> faults;
     bool At(string s) => Stages.AtStage(s, Stage);
 

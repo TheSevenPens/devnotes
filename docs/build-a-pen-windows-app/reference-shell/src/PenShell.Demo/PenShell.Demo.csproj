@@ -7,5 +7,6 @@
     <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
     <ProjectReference Include="../PenShell/PenShell.csproj" />
+    <ProjectReference Include="../PenShell.Bench/PenShell.Bench.csproj" />
   </ItemGroup>
 </Project>

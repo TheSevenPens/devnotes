@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The supplied benchmark (painting-app-ui/shell-spec/benchmark.md) for this shell: the replay
+       into the canvas host and the runner. An app's own test project references this and runs
+       Bench.RunAsync on its own app. The spec's benchmark.json and recordings are built in. -->
+  <PropertyGroup>
+    <RootNamespace>PenShell.Bench</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PenShell/PenShell.csproj" />
+    <EmbeddedResource Include="../../../../painting-app-ui/shell-spec/benchmark.json" LogicalName="benchmark.json" />
+    <EmbeddedResource Include="../../../../painting-app-ui/shell-spec/strokes/*.json" LogicalName="strokes/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
