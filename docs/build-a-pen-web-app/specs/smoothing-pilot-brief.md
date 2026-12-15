@@ -50,7 +50,7 @@ A page on which a person draws with a pen and compares smoothing settings: the k
 5. **A live readout** of the lag in pixels and the pen's speed, in the shell's status bar.
 6. **Replay** of recorded strokes from Stroke Corpus, so the same stroke can be compared at different settings. Show the recorded path and the smoothed path together.
 7. **The chapter's checks SF1 to SF8,** written and passing, each run again with its fault put back to show it fails. Two of the faults must be: a stroke whose last sample is dropped (SF7), and a filter whose strength changes with the pen's report rate (SF4).
-8. **The page starts** from a plain static server and from GitHub Pages. The shell's checks C1 to C13 pass with your app behind it.
+8. **The page starts** from a plain static server and from GitHub Pages. The shell's checks C1 to C15 pass with your app behind it.
 
 Decide anything the chapter leaves open, and say how you decided.
 
@@ -76,7 +76,7 @@ Then a final comment: the five changes to the chapter that would have helped mos
 
 ## How it will be judged
 
-1. **The checks:** SF1 to SF8 pass, and each fails with its fault; C1 to C13 pass.
+1. **The checks:** SF1 to SF8 pass, and each fails with its fault; C1 to C15 pass.
 2. **The test bench,** used by Seven with a real pen: does it show the difference between settings, and does it feel right?
 3. **TEACHING.md:** correct, clear, and in your own words.
 4. **The gap report:** how specific it is, and how useful for improving the chapter.

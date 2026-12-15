@@ -1,5 +1,5 @@
 ---
-description: The reference painting app - the guide's painter engine behind the ready-made web shell, joined by the shell's contract; stages 2A and 2B as a finished build should look from outside, for comparing when stuck; with its own checks and the shell's C1 to C13.
+description: The reference painting app - the guide's painter engine behind the ready-made web shell, joined by the shell's contract; stages 2A and 2B as a finished build should look from outside, for comparing when stuck; with its own checks and the shell's C1 to C15.
 ---
 
 # The reference painting app
@@ -52,7 +52,7 @@ With alpha lock on, a stroke recolors existing paint and adds none. The live str
 
 ## Checks
 
-* **The shell's checks:** `node ../reference-shell/conformance.mjs --page /build-a-pen-web-app/reference-app/`, and again with `--stage 2A`. All thirteen pass in both themes at display scales 1, 1.5 and 2.
+* **The shell's checks:** `node ../reference-shell/conformance.mjs --page /build-a-pen-web-app/reference-app/`, and again with `--stage 2A`. All fifteen pass in both themes at display scales 1, 1.5 and 2.
 * **The app's own:** `node run-checks.mjs [--shots DIR]`, with a mouse as the pen. All thirteen pass:
 
 | Check | What it tests |

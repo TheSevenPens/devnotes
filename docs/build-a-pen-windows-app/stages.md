@@ -28,7 +28,7 @@ description: The stages for the Windows track - what changes in each web stage s
 
 ## Layout
 
-**From stage 2A, the window is the ready-made [Avalonia shell](reference-shell/README.md)**: reference its `PenShell` project, put your app behind it ([the contract](../painting-app-ui/shell-spec/contract.md)), and do not change its files ([The window is given](../build-a-pen-web-app/specs/README.md#the-window-is-given)). It already meets the sizes below; its checks C1 to C13 (`PenShell.Conformance`) pass with your app behind it at the end of every stage. What follows still applies to stage 1, which has no shell, to any control your app adds inside the canvas, and to judging the shell itself.
+**From stage 2A, the window is the ready-made [Avalonia shell](reference-shell/README.md)**: reference its `PenShell` project, put your app behind it ([the contract](../painting-app-ui/shell-spec/contract.md)), and do not change its files ([The window is given](../build-a-pen-web-app/specs/README.md#the-window-is-given)). It already meets the sizes below; its checks C1 to C15 (`PenShell.Conformance`) pass with your app behind it at the end of every stage. What follows still applies to stage 1, which has no shell, to any control your app adds inside the canvas, and to judging the shell itself.
 
 A full list of controls and a working canvas are not enough: the first Windows build had every control and still wasted space, with controls much larger than a desktop painting app's, values hidden behind steppers, and the Layers section floating halfway down a dock. **Layout is a condition for passing each stage.** These sizes come from the compact layouts Seven reviewed and approved in that run ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)); the [shell spec](../painting-app-ui/shell-spec/README.md) now fixes every size for every framework, and [the Avalonia shell](reference-shell/README.md) is built to it ([devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117)).
 
@@ -182,17 +182,17 @@ End each comment with the **running total** of elapsed time since the run began,
 
 **Stage 2A: painter engine.**
 
-5. **The shell and the view.** Your app behind the Avalonia shell: implement `IShellApp`, add your canvas to the host, paint only on contacts the host owns. The view with every control, the pen under the tip in every view. C1 to C13 pass.
+5. **The shell and the view.** Your app behind the Avalonia shell: implement `IShellApp`, add your canvas to the host, paint only on contacts the host owns. The view with every control, the pen under the tip in every view. C1 to C15 pass.
 6. **The documents and undo.** The document manager (several documents, one shown), the layer stack, the eraser, tile undo, the layer list, the long-session undo test.
 7. **Pressure and the brush keys.**
-8. **Finishing 2A.** C1 to C13, the combined tests (two documents among them), the speed checks including PF8, the speed gate once, stage 1's checks again, the tag `stage-2a-done`.
+8. **Finishing 2A.** C1 to C15, the combined tests (two documents among them), the speed checks including PF8, the speed gate once, stage 1's checks again, the tag `stage-2a-done`.
 
 **Stage 2B: painting app.**
 
 9. **Brushes and tools**, and what the shell's color picker, favorites and promoted brush settings ask of your app.
 10. **The layers panel**, with undo for all of it, import and both exports.
 11. **Brush settings and the rest of the app.**
-12. **Finishing 2B.** C1 to C13, the combined tests, one speed trial including PF8 for every brush, the earlier checks again, the tag `stage-2b-done`.
+12. **Finishing 2B.** C1 to C15, the combined tests, one speed trial including PF8 for every brush, the earlier checks again, the tag `stage-2b-done`.
 
 **13. Final qualification**, as [Implementation order and testing](https://docs.sevenpens.com/devnotes/the-stages/specs/implementation-order#final-qualification) describes: every stage's checks and fault proofs, recorded replay and injected pen input, and the speed gate for every stage's app, once, in a Release build. Report the time it took, and the run's total against the two-hour goal.
 

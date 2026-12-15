@@ -70,7 +70,8 @@ A plain object. Every field is optional, so a stage supplies only what it has; t
                                                         // top of the stack first, groups' children after them with depth + 1
   currentLayerId, paintingOn: "layer",
   paper: { color, visible },
-  status: ["24%", "0°", "Round 16 px", "Layer 2", "4000 × 3000", "memory 137 MB"],
+  documentSize: { width: 4000, height: 3000 },
+  status: ["24%", "0°", "Round 16 px", "Layer 2", "memory 137 MB"],
   progress: { label, fraction } | null,
   settingsValues: { theme: "system" }                   // values of choice commands, by setting name
 }
