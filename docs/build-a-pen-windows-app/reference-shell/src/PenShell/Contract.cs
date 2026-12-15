@@ -52,6 +52,12 @@ public sealed record Snapshot
     public IReadOnlyList<string>? Status { get; init; }
     public ProgressInfo? Progress { get; init; }
     public IReadOnlyDictionary<string, string>? SettingsValues { get; init; }
+    /// <summary>
+    /// History steps ever added, in any document: up by exactly one per step, never down, unchanged
+    /// by undo and redo. The benchmark reads it to prove a timed stroke added exactly one step.
+    /// Null when the app does not report it (the benchmark then says the commit is not proved).
+    /// </summary>
+    public long? Revision { get; init; }
 }
 
 /// <summary>An item of a submenu the app supplies, such as Open recent.</summary>
@@ -86,6 +92,12 @@ public interface IShell
     /// <summary>The commands the shell runs itself (themes, Hide panels, Keyboard shortcuts, Notes, Brush settings, Rename).</summary>
     bool Handles(string commandId);
     Prefs Prefs { get; }
+    /// <summary>
+    /// The app's own work on the frame it has just drawn, in milliseconds, measured by the app
+    /// around its frame code. Call it once per frame the app draws. The benchmark uses it to tell
+    /// a late frame the app caused from one caused below it. Optional.
+    /// </summary>
+    void FrameWork(double ms) { }
 }
 
 /// <summary>A file the artist picked, kept platform-neutral.</summary>

@@ -12,6 +12,7 @@
     <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
     <ProjectReference Include="../../src/PenShell/PenShell.csproj" />
     <ProjectReference Include="../../src/PenShell.Conformance/PenShell.Conformance.csproj" />
+    <ProjectReference Include="../../src/PenShell.Bench/PenShell.Bench.csproj" />
     <ProjectReference Include="../../src/PenShell.Demo/PenShell.Demo.csproj" />
     <ProjectReference Include="../../src/PenShell.Gallery/PenShell.Gallery.csproj" />
   </ItemGroup>

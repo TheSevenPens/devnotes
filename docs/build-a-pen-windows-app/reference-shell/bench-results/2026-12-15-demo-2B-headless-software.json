@@ -1,0 +1,3897 @@
+{
+  "schema": "pen-bench-result/1",
+  "tool": {
+    "name": "PenShell.Bench (Avalonia)",
+    "version": "1.0.0"
+  },
+  "benchmarkVersion": "1",
+  "recordingsVersion": "1",
+  "startedAt": "2026-12-15T11:50:37.3929599Z",
+  "app": {
+    "project": "PenShell.Demo",
+    "stage": "2B",
+    "fault": null
+  },
+  "trialsAsked": 1,
+  "setup": {
+    "os": {
+      "name": "Ubuntu 24.04.5 LTS",
+      "version": "Unix 6.18.44.1782",
+      "platform": "X64"
+    },
+    "framework": {
+      "name": "Avalonia",
+      "version": "12.1.2",
+      "dotnet": ".NET 11.0.1",
+      "headless": true
+    },
+    "graphics": {
+      "backend": "Skia, software (headless platform)",
+      "vendor": "not reported",
+      "driver": "not reported"
+    },
+    "gpuKind": "software (headless platform, no GPU: these are not hardware results)",
+    "refresh": {
+      "hz": 62.48,
+      "periodMs": 16.01,
+      "source": "the runner's own frame tick (headless): not a display"
+    },
+    "displayScale": 1,
+    "window": {
+      "width": 1240,
+      "height": 800
+    },
+    "power": "not reported",
+    "buildType": "Debug",
+    "inputPath": "replay into the canvas host: Avalonia pen pointer events raised on the element under the point, not through Windows, the pen driver, WinPenKit or Avalonia's input manager",
+    "presentation": "not seen: the frame callback shows when Avalonia started a frame, not when it reached the screen"
+  },
+  "workloads": [
+    {
+      "id": "fast",
+      "label": "The fast stroke (PF5)",
+      "recording": {
+        "file": "fast-stroke.json",
+        "source": "synthetic (make-synthetic.mjs)",
+        "what": "PF5's fast stroke: a long diagonal sweep in 0.5 s, 180 readings a second in bursts of three"
+      },
+      "trials": [
+        {
+          "trial": 1,
+          "revisionReported": true,
+          "appWorkReported": true,
+          "heap": {
+            "beforeMB": 16.41,
+            "afterMB": 39.91,
+            "what": ".NET managed heap only"
+          },
+          "segments": [
+            {
+              "label": "warm-up",
+              "warmUp": true,
+              "brush": null,
+              "size": null,
+              "seconds": 0.87,
+              "frames": 49,
+              "intervals": {
+                "median": 16.56,
+                "p95": 23.08,
+                "p99": null,
+                "max": 49.46
+              },
+              "late": {
+                "count": 1,
+                "frames": [
+                  {
+                    "at": 648.73,
+                    "ms": 49.46,
+                    "appWorkMs": 0.52,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0.39,
+                "p95": 0.99,
+                "max": 3.85,
+                "secondMeans": [
+                  0.65
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 91,
+                  "penUpMs": 0.52,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": true,
+              "failures": []
+            },
+            {
+              "label": "The fast stroke (PF5)",
+              "warmUp": false,
+              "brush": null,
+              "size": null,
+              "seconds": 2.55,
+              "frames": 165,
+              "intervals": {
+                "median": 16,
+                "p95": 20.6,
+                "p99": null,
+                "max": 51.01
+              },
+              "late": {
+                "count": 3,
+                "frames": [
+                  {
+                    "at": 639.99,
+                    "ms": 49.52,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1477.51,
+                    "ms": 25.32,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2337.09,
+                    "ms": 51.01,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0.34,
+                "p95": 3.16,
+                "max": 5,
+                "secondMeans": [
+                  0.64,
+                  1.34,
+                  0.37
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 91,
+                  "penUpMs": 0.39,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                },
+                {
+                  "stroke": 1,
+                  "readingsSent": 91,
+                  "penUpMs": 0.37,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                },
+                {
+                  "stroke": 2,
+                  "readingsSent": 91,
+                  "penUpMs": 0.4,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": false,
+              "failures": [
+                "3 late frames (longest 51.01 ms)"
+              ]
+            }
+          ],
+          "passed": false,
+          "failures": [
+            "The fast stroke (PF5): 3 late frames (longest 51.01 ms)"
+          ]
+        }
+      ],
+      "passed": false
+    },
+    {
+      "id": "slowLight",
+      "label": "A slow, light stroke",
+      "recording": {
+        "file": "multi-stroke-intuosprolarge-2025-20261008-172050.json",
+        "source": "Stroke Corpus: Low pressure strokes, Wacom PTK-870",
+        "what": "Slow strokes at light pressure (mean about 0.14)"
+      },
+      "trials": [
+        {
+          "trial": 1,
+          "revisionReported": true,
+          "appWorkReported": true,
+          "heap": {
+            "beforeMB": 60.65,
+            "afterMB": 66.46,
+            "what": ".NET managed heap only"
+          },
+          "segments": [
+            {
+              "label": "warm-up",
+              "warmUp": true,
+              "brush": null,
+              "size": null,
+              "seconds": 0.85,
+              "frames": 77,
+              "intervals": {
+                "median": 12.67,
+                "p95": 17.29,
+                "p99": null,
+                "max": 34.03
+              },
+              "late": {
+                "count": 2,
+                "frames": [
+                  {
+                    "at": 597.66,
+                    "ms": 26.19,
+                    "appWorkMs": 0.24,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 631.69,
+                    "ms": 34.03,
+                    "appWorkMs": 0.26,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0,
+                "p95": 0.76,
+                "max": 4.18,
+                "secondMeans": [
+                  0.6
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 91,
+                  "penUpMs": 0.26,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": true,
+              "failures": []
+            },
+            {
+              "label": "A slow, light stroke",
+              "warmUp": false,
+              "brush": null,
+              "size": null,
+              "seconds": 5.56,
+              "frames": 478,
+              "intervals": {
+                "median": 11.1,
+                "p95": 27.78,
+                "p99": null,
+                "max": 36.94
+              },
+              "late": {
+                "count": 41,
+                "frames": [
+                  {
+                    "at": 295.28,
+                    "ms": 25.55,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 329.07,
+                    "ms": 24.94,
+                    "appWorkMs": 0.48,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 377.69,
+                    "ms": 28.34,
+                    "appWorkMs": 0.45,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 445.88,
+                    "ms": 27.64,
+                    "appWorkMs": 0.45,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 495.4,
+                    "ms": 24.66,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 530.56,
+                    "ms": 28.45,
+                    "appWorkMs": 0.5,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 564.18,
+                    "ms": 33.62,
+                    "appWorkMs": 0.57,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 597.83,
+                    "ms": 31.64,
+                    "appWorkMs": 0.62,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 630.31,
+                    "ms": 32.48,
+                    "appWorkMs": 0.47,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 662.93,
+                    "ms": 32.62,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 859.05,
+                    "ms": 28.08,
+                    "appWorkMs": 0.36,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1197.26,
+                    "ms": 25.15,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1230.62,
+                    "ms": 33.36,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1262.56,
+                    "ms": 31.94,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1680.17,
+                    "ms": 25.77,
+                    "appWorkMs": 0.45,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1714.55,
+                    "ms": 27.66,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1752.89,
+                    "ms": 30.41,
+                    "appWorkMs": 0.51,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2065.53,
+                    "ms": 30.17,
+                    "appWorkMs": 0.49,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2146.76,
+                    "ms": 25.32,
+                    "appWorkMs": 0.5,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2184.78,
+                    "ms": 36.94,
+                    "appWorkMs": 0.45,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2348.25,
+                    "ms": 26.09,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2526.75,
+                    "ms": 25.31,
+                    "appWorkMs": 0.48,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3364.12,
+                    "ms": 33.29,
+                    "appWorkMs": 0.35,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3396.84,
+                    "ms": 32.72,
+                    "appWorkMs": 0.31,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3478.12,
+                    "ms": 28.62,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3513.48,
+                    "ms": 31.44,
+                    "appWorkMs": 0.33,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3710.78,
+                    "ms": 28.84,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3743.9,
+                    "ms": 29.59,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3793,
+                    "ms": 27.78,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3923.21,
+                    "ms": 25.25,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4149.7,
+                    "ms": 24.06,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4363.79,
+                    "ms": 32.69,
+                    "appWorkMs": 0.65,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4399.85,
+                    "ms": 36.07,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4530.31,
+                    "ms": 31.94,
+                    "appWorkMs": 0.49,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4564,
+                    "ms": 33.69,
+                    "appWorkMs": 0.51,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4597,
+                    "ms": 33,
+                    "appWorkMs": 0.44,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4791.97,
+                    "ms": 27.46,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4874.07,
+                    "ms": 26.86,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4991.43,
+                    "ms": 27.64,
+                    "appWorkMs": 0.45,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 5074.01,
+                    "ms": 26.68,
+                    "appWorkMs": 0.47,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 5342.77,
+                    "ms": 25.6,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0,
+                "p95": 0.5,
+                "max": 2.09,
+                "secondMeans": [
+                  0.46,
+                  0.41,
+                  0.42,
+                  0.35,
+                  0.46,
+                  0.45
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 1247,
+                  "penUpMs": 0.03,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": false,
+              "failures": [
+                "41 late frames (longest 36.94 ms)"
+              ]
+            }
+          ],
+          "passed": false,
+          "failures": [
+            "A slow, light stroke: 41 late frames (longest 36.94 ms)"
+          ]
+        }
+      ],
+      "passed": false
+    },
+    {
+      "id": "loops",
+      "label": "Four hand-drawn loops",
+      "recording": {
+        "file": "multi-stroke-intuosprolarge-2025-20261008-172455.json",
+        "source": "Stroke Corpus: Four loops, Wacom PTK-870",
+        "what": "Four hand-drawn loops, about 1.5 to 1.8 s each"
+      },
+      "trials": [
+        {
+          "trial": 1,
+          "revisionReported": true,
+          "appWorkReported": true,
+          "heap": {
+            "beforeMB": 85.11,
+            "afterMB": 108.29,
+            "what": ".NET managed heap only"
+          },
+          "segments": [
+            {
+              "label": "warm-up",
+              "warmUp": true,
+              "brush": null,
+              "size": null,
+              "seconds": 0.84,
+              "frames": 86,
+              "intervals": {
+                "median": 8.27,
+                "p95": 16.73,
+                "p99": null,
+                "max": 30.95
+              },
+              "late": {
+                "count": 2,
+                "frames": [
+                  {
+                    "at": 565.13,
+                    "ms": 30.95,
+                    "appWorkMs": 0.24,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 621.32,
+                    "ms": 25.33,
+                    "appWorkMs": 0.48,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0,
+                "p95": 0.39,
+                "max": 2.34,
+                "secondMeans": [
+                  0.38
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 91,
+                  "penUpMs": 0.48,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": true,
+              "failures": []
+            },
+            {
+              "label": "Four hand-drawn loops",
+              "warmUp": false,
+              "brush": null,
+              "size": null,
+              "seconds": 7.93,
+              "frames": 715,
+              "intervals": {
+                "median": 11.52,
+                "p95": 24.98,
+                "p99": 32.42,
+                "max": 35.47
+              },
+              "late": {
+                "count": 42,
+                "frames": [
+                  {
+                    "at": 312.98,
+                    "ms": 29.98,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 367.59,
+                    "ms": 34.03,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 744.1,
+                    "ms": 30.66,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 776.89,
+                    "ms": 26.56,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 856.13,
+                    "ms": 24.5,
+                    "appWorkMs": 0.36,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 888.47,
+                    "ms": 24.55,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1128.42,
+                    "ms": 29.89,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1179.93,
+                    "ms": 33.27,
+                    "appWorkMs": 0.53,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1216.6,
+                    "ms": 35.47,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1328.89,
+                    "ms": 31.08,
+                    "appWorkMs": 0.32,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1376.35,
+                    "ms": 26.75,
+                    "appWorkMs": 0.31,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1407.86,
+                    "ms": 25,
+                    "appWorkMs": 0.29,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1438.96,
+                    "ms": 25.53,
+                    "appWorkMs": 0.29,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1691.8,
+                    "ms": 25.64,
+                    "appWorkMs": 0.43,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1773.48,
+                    "ms": 24.51,
+                    "appWorkMs": 0.05,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1841.36,
+                    "ms": 27.77,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1897.39,
+                    "ms": 26.01,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2712.99,
+                    "ms": 32.42,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2745.79,
+                    "ms": 32.8,
+                    "appWorkMs": 0.31,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2778.67,
+                    "ms": 31.81,
+                    "appWorkMs": 0.33,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2860.49,
+                    "ms": 26.79,
+                    "appWorkMs": 0.33,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2911.04,
+                    "ms": 28.29,
+                    "appWorkMs": 0.31,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2959.56,
+                    "ms": 28.24,
+                    "appWorkMs": 0.33,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2991.64,
+                    "ms": 24.98,
+                    "appWorkMs": 0.31,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3058.16,
+                    "ms": 24.7,
+                    "appWorkMs": 0.33,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3462.06,
+                    "ms": 28.03,
+                    "appWorkMs": 0.32,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3528.87,
+                    "ms": 30.22,
+                    "appWorkMs": 0.35,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3659.89,
+                    "ms": 25.77,
+                    "appWorkMs": 0.36,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3693.22,
+                    "ms": 27.86,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3777.55,
+                    "ms": 31.98,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4763.25,
+                    "ms": 29.49,
+                    "appWorkMs": 1.12,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4796.28,
+                    "ms": 33.03,
+                    "appWorkMs": 0.32,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4828.84,
+                    "ms": 32.55,
+                    "appWorkMs": 0.33,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 5604.56,
+                    "ms": 33.38,
+                    "appWorkMs": 0.5,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 6155.72,
+                    "ms": 25.58,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 6627.56,
+                    "ms": 30.22,
+                    "appWorkMs": 0.63,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 6843.9,
+                    "ms": 30.52,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 6877.48,
+                    "ms": 30.69,
+                    "appWorkMs": 0.45,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 7011.92,
+                    "ms": 24.98,
+                    "appWorkMs": 0.54,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 7078.19,
+                    "ms": 31.81,
+                    "appWorkMs": 0.48,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 7578.54,
+                    "ms": 32.06,
+                    "appWorkMs": 0.38,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 7714.83,
+                    "ms": 24.22,
+                    "appWorkMs": 0.44,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0,
+                "p95": 0.5,
+                "max": 4.4,
+                "secondMeans": [
+                  0.39,
+                  0.36,
+                  0.5,
+                  0.41,
+                  0.4,
+                  0.47,
+                  0.46,
+                  0.39
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 423,
+                  "penUpMs": 0.03,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                },
+                {
+                  "stroke": 1,
+                  "readingsSent": 359,
+                  "penUpMs": 0.42,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                },
+                {
+                  "stroke": 2,
+                  "readingsSent": 357,
+                  "penUpMs": 0.5,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                },
+                {
+                  "stroke": 3,
+                  "readingsSent": 427,
+                  "penUpMs": 0.44,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": false,
+              "failures": [
+                "42 late frames (longest 35.47 ms)"
+              ]
+            }
+          ],
+          "passed": false,
+          "failures": [
+            "Four hand-drawn loops: 42 late frames (longest 35.47 ms)"
+          ]
+        }
+      ],
+      "passed": false
+    },
+    {
+      "id": "largestFit",
+      "label": "Every brush at its largest size, figure 8, at Fit (PF8)",
+      "recording": {
+        "file": "figure-eight.json",
+        "source": "synthetic (make-synthetic.mjs)",
+        "what": "PF8's figure 8: traced twice in 4 s, 240 readings a second"
+      },
+      "trials": [
+        {
+          "trial": 1,
+          "revisionReported": true,
+          "appWorkReported": true,
+          "heap": {
+            "beforeMB": 126.05,
+            "afterMB": 148.53,
+            "what": ".NET managed heap only"
+          },
+          "segments": [
+            {
+              "label": "warm-up",
+              "warmUp": true,
+              "brush": null,
+              "size": null,
+              "seconds": 0.83,
+              "frames": 70,
+              "intervals": {
+                "median": 11.86,
+                "p95": 18.26,
+                "p99": null,
+                "max": 27.39
+              },
+              "late": {
+                "count": 1,
+                "frames": [
+                  {
+                    "at": 163.01,
+                    "ms": 27.39,
+                    "appWorkMs": 0.36,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0,
+                "p95": 0.47,
+                "max": 4.05,
+                "secondMeans": [
+                  0.52
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 91,
+                  "penUpMs": 1.64,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": true,
+              "failures": []
+            },
+            {
+              "label": "Round at its largest",
+              "warmUp": false,
+              "brush": "round",
+              "size": 300,
+              "seconds": 4.37,
+              "frames": 262,
+              "intervals": {
+                "median": 16.2,
+                "p95": 22.39,
+                "p99": null,
+                "max": 38.82
+              },
+              "late": {
+                "count": 5,
+                "frames": [
+                  {
+                    "at": 1743.28,
+                    "ms": 26.38,
+                    "appWorkMs": 0.8,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2032.73,
+                    "ms": 26.84,
+                    "appWorkMs": 2.85,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3562.03,
+                    "ms": 25.75,
+                    "appWorkMs": 0.75,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3586.06,
+                    "ms": 24.03,
+                    "appWorkMs": 0.49,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4159.84,
+                    "ms": 38.82,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0.4,
+                "p95": 0.8,
+                "max": 9.77,
+                "secondMeans": [
+                  0.59,
+                  0.33,
+                  0.6,
+                  0.53,
+                  0.42
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 962,
+                  "penUpMs": 0.41,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": false,
+              "failures": [
+                "5 late frames (longest 38.82 ms)"
+              ]
+            },
+            {
+              "label": "Airbrush at its largest",
+              "warmUp": false,
+              "brush": "airbrush",
+              "size": 300,
+              "seconds": 4.35,
+              "frames": 253,
+              "intervals": {
+                "median": 16.7,
+                "p95": 21.19,
+                "p99": null,
+                "max": 32.34
+              },
+              "late": {
+                "count": 6,
+                "frames": [
+                  {
+                    "at": 477.56,
+                    "ms": 24.39,
+                    "appWorkMs": 0.05,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 842.95,
+                    "ms": 25.68,
+                    "appWorkMs": 8.88,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2983.26,
+                    "ms": 32.34,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3134.02,
+                    "ms": 25.07,
+                    "appWorkMs": 0.5,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3442.73,
+                    "ms": 28.13,
+                    "appWorkMs": 2.07,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3759.78,
+                    "ms": 28,
+                    "appWorkMs": 0.44,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0.42,
+                "p95": 0.96,
+                "max": 9,
+                "secondMeans": [
+                  0.6,
+                  0.54,
+                  0.4,
+                  0.49,
+                  0.63
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 962,
+                  "penUpMs": 0.36,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": false,
+              "failures": [
+                "6 late frames (longest 32.34 ms)"
+              ]
+            },
+            {
+              "label": "Pencil at its largest",
+              "warmUp": false,
+              "brush": "pencil",
+              "size": 300,
+              "seconds": 4.35,
+              "frames": 252,
+              "intervals": {
+                "median": 16.65,
+                "p95": 32.87,
+                "p99": null,
+                "max": 37.84
+              },
+              "late": {
+                "count": 20,
+                "frames": [
+                  {
+                    "at": 646.47,
+                    "ms": 35.37,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 944.81,
+                    "ms": 33.71,
+                    "appWorkMs": 0.5,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 979.44,
+                    "ms": 34.63,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1012.51,
+                    "ms": 33.07,
+                    "appWorkMs": 0.45,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1046.6,
+                    "ms": 34.09,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1080.02,
+                    "ms": 33.42,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1115.07,
+                    "ms": 35.05,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1147.98,
+                    "ms": 32.9,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1182.23,
+                    "ms": 34.26,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1213.7,
+                    "ms": 31.46,
+                    "appWorkMs": 0.51,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1248.41,
+                    "ms": 34.72,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1944.99,
+                    "ms": 32.87,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1975.36,
+                    "ms": 30.37,
+                    "appWorkMs": 0.32,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2476.75,
+                    "ms": 32.32,
+                    "appWorkMs": 0.02,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2882.28,
+                    "ms": 37.84,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2979.3,
+                    "ms": 34.88,
+                    "appWorkMs": 0.02,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3008.91,
+                    "ms": 29.61,
+                    "appWorkMs": 0.38,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3425.15,
+                    "ms": 30.72,
+                    "appWorkMs": 0.02,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3920.37,
+                    "ms": 25.91,
+                    "appWorkMs": 3.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4077.02,
+                    "ms": 32.56,
+                    "appWorkMs": 0.29,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0.28,
+                "p95": 0.61,
+                "max": 3.46,
+                "secondMeans": [
+                  0.39,
+                  0.36,
+                  0.31,
+                  0.31,
+                  0.24
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 962,
+                  "penUpMs": 0.21,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": false,
+              "failures": [
+                "20 late frames (longest 37.84 ms)"
+              ]
+            },
+            {
+              "label": "Eraser at its largest",
+              "warmUp": false,
+              "brush": "eraser",
+              "size": 300,
+              "seconds": 4.35,
+              "frames": 255,
+              "intervals": {
+                "median": 16.66,
+                "p95": 31.6,
+                "p99": null,
+                "max": 36.94
+              },
+              "late": {
+                "count": 19,
+                "frames": [
+                  {
+                    "at": 501.8,
+                    "ms": 35.34,
+                    "appWorkMs": 0.44,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 534.16,
+                    "ms": 32.36,
+                    "appWorkMs": 0.47,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 565.76,
+                    "ms": 31.6,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 958.69,
+                    "ms": 25.4,
+                    "appWorkMs": 4.52,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1516.13,
+                    "ms": 32.99,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1546.57,
+                    "ms": 30.44,
+                    "appWorkMs": 0.35,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1901.62,
+                    "ms": 35.02,
+                    "appWorkMs": 0.5,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1934.89,
+                    "ms": 33.27,
+                    "appWorkMs": 0.49,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1967.78,
+                    "ms": 32.89,
+                    "appWorkMs": 0.5,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2000.39,
+                    "ms": 32.61,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2033.42,
+                    "ms": 33.03,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2065.2,
+                    "ms": 31.78,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2415.75,
+                    "ms": 32.61,
+                    "appWorkMs": 0.02,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2820.08,
+                    "ms": 36.94,
+                    "appWorkMs": 3.54,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2883.04,
+                    "ms": 33.23,
+                    "appWorkMs": 0.27,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2914.04,
+                    "ms": 31.01,
+                    "appWorkMs": 0.31,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3190.69,
+                    "ms": 24.19,
+                    "appWorkMs": 8.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3511.38,
+                    "ms": 28.09,
+                    "appWorkMs": 0.33,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3894.95,
+                    "ms": 26.62,
+                    "appWorkMs": 2.85,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0.31,
+                "p95": 0.64,
+                "max": 8.49,
+                "secondMeans": [
+                  0.48,
+                  0.39,
+                  0.37,
+                  0.63,
+                  0.35
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 962,
+                  "penUpMs": 0.38,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": false,
+              "failures": [
+                "19 late frames (longest 36.94 ms)"
+              ]
+            }
+          ],
+          "passed": false,
+          "failures": [
+            "Round at its largest: 5 late frames (longest 38.82 ms)",
+            "Airbrush at its largest: 6 late frames (longest 32.34 ms)",
+            "Pencil at its largest: 20 late frames (longest 37.84 ms)",
+            "Eraser at its largest: 19 late frames (longest 36.94 ms)"
+          ]
+        }
+      ],
+      "passed": false
+    },
+    {
+      "id": "largest200",
+      "label": "Every brush at its largest size, figure 8, at 200% (PF8)",
+      "recording": {
+        "file": "figure-eight.json",
+        "source": "synthetic (make-synthetic.mjs)",
+        "what": "PF8's figure 8: traced twice in 4 s, 240 readings a second"
+      },
+      "trials": [
+        {
+          "trial": 1,
+          "revisionReported": true,
+          "appWorkReported": true,
+          "heap": {
+            "beforeMB": 166.46,
+            "afterMB": 190.78,
+            "what": ".NET managed heap only"
+          },
+          "segments": [
+            {
+              "label": "warm-up",
+              "warmUp": true,
+              "brush": null,
+              "size": null,
+              "seconds": 0.83,
+              "frames": 83,
+              "intervals": {
+                "median": 10.12,
+                "p95": 16.69,
+                "p99": null,
+                "max": 28.33
+              },
+              "late": {
+                "count": 1,
+                "frames": [
+                  {
+                    "at": 518.7,
+                    "ms": 28.33,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0,
+                "p95": 0.44,
+                "max": 2.23,
+                "secondMeans": [
+                  0.36
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 91,
+                  "penUpMs": 0.02,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": true,
+              "failures": []
+            },
+            {
+              "label": "Round at its largest",
+              "warmUp": false,
+              "brush": "round",
+              "size": 300,
+              "seconds": 4.36,
+              "frames": 258,
+              "intervals": {
+                "median": 16.64,
+                "p95": 29.73,
+                "p99": null,
+                "max": 36.3
+              },
+              "late": {
+                "count": 16,
+                "frames": [
+                  {
+                    "at": 250.97,
+                    "ms": 34.44,
+                    "appWorkMs": 0.02,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 283.13,
+                    "ms": 32.16,
+                    "appWorkMs": 0.44,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 319.43,
+                    "ms": 36.3,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 367.9,
+                    "ms": 34.62,
+                    "appWorkMs": 0.04,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 416.99,
+                    "ms": 33.78,
+                    "appWorkMs": 0.02,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 448.5,
+                    "ms": 31.51,
+                    "appWorkMs": 0.47,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 901.33,
+                    "ms": 34.81,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 935.34,
+                    "ms": 34.02,
+                    "appWorkMs": 0.49,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1017.61,
+                    "ms": 33.17,
+                    "appWorkMs": 0.02,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1047.34,
+                    "ms": 29.73,
+                    "appWorkMs": 0.49,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1615.94,
+                    "ms": 32.76,
+                    "appWorkMs": 0.02,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2017.52,
+                    "ms": 34.28,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2047.24,
+                    "ms": 29.72,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2594.1,
+                    "ms": 27.2,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3350.29,
+                    "ms": 33.75,
+                    "appWorkMs": 0.05,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3430.15,
+                    "ms": 26.76,
+                    "appWorkMs": 0.49,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0.03,
+                "p95": 0.51,
+                "max": 9.24,
+                "secondMeans": [
+                  0.2,
+                  0.29,
+                  0.15,
+                  0.24,
+                  0.19
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 962,
+                  "penUpMs": 0.02,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": false,
+              "failures": [
+                "16 late frames (longest 36.3 ms)"
+              ]
+            },
+            {
+              "label": "Airbrush at its largest",
+              "warmUp": false,
+              "brush": "airbrush",
+              "size": 300,
+              "seconds": 4.34,
+              "frames": 262,
+              "intervals": {
+                "median": 16.14,
+                "p95": 21.95,
+                "p99": null,
+                "max": 35.19
+              },
+              "late": {
+                "count": 8,
+                "frames": [
+                  {
+                    "at": 1713.49,
+                    "ms": 33.05,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2580.6,
+                    "ms": 33.29,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2615.79,
+                    "ms": 35.19,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2645.96,
+                    "ms": 30.18,
+                    "appWorkMs": 0.53,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3244.03,
+                    "ms": 24.48,
+                    "appWorkMs": 0.04,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4015.27,
+                    "ms": 34.56,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4046.8,
+                    "ms": 31.53,
+                    "appWorkMs": 0.47,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4112.37,
+                    "ms": 29.44,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0.03,
+                "p95": 0.54,
+                "max": 5.56,
+                "secondMeans": [
+                  0.19,
+                  0.24,
+                  0.28,
+                  0.25,
+                  0.24
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 962,
+                  "penUpMs": 0.41,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": false,
+              "failures": [
+                "8 late frames (longest 35.19 ms)"
+              ]
+            },
+            {
+              "label": "Pencil at its largest",
+              "warmUp": false,
+              "brush": "pencil",
+              "size": 300,
+              "seconds": 4.38,
+              "frames": 263,
+              "intervals": {
+                "median": 16.3,
+                "p95": 22.4,
+                "p99": null,
+                "max": 50.3
+              },
+              "late": {
+                "count": 10,
+                "frames": [
+                  {
+                    "at": 444.33,
+                    "ms": 31.88,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 863.64,
+                    "ms": 34.52,
+                    "appWorkMs": 0.04,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 912.27,
+                    "ms": 33.11,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 944.71,
+                    "ms": 32.44,
+                    "appWorkMs": 0.5,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 988.97,
+                    "ms": 24.56,
+                    "appWorkMs": 0.49,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1595.11,
+                    "ms": 32.67,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2344.06,
+                    "ms": 28.25,
+                    "appWorkMs": 4.64,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2745.74,
+                    "ms": 33.3,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2782.04,
+                    "ms": 36.3,
+                    "appWorkMs": 0.43,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4162.74,
+                    "ms": 50.3,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0.03,
+                "p95": 0.56,
+                "max": 6.15,
+                "secondMeans": [
+                  0.19,
+                  0.26,
+                  0.22,
+                  0.2,
+                  0.2
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 962,
+                  "penUpMs": 0.42,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": false,
+              "failures": [
+                "10 late frames (longest 50.3 ms)"
+              ]
+            },
+            {
+              "label": "Eraser at its largest",
+              "warmUp": false,
+              "brush": "eraser",
+              "size": 300,
+              "seconds": 4.34,
+              "frames": 258,
+              "intervals": {
+                "median": 16,
+                "p95": 22,
+                "p99": null,
+                "max": 35.06
+              },
+              "late": {
+                "count": 8,
+                "frames": [
+                  {
+                    "at": 416.36,
+                    "ms": 33.94,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 447.56,
+                    "ms": 31.2,
+                    "appWorkMs": 0.55,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1991.31,
+                    "ms": 24.01,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3467.49,
+                    "ms": 35.06,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3532.87,
+                    "ms": 33.59,
+                    "appWorkMs": 0.04,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3566.95,
+                    "ms": 34.08,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3617.27,
+                    "ms": 34.85,
+                    "appWorkMs": 0.03,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3648.4,
+                    "ms": 31.13,
+                    "appWorkMs": 0.53,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0.04,
+                "p95": 0.58,
+                "max": 4.02,
+                "secondMeans": [
+                  0.17,
+                  0.27,
+                  0.25,
+                  0.29,
+                  0.27
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 962,
+                  "penUpMs": 0.46,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": false,
+              "failures": [
+                "8 late frames (longest 35.06 ms)"
+              ]
+            }
+          ],
+          "passed": false,
+          "failures": [
+            "Round at its largest: 16 late frames (longest 36.3 ms)",
+            "Airbrush at its largest: 8 late frames (longest 35.19 ms)",
+            "Pencil at its largest: 10 late frames (longest 50.3 ms)",
+            "Eraser at its largest: 8 late frames (longest 35.06 ms)"
+          ]
+        }
+      ],
+      "passed": false
+    },
+    {
+      "id": "afterSwitch",
+      "label": "The first stroke after switching brush",
+      "recording": {
+        "file": "fast-stroke.json",
+        "source": "synthetic (make-synthetic.mjs)",
+        "what": "PF5's fast stroke: a long diagonal sweep in 0.5 s, 180 readings a second in bursts of three"
+      },
+      "trials": [
+        {
+          "trial": 1,
+          "revisionReported": true,
+          "appWorkReported": true,
+          "heap": {
+            "beforeMB": 208.07,
+            "afterMB": 220.51,
+            "what": ".NET managed heap only"
+          },
+          "segments": [
+            {
+              "label": "warm-up",
+              "warmUp": true,
+              "brush": null,
+              "size": null,
+              "seconds": 0.82,
+              "frames": 81,
+              "intervals": {
+                "median": 11.18,
+                "p95": 16.22,
+                "p99": null,
+                "max": 18.85
+              },
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0,
+                "p95": 1.31,
+                "max": 2.02,
+                "secondMeans": [
+                  0.51
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 91,
+                  "penUpMs": 0.29,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": true,
+              "failures": []
+            },
+            {
+              "label": "first stroke after switching to Airbrush",
+              "warmUp": false,
+              "brush": "airbrush",
+              "size": null,
+              "seconds": 0.84,
+              "frames": 60,
+              "intervals": {
+                "median": 15.98,
+                "p95": 19.98,
+                "p99": null,
+                "max": 31.88
+              },
+              "firstIntervals": [
+                14.11,
+                16.4,
+                15.99,
+                16,
+                16,
+                16,
+                15.94,
+                19.61,
+                19.98,
+                19.99,
+                15.98,
+                19.22,
+                19.63,
+                14.33,
+                0.78
+              ],
+              "late": {
+                "count": 1,
+                "frames": [
+                  {
+                    "at": 624.01,
+                    "ms": 31.88,
+                    "appWorkMs": 0.53,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0,
+                "p95": 0.45,
+                "max": 0.53,
+                "secondMeans": [
+                  0.35
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 91,
+                  "penUpMs": 0.53,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": false,
+              "failures": [
+                "1 late frame (longest 31.88 ms)"
+              ]
+            },
+            {
+              "label": "and after switching back",
+              "warmUp": false,
+              "brush": "round",
+              "size": null,
+              "seconds": 0.82,
+              "frames": 76,
+              "intervals": {
+                "median": 12.19,
+                "p95": 17.35,
+                "p99": null,
+                "max": 30.29
+              },
+              "firstIntervals": [
+                20.65,
+                16.34,
+                16.42,
+                16,
+                16,
+                16,
+                8.18,
+                10.82,
+                3.58,
+                13.18,
+                9.09,
+                8.32,
+                4.95,
+                10.85,
+                4.67
+              ],
+              "late": {
+                "count": 1,
+                "frames": [
+                  {
+                    "at": 321.32,
+                    "ms": 30.29,
+                    "appWorkMs": 1.89,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0,
+                "p95": 1.83,
+                "max": 4.03,
+                "secondMeans": [
+                  0.95
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 91,
+                  "penUpMs": 0.28,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": false,
+              "failures": [
+                "1 late frame (longest 30.29 ms)"
+              ]
+            }
+          ],
+          "passed": false,
+          "failures": [
+            "first stroke after switching to Airbrush: 1 late frame (longest 31.88 ms)",
+            "and after switching back: 1 late frame (longest 30.29 ms)"
+          ]
+        }
+      ],
+      "passed": false
+    },
+    {
+      "id": "sustained",
+      "label": "A sustained minute: drawing and hovering in turn",
+      "recording": {
+        "file": "multi-stroke-intuosprolarge-2025-20261008-171943.json",
+        "source": "Stroke Corpus: Smooth pressure change, Wacom PTK-870",
+        "what": "A long stroke with pressure changing smoothly, 6.7 s"
+      },
+      "trials": [
+        {
+          "trial": 1,
+          "revisionReported": true,
+          "appWorkReported": true,
+          "heap": {
+            "beforeMB": 241.04,
+            "afterMB": 277.4,
+            "what": ".NET managed heap only"
+          },
+          "segments": [
+            {
+              "label": "warm-up",
+              "warmUp": true,
+              "brush": null,
+              "size": null,
+              "seconds": 0.82,
+              "frames": 71,
+              "intervals": {
+                "median": 14.14,
+                "p95": 16.15,
+                "p99": null,
+                "max": 18.28
+              },
+              "late": {
+                "count": 0,
+                "frames": []
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0,
+                "p95": 1.66,
+                "max": 5.72,
+                "secondMeans": [
+                  0.83
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 91,
+                  "penUpMs": 0.34,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [],
+              "passed": true,
+              "failures": []
+            },
+            {
+              "label": "3 × (10 s drawing, 10 s hovering)",
+              "warmUp": false,
+              "brush": null,
+              "size": null,
+              "seconds": 61.05,
+              "frames": 4518,
+              "intervals": {
+                "median": 15.99,
+                "p95": 23.5,
+                "p99": 31.25,
+                "max": 45.74
+              },
+              "late": {
+                "count": 209,
+                "frames": [
+                  {
+                    "at": 563.07,
+                    "ms": 28.49,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 693.91,
+                    "ms": 32.49,
+                    "appWorkMs": 0.33,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 743.24,
+                    "ms": 24.98,
+                    "appWorkMs": 0.33,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 792.13,
+                    "ms": 25.17,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 840.72,
+                    "ms": 24.24,
+                    "appWorkMs": 0.35,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 874,
+                    "ms": 25.13,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1007.18,
+                    "ms": 24.28,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1040.52,
+                    "ms": 25.25,
+                    "appWorkMs": 0.47,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1077.15,
+                    "ms": 27.54,
+                    "appWorkMs": 0.35,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1109.8,
+                    "ms": 24.59,
+                    "appWorkMs": 0.35,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1927.85,
+                    "ms": 26.06,
+                    "appWorkMs": 0.44,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 1973.58,
+                    "ms": 45.74,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2359.93,
+                    "ms": 24.64,
+                    "appWorkMs": 0.44,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2409.7,
+                    "ms": 24.6,
+                    "appWorkMs": 0.48,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2625.87,
+                    "ms": 27.88,
+                    "appWorkMs": 0.44,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 2888.89,
+                    "ms": 25.35,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3212.19,
+                    "ms": 31.99,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3357.63,
+                    "ms": 24.37,
+                    "appWorkMs": 0.38,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3474.77,
+                    "ms": 29.83,
+                    "appWorkMs": 0.51,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3624.29,
+                    "ms": 25.75,
+                    "appWorkMs": 0.43,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 3706.49,
+                    "ms": 27.38,
+                    "appWorkMs": 0.43,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4094.58,
+                    "ms": 29.5,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4126.73,
+                    "ms": 32.15,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4175.21,
+                    "ms": 29.85,
+                    "appWorkMs": 0.35,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4211.59,
+                    "ms": 33.36,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4244.94,
+                    "ms": 33.35,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4280.19,
+                    "ms": 35.26,
+                    "appWorkMs": 0.44,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4361.72,
+                    "ms": 28.15,
+                    "appWorkMs": 0.35,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4394.08,
+                    "ms": 32.35,
+                    "appWorkMs": 0.38,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4427.29,
+                    "ms": 33.21,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4561.84,
+                    "ms": 24.87,
+                    "appWorkMs": 0.52,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4643.94,
+                    "ms": 30.16,
+                    "appWorkMs": 0.49,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4677.54,
+                    "ms": 33.6,
+                    "appWorkMs": 0.49,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4710.97,
+                    "ms": 33.42,
+                    "appWorkMs": 0.45,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 4743,
+                    "ms": 32.03,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 5144.88,
+                    "ms": 33.79,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 5341.36,
+                    "ms": 26.29,
+                    "appWorkMs": 0.48,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 5638.88,
+                    "ms": 24.56,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 6056.09,
+                    "ms": 26.34,
+                    "appWorkMs": 0.31,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 6103.84,
+                    "ms": 25.58,
+                    "appWorkMs": 0.29,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 6185.6,
+                    "ms": 24.23,
+                    "appWorkMs": 0.22,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 6458.11,
+                    "ms": 28.38,
+                    "appWorkMs": 0.28,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 6522.81,
+                    "ms": 25.15,
+                    "appWorkMs": 0.27,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 6572.68,
+                    "ms": 27.54,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 7278.12,
+                    "ms": 30.47,
+                    "appWorkMs": 0.31,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 7310.6,
+                    "ms": 32.49,
+                    "appWorkMs": 0.5,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 7489.68,
+                    "ms": 28.66,
+                    "appWorkMs": 0.43,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 7539.02,
+                    "ms": 24.92,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 8395.49,
+                    "ms": 33.6,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 8525.47,
+                    "ms": 28.18,
+                    "appWorkMs": 0.45,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 8558.47,
+                    "ms": 28.83,
+                    "appWorkMs": 0.43,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 8590.43,
+                    "ms": 28.35,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 8621.99,
+                    "ms": 27.41,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 8996.46,
+                    "ms": 30.87,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 9227.3,
+                    "ms": 29.23,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 9259.99,
+                    "ms": 29.46,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 9293.78,
+                    "ms": 28.9,
+                    "appWorkMs": 0.44,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 9343.19,
+                    "ms": 25.38,
+                    "appWorkMs": 0.47,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 9376.98,
+                    "ms": 30.87,
+                    "appWorkMs": 1.09,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 9457.94,
+                    "ms": 28.39,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 9489.84,
+                    "ms": 24.83,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 9637.85,
+                    "ms": 24.42,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 10134.01,
+                    "ms": 30.59,
+                    "appWorkMs": 0.44,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 20507.89,
+                    "ms": 29.43,
+                    "appWorkMs": 0.5,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 20998.08,
+                    "ms": 27.59,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 21143.08,
+                    "ms": 25.22,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 21192.68,
+                    "ms": 24.82,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 21225.83,
+                    "ms": 25.55,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 21262.06,
+                    "ms": 24.32,
+                    "appWorkMs": 0.38,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 21358.43,
+                    "ms": 24.98,
+                    "appWorkMs": 0.32,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 21927.75,
+                    "ms": 26.35,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 21961.19,
+                    "ms": 24.26,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 21995.4,
+                    "ms": 34.21,
+                    "appWorkMs": 0.38,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 22094.88,
+                    "ms": 24.27,
+                    "appWorkMs": 0.43,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 22197.91,
+                    "ms": 27.67,
+                    "appWorkMs": 0.45,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 22331.63,
+                    "ms": 25.82,
+                    "appWorkMs": 0.48,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 22712.86,
+                    "ms": 25.72,
+                    "appWorkMs": 0.47,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 22913.76,
+                    "ms": 24.55,
+                    "appWorkMs": 1.1,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 23091.12,
+                    "ms": 29.2,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 23321.34,
+                    "ms": 27.01,
+                    "appWorkMs": 0.51,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 23710.78,
+                    "ms": 24.55,
+                    "appWorkMs": 0.48,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 23746.34,
+                    "ms": 35.55,
+                    "appWorkMs": 0.43,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 23892.79,
+                    "ms": 31.63,
+                    "appWorkMs": 0.38,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 23974.13,
+                    "ms": 25.1,
+                    "appWorkMs": 0.38,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 24494.52,
+                    "ms": 30.65,
+                    "appWorkMs": 0.45,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 24526.85,
+                    "ms": 31.54,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 24673.82,
+                    "ms": 29.42,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 24706.59,
+                    "ms": 25.87,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 24755.04,
+                    "ms": 26.1,
+                    "appWorkMs": 0.36,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 24788.11,
+                    "ms": 24.8,
+                    "appWorkMs": 0.36,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 25177.68,
+                    "ms": 26.62,
+                    "appWorkMs": 0.43,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 25209.98,
+                    "ms": 32.3,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 25258.65,
+                    "ms": 27.81,
+                    "appWorkMs": 0.31,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 25404.87,
+                    "ms": 25.31,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 25693.59,
+                    "ms": 28.61,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 25726.42,
+                    "ms": 29.13,
+                    "appWorkMs": 0.28,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 25807.21,
+                    "ms": 28.63,
+                    "appWorkMs": 0.29,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 25873.56,
+                    "ms": 28.06,
+                    "appWorkMs": 0.5,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 25940.59,
+                    "ms": 26.31,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 25989.93,
+                    "ms": 24.73,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 26022.46,
+                    "ms": 27.91,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 26410.89,
+                    "ms": 32.05,
+                    "appWorkMs": 0.44,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 26445.12,
+                    "ms": 34.23,
+                    "appWorkMs": 0.43,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 26542.46,
+                    "ms": 31.34,
+                    "appWorkMs": 0.43,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 26575.27,
+                    "ms": 29.88,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 26608.1,
+                    "ms": 27.22,
+                    "appWorkMs": 0.43,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 26641.36,
+                    "ms": 24.11,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 26674.23,
+                    "ms": 24.41,
+                    "appWorkMs": 0.43,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 26722.55,
+                    "ms": 24.83,
+                    "appWorkMs": 0.36,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 26770.42,
+                    "ms": 25.48,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 26875.69,
+                    "ms": 29.53,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 26925.53,
+                    "ms": 29.6,
+                    "appWorkMs": 0.43,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 26975.06,
+                    "ms": 29.12,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 27041.56,
+                    "ms": 27.82,
+                    "appWorkMs": 0.54,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 27075.27,
+                    "ms": 30.24,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 27145.56,
+                    "ms": 32.76,
+                    "appWorkMs": 0.48,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 27180.71,
+                    "ms": 35.15,
+                    "appWorkMs": 0.47,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 28087.83,
+                    "ms": 26.82,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 28595.3,
+                    "ms": 24.79,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 28775.83,
+                    "ms": 25.63,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 29445.48,
+                    "ms": 25.21,
+                    "appWorkMs": 0.64,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 29707.95,
+                    "ms": 30.57,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 30492.43,
+                    "ms": 30.11,
+                    "appWorkMs": 0.71,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 41029.21,
+                    "ms": 34.66,
+                    "appWorkMs": 0.26,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 41094.26,
+                    "ms": 32.97,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 41190.64,
+                    "ms": 29.26,
+                    "appWorkMs": 0.29,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 41238.6,
+                    "ms": 25.54,
+                    "appWorkMs": 0.35,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 41271.91,
+                    "ms": 26.31,
+                    "appWorkMs": 0.26,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 41353.16,
+                    "ms": 25.68,
+                    "appWorkMs": 0.29,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 41692.43,
+                    "ms": 27.58,
+                    "appWorkMs": 0.25,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 41724.65,
+                    "ms": 29.39,
+                    "appWorkMs": 0.27,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 41790.23,
+                    "ms": 28.24,
+                    "appWorkMs": 0.33,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 41907.42,
+                    "ms": 28.4,
+                    "appWorkMs": 0.32,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 42259.82,
+                    "ms": 30,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 42291.87,
+                    "ms": 29.64,
+                    "appWorkMs": 0.29,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 42324.7,
+                    "ms": 30.04,
+                    "appWorkMs": 0.29,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 42424.49,
+                    "ms": 26.85,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 42457.99,
+                    "ms": 28.59,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 42492.73,
+                    "ms": 28.84,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 42524.79,
+                    "ms": 30.55,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 42558.36,
+                    "ms": 28.36,
+                    "appWorkMs": 0.36,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 42607.12,
+                    "ms": 24.3,
+                    "appWorkMs": 0.3,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 42639.72,
+                    "ms": 28.21,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 42972.79,
+                    "ms": 24.16,
+                    "appWorkMs": 0,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 43041.41,
+                    "ms": 26.58,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 43075.38,
+                    "ms": 30.23,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 43124.08,
+                    "ms": 26.3,
+                    "appWorkMs": 0.45,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 43157.75,
+                    "ms": 28.63,
+                    "appWorkMs": 0.44,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 43191.98,
+                    "ms": 26.91,
+                    "appWorkMs": 0.9,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 43240.53,
+                    "ms": 25.21,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 43273.6,
+                    "ms": 25.96,
+                    "appWorkMs": 0.35,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 43338.31,
+                    "ms": 25.18,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 43794.56,
+                    "ms": 28.15,
+                    "appWorkMs": 0.36,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 43826.37,
+                    "ms": 27.64,
+                    "appWorkMs": 0.35,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 43858.47,
+                    "ms": 25.43,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 43891.32,
+                    "ms": 25.96,
+                    "appWorkMs": 0.35,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 44270.88,
+                    "ms": 25.08,
+                    "appWorkMs": 0.62,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 44561.57,
+                    "ms": 28.13,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 44593.71,
+                    "ms": 24.82,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 44675.69,
+                    "ms": 25.7,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 44724.08,
+                    "ms": 26.09,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 44805.56,
+                    "ms": 27.74,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 45111.12,
+                    "ms": 24.77,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 45143.92,
+                    "ms": 25.27,
+                    "appWorkMs": 0.28,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 45193.42,
+                    "ms": 25.76,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 45225.15,
+                    "ms": 26.21,
+                    "appWorkMs": 0.33,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 45274.54,
+                    "ms": 29.15,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 45641.73,
+                    "ms": 24.74,
+                    "appWorkMs": 0.35,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 45727.47,
+                    "ms": 26.21,
+                    "appWorkMs": 0.31,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 45762.1,
+                    "ms": 24.47,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 46226.32,
+                    "ms": 25.31,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 46762.68,
+                    "ms": 25.08,
+                    "appWorkMs": 0.36,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 46893.64,
+                    "ms": 24.22,
+                    "appWorkMs": 0.38,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 47011.48,
+                    "ms": 33.33,
+                    "appWorkMs": 0.49,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 47044.12,
+                    "ms": 32.64,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 47078.03,
+                    "ms": 33.91,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 47111.01,
+                    "ms": 32.98,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 47143.9,
+                    "ms": 32.89,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 47209.01,
+                    "ms": 31.25,
+                    "appWorkMs": 0.33,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 47902.29,
+                    "ms": 37.53,
+                    "appWorkMs": 0.47,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 48277.5,
+                    "ms": 27.95,
+                    "appWorkMs": 0.3,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 48309.57,
+                    "ms": 32.07,
+                    "appWorkMs": 0.27,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 48358.03,
+                    "ms": 25.15,
+                    "appWorkMs": 0.26,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 48407.38,
+                    "ms": 29.93,
+                    "appWorkMs": 0.29,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 48760.71,
+                    "ms": 26.92,
+                    "appWorkMs": 0.26,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 48793.3,
+                    "ms": 28.19,
+                    "appWorkMs": 0.28,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 48857.78,
+                    "ms": 24.52,
+                    "appWorkMs": 0.28,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 48986.97,
+                    "ms": 24.73,
+                    "appWorkMs": 0.21,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 49378.66,
+                    "ms": 25.22,
+                    "appWorkMs": 0.31,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 49411.2,
+                    "ms": 32.55,
+                    "appWorkMs": 0.31,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 49444.32,
+                    "ms": 33.11,
+                    "appWorkMs": 0.32,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 49476.89,
+                    "ms": 32.57,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 49510.28,
+                    "ms": 33.39,
+                    "appWorkMs": 0.46,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 49610.16,
+                    "ms": 24.82,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 49860.15,
+                    "ms": 26.81,
+                    "appWorkMs": 0.54,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 49898.97,
+                    "ms": 29.26,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 50046.06,
+                    "ms": 24.97,
+                    "appWorkMs": 0.47,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 50194.38,
+                    "ms": 25.06,
+                    "appWorkMs": 0.4,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 50228.29,
+                    "ms": 33.91,
+                    "appWorkMs": 0.41,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 50260.77,
+                    "ms": 32.48,
+                    "appWorkMs": 0.42,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 50293.76,
+                    "ms": 32.99,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 50342.84,
+                    "ms": 24.76,
+                    "appWorkMs": 0.37,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 50543.67,
+                    "ms": 26.44,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 50611.12,
+                    "ms": 31.52,
+                    "appWorkMs": 0.36,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 50644.01,
+                    "ms": 32.89,
+                    "appWorkMs": 0.38,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 50677.36,
+                    "ms": 33.34,
+                    "appWorkMs": 0.39,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 50709.55,
+                    "ms": 32.2,
+                    "appWorkMs": 0.34,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 50794.64,
+                    "ms": 25,
+                    "appWorkMs": 0.28,
+                    "cause": "below the app"
+                  },
+                  {
+                    "at": 50834.2,
+                    "ms": 28.68,
+                    "appWorkMs": 0.29,
+                    "cause": "below the app"
+                  }
+                ]
+              },
+              "appWork": {
+                "reported": true,
+                "median": 0,
+                "p95": 0.45,
+                "max": 2.07,
+                "secondMeans": [
+                  0.41,
+                  0.39,
+                  0.42,
+                  0.44,
+                  0.4,
+                  0.39,
+                  0.31,
+                  0.38,
+                  0.39,
+                  0.43,
+                  0.46,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0.49,
+                  0.41,
+                  0.51,
+                  0.43,
+                  0.43,
+                  0.37,
+                  0.42,
+                  0.48,
+                  0.49,
+                  0.44,
+                  0.41,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0.4,
+                  0.32,
+                  0.36,
+                  0.4,
+                  0.44,
+                  0.36,
+                  0.41,
+                  0.38,
+                  0.29,
+                  0.37,
+                  0.37
+                ]
+              },
+              "strokes": [
+                {
+                  "stroke": 0,
+                  "readingsSent": 1603,
+                  "penUpMs": 0.33,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                },
+                {
+                  "stroke": 1,
+                  "readingsSent": 719,
+                  "penUpMs": 0.44,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                },
+                {
+                  "stroke": 2,
+                  "readingsSent": 1603,
+                  "penUpMs": 0.47,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                },
+                {
+                  "stroke": 3,
+                  "readingsSent": 711,
+                  "penUpMs": 0.71,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                },
+                {
+                  "stroke": 4,
+                  "readingsSent": 1603,
+                  "penUpMs": 0.3,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                },
+                {
+                  "stroke": 5,
+                  "readingsSent": 719,
+                  "penUpMs": 0.29,
+                  "penUpSource": "app work",
+                  "proof": {
+                    "active": true,
+                    "endedOnPenUp": true,
+                    "revisionStep": 1,
+                    "keptFocus": true
+                  },
+                  "problems": []
+                }
+              ],
+              "hovers": [
+                {
+                  "seconds": 10,
+                  "revisionStep": 0
+                },
+                {
+                  "seconds": 10,
+                  "revisionStep": 0
+                },
+                {
+                  "seconds": 10,
+                  "revisionStep": 0
+                }
+              ],
+              "passed": false,
+              "failures": [
+                "209 late frames (longest 45.74 ms)"
+              ]
+            }
+          ],
+          "passed": false,
+          "failures": [
+            "3 × (10 s drawing, 10 s hovering): 209 late frames (longest 45.74 ms)"
+          ]
+        }
+      ],
+      "passed": false
+    }
+  ],
+  "passed": false,
+  "endedAt": "2026-12-15T11:52:49.0563184Z"
+}

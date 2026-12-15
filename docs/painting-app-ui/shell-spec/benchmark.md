@@ -19,7 +19,7 @@ The workloads, the recordings and the limits are data, in [benchmark.json](bench
 | Platform | Replay | Runner |
 | --- | --- | --- |
 | Web | [`src/replay.js`](../../build-a-pen-web-app/reference-shell/src/replay.js) | [`bench.mjs`](../../build-a-pen-web-app/reference-shell/bench.mjs), with [`src/bench.js`](../../build-a-pen-web-app/reference-shell/src/bench.js) inside the page |
-| Windows (Avalonia) | to come: the same rules, in `PenShell` | to come |
+| Windows (Avalonia) | [`Replay.cs`](../../build-a-pen-windows-app/reference-shell/src/PenShell.Bench/Replay.cs) | [`Bench.cs`](../../build-a-pen-windows-app/reference-shell/src/PenShell.Bench/Bench.cs), run from the app's own `--bench` switch ([how](../../build-a-pen-windows-app/reference-shell/README.md#the-benchmark)) |
 
 ## Where the replay enters
 
@@ -57,6 +57,8 @@ The recordings have a version (`recordingsVersion` in benchmark.json). Results f
 
 On the web these are script-made events (`isTrusted` is false). The browser does not coalesce them, so `getCoalescedEvents()` returns nothing: an app must also read the event itself, as [Layer 6](../../build-a-pen-web-app/6-live-input.md) says.
 
+In Avalonia they are pen pointer events (a `Pointer` of type `Pen`) raised on the element and routed as Avalonia routes them, tunneling and bubbling. During contact they go to the element the pointer is captured to, or else to the one that received the down. `GetIntermediatePoints` returns the event's own point. Avalonia's own input manager is not involved: its raw input entry point is private API.
+
 ## The workloads
 
 Each runs on a fresh window: nothing carried over from the one before. Each starts with the view and brush it names, then **one untimed warm-up stroke** (the fast stroke): the first stroke into newly made memory is slow once ([Performance, PF2](../../build-a-pen-web-app/performance.md)). The warm-up is reported, but not judged. Every judged part keeps its first frame interval.
@@ -82,7 +84,7 @@ Each runs on a fresh window: nothing carried over from the one before. Each star
 
 Every number is defined once, here, so results from different apps and platforms mean the same thing.
 
-* **Frame interval:** the time between one frame and the next, as the platform's own frame callback reports it (`requestAnimationFrame` on the web; `TopLevel.RequestAnimationFrame` in Avalonia). **The first interval of each part is kept.**
+* **Frame interval:** the time between one frame and the next, as the platform's own frame callback reports it (`requestAnimationFrame` on the web; `TopLevel.RequestAnimationFrame` in Avalonia). **The first interval of each part is kept.** Frame times and the app's work must be on one clock, to tell which work fell in which frame. The web's frame time and `performance.now()` are. Avalonia's callback argument is not on the `Stopwatch` clock the app's work is timed with, so there a frame's time is when its callback ran, read from `Stopwatch`.
 * **Refresh period:** read, not assumed: the median interval of 90 idle frames before the first workload. Many pen displays run at 120 Hz or more.
 * **Late frame:** an interval longer than **1.5 refresh periods**.
 * **App work:** the time the app's own code spends on a frame, which only the app can measure. It reports it to the shell ([the contract](contract.md#what-the-app-tells-the-shell)). A frame's work is the work that **started** inside its interval.
@@ -101,7 +103,7 @@ A stroke that does nothing is fast. So each stroke must show it did its work, or
 | **Stayed active** | Every reading was sent, and the stroke was not cancelled | No `pointercancel` (or cancel) for it |
 | **Ended on pen-up** | No history step was added before the pen lifted | `revision` at the lift equals `revision` before the stroke |
 | **Committed exactly once** | The stroke added one history step, not none and not two | `revision` after the lift (waiting up to 500 ms, then six more frames) is one more than before |
-| **Kept focus** | The window kept focus and stayed visible | No blur or hidden-window event between the down and the lift |
+| **Kept focus** | The window kept focus and stayed visible | No blur or hidden-window event between the down and the lift (in Avalonia, the window's `Deactivated`) |
 
 `revision` is the snapshot's count of history steps ever added ([the contract](contract.md#the-snapshot)). A history's length is no proof: once old steps are dropped to stay within the memory budget, it stays the same.
 
@@ -181,7 +183,7 @@ Two small additions to [the contract](contract.md), both optional. An app that l
 
 ## Proving the runner can fail
 
-A check that cannot fail proves nothing. Each runner ships with faults put back on purpose into the reference painting app, each of which must fail the check that guards against it (`node bench.mjs --faults` on the web):
+A check that cannot fail proves nothing. Each runner ships with faults put back on purpose, each of which must fail the check that guards against it: into the reference painting app on the web (`node bench.mjs --faults`), into the demo app in Avalonia (`dotnet test --filter BenchTests`, headless):
 
 | Fault | Must be caught by |
 | --- | --- |
