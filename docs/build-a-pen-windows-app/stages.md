@@ -61,9 +61,15 @@ A full list of controls and a working canvas are not enough: the first Windows b
 
 Test each control there, outside the app, then in the app. Galleries catch layout and event bugs where they live: in the first run, a gallery test at a narrow width pushed Reset out of a toolbar, a bug the full app hid.
 
+**Keep controls alive across tool changes.** When the tools share a panel's layout (Size, Opacity, Hardness…), build the panel once and, when the tool changes, refresh each control's value, range and enabled state from the new tool. Do not tear the controls down and build them again. In the first run, switching tools rebuilt nine sliders with their values and a checkbox, and the first stroke afterwards was late in every one of five trials (32 to 41 ms, against 25); keeping the controls fixed it (20 ms at worst). Before switching, cancel any edit still in progress on the old tool, so a preview cannot land on the new one. Test that:
+* switching tools, and resizing with the bracket keys, keeps the same control instances;
+* a cancelled preview restores the right tool's settings;
+* each tool's own ranges and states (a pressure curve's bounds, a taper) stay its own;
+* the first stroke right after a switch is on time ([Frames and speed](3-frames-and-speed.md#measuring)).
+
 ## Stage by stage
 
-**Stage 1: pen tester.** The readouts gain what Windows has and the browser hides: the **input API** in use, with a selector (Wintab or Avalonia Pointer, [Live input](2-live-input.md#which-input-api)); desktop X and Y with their fractions as well as canvas X and Y; raw pressure and `MaxPressure` as well as 0 to 1; all three barrel buttons on Wintab; the cursor (pen or eraser) and proximity. The status line also says "Wintab: no driver" when Wintab is chosen and missing. The tilt direction readout uses the specs' angle, converted from WinPenKit's ([Live input](2-live-input.md#from-desktop-pixels-to-the-document)). The checks gain WS1 to WS5, WI1 to WI6 and WP1 to WP7, and the stage 1 layout above. Who it is for is the same: someone told "open this and see whether you can draw". It must start with nothing installed but the .NET runtime, or publish as one self-contained `.exe` (say which).
+**Stage 1: pen tester.** The readouts gain what Windows has and the browser hides: the **input API** in use, with a selector (Wintab or Avalonia Pointer, [Live input](2-live-input.md#which-input-api)); desktop X and Y with their fractions as well as canvas X and Y; raw pressure and `MaxPressure` as well as 0 to 1; all three barrel buttons on Wintab; the cursor (pen or eraser) and proximity. The status line also says "Wintab: no driver" when Wintab is chosen and missing. The tilt direction readout uses the specs' angle, converted from WinPenKit's ([Live input](2-live-input.md#from-desktop-pixels-to-the-document)). The checks gain WS1 to WS5, WI1 to WI6 and WP1 to WP8, and the stage 1 layout above. Who it is for is the same: someone told "open this and see whether you can draw". It must start with nothing installed but the .NET runtime, or publish as one self-contained `.exe` (say which).
 
 **Stage 2A: painter engine.** The view, document, undo and pressure are the core's, and their checks port by ID. The layout above starts here: build the docks compact from the first step of 2A, not as a fix at the end.
 
@@ -74,7 +80,13 @@ Test each control there, outside the app, then in the app. Galleries catch layou
 * **The menu check** ("each element at its own centre" in the spec) needs two Avalonia allowances. A hit test at a menu item's centre can land on a label inside it: accept the item or anything inside it. A popup menu has its own window: hit-test within that window, not the main one.
 * **Select the layer before its menu acts.** Opening a layer's menu from code can skip the event that selects the row, so a Delete deletes another layer. Select on the menu's `Opened`, and keep a test that deletes an unselected row through its menu.
 
-**Stage 3 (A, B, C).** No change beyond the table.
+**Stage 3A: compositing.** The first Windows run ([#115](https://github.com/TheSevenPens/devnotes/issues/115)) found:
+* **Reuse the screen outside the stroke.** With 17 blend modes and a 12-layer document, recompositing whole dirty tiles was too slow at Fit (p95 up to 6.95 ms, against 5). Recompositing only the stroke's own area inside each dirty tile, and keeping the rest of the tile's committed screen pixels, brought it to 1.36 ms. Test it with a stroke that changes a different pixel of an already-dirty tile: a stale pixel there is the bug this invites.
+* **The caches cost memory.** The cached picture below the painted layer and the screen cache, fully built for a 4000 × 3000 document, came to about 275 MiB. Specify, and report separately, the cold build time, the memory, what throws the caches away, and the warm cost per stroke ([Groups, clipping and masks](../build-a-pen-web-app/painter-depth/6-groups-clipping-and-masks.md#caching-the-picture-below-the-layer-being-painted)).
+* **Merge Down over transparency** cannot always keep the picture: [Layer management](../painting-app-ui/layer-management.md#merge-down) says what it keeps.
+* **One layer row**, reusable, with the layer and mask thumbnails as separate targets and the active one plainly marked; test the real pen's hover, dismissal and choice of target before sign-off.
+
+**Stage 3 (B, C).** No change beyond the table.
 
 **Stage 4A: documents and tabs.** Ctrl+N, Ctrl+W and Ctrl+Tab work; drop the known limitation about browser keys. Closing the window with unsaved documents asks ([Files and autosave](4-files-and-autosave.md#leaving-with-unsaved-work)).
 

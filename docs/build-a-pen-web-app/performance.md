@@ -221,7 +221,7 @@ The pencil leaning 65° is still at or slightly over one frame here, so `run-str
 
 Part 2 keeps one rectangle around everything that changed in a frame, and recomposites it. With one brush, that rectangle is about the size of the brush's movement, and nothing is wasted. With symmetry, the copies are far apart, and the rectangle around them is mostly untouched canvas: twelve radial copies of a 24-pixel brush, 1,000 pixels from the centre, make a 2,000 × 2,000 rectangle, 4 million pixels recomposited every frame for a few thousand that changed. The Gemini build measured 185 ms a frame (207 ms with a 64-pixel brush).
 
-**Track changes by tile.** Mark each 64 × 64 tile a dab touches, recomposite only marked tiles, and merge neighbouring tiles in a row into strips so each copy to the canvas stays large enough to be efficient. The same twelve copies then took 11 to 12 ms a frame (18 to 20 ms at 64 pixels). Part 2's undo already keeps tiles; this uses the same grid for redisplay.
+**Track changes by tile** ([Choosing tile sizes](tile-sizes.md) says why 64). Mark each 64 × 64 tile a dab touches, recomposite only marked tiles, and merge neighbouring tiles in a row into strips so each copy to the canvas stays large enough to be efficient. The same twelve copies then took 11 to 12 ms a frame (18 to 20 ms at 64 pixels). Part 2's undo already keeps tiles; this uses the same grid for redisplay.
 
 ## Keeping speed tests honest
 
@@ -232,6 +232,14 @@ From the test suites of MyPaint, Krita and Skia ([How painting apps test themsel
 * **Besides one fixed trace, vary the hard parameters:** brush size, zoom, and a view that is mostly off screen. MyPaint times rendering at several zooms and with most of the picture off screen (`test_1x_lazy_mostly_offscreen_masks`).
 * **Use a test clock for order, the real clock only for speed.** Whether a smoothed stroke ends in the right place must not depend on how fast the test machine is; that is what a clock the test advances is for.
 * **Write down the browser, device and graphics backend with each result,** and compare runs only under the same conditions. Keep the runs that failed; they are the ones worth reading.
+
+From the Windows track's first run ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)), which apply here too:
+
+* **Five runs in a row, every one passing.** One passing run can hide a stall that comes one time in three. Keep all five results.
+* **A sustained minute,** drawing and hovering in turn, ten seconds each: some stalls only appear over time.
+* **Time how evenly frames arrive, apart from how long the work takes.** In stage 3A a frame whose work took 1.5 ms still reached the screen 38 ms after the one before. A pass on work time says nothing about smoothness.
+* **Keep the first stroke after a tool switch.** Rebuilding a panel's controls on every switch made that stroke late in every trial. Change the controls' values; do not rebuild them.
+* **Never raise a limit, or run again until one passes.** A failed run is a finding: trace it.
 
 ## Do not optimize by guessing
 

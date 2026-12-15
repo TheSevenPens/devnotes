@@ -144,7 +144,16 @@ Rename edits the name in place, as double-clicking does (Enter accepts, Escape c
 * **A vector layer onto a vector layer,** when the upper one is at Normal, full opacity, unclipped and without a mask: its strokes are added to the lower layer's strokes, and stay editable. Otherwise the lower layer is rasterized first, then the upper composited onto it.
 * **An adjustment layer onto a paint layer:** the adjustment is applied to that layer's pixels.
 
-It is **refused, with the reason shown next to the canvas**, when: the selected node is a group; there is nothing below it in its group; the node below is a group or an adjustment; either layer is hidden; either is locked (directly or through a group); or either is a vector layer from a newer engine. A refused merge changes nothing and adds nothing to the history. Check that a merged picture is pixel for pixel what was shown before, that one undo restores both layers exactly, and that each refusal names its reason.
+**When the picture cannot be kept exactly.** A layer's blend mode mixes it with **everything** below it, not only with the layer it merges into. Merged, it can mix only with that one layer. So where the lower layer is not fully opaque, a blend mode that depends on the backdrop (every mode but Normal) gives a different color after the merge. A Multiply layer over a half-transparent lower layer was also darkening the paper; merged, it can darken only the lower layer's own paint. No merge can keep that, because the paper is in neither layer.
+
+So Merge Down is defined as the two layers on their own:
+1. Take the lower layer's pixels, with its own opacity and mask applied.
+2. Composite the upper layer onto them, with its opacity, blend mode, mask and clipping, as if the two were alone in an isolated group.
+3. The result replaces the lower layer, at 100% opacity, with no mask, keeping the lower layer's blend mode.
+
+That is exactly what the screen showed whenever the lower layer is at Normal, and is fully opaque wherever the upper layer has paint in a mode other than Normal. In other cases the picture can change. Merge anyway, as other painting apps do, and say so next to the canvas: "Merged. It looks different, because Multiply now mixes only with Flats, not with the layers below it." Test both kinds: opaque swatches, which must match pixel for pixel; and a half-transparent lower layer over a colored background, which must give the two-layer result above and show the notice. Include an upper layer in a pass-through group with lowered opacity among the examples.
+
+It is **refused, with the reason shown next to the canvas**, when: the selected node is a group; there is nothing below it in its group; the node below is a group or an adjustment; either layer is hidden; either is locked (directly or through a group); or either is a vector layer from a newer engine. A refused merge changes nothing and adds nothing to the history. Check that a merged picture is pixel for pixel what was shown before (where the rule above says it can be), that one undo restores both layers exactly, and that each refusal names its reason.
 
 ## Checks
 

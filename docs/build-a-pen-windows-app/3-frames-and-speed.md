@@ -69,6 +69,27 @@ An Avalonia `WriteableBitmap` that has changed is drawn from its whole contents:
 * **Hold `Lock()` briefly**: lock, copy the tile's rows, unlock. Never keep a bitmap locked across frames.
 * **Check it structurally**, not only by time: count the bytes copied into bitmaps per frame, and test that a small stroke in a corner copies one or two tiles, not the canvas (WP1 below).
 
+## The renderer's GPU cache
+
+Avalonia draws through Skia, and Skia keeps what it has uploaded to the GPU (textures, mainly) in a **resource cache** with a size limit. Anything that does not fit is thrown out and uploaded again the next time it is drawn. In Avalonia 12.1.2 the limit was about 28 MiB; one 4000 × 3000 canvas in 32-bit pixels is 46 MiB before any reduced copies. So a painting app's canvas does not fit by default, and the tiles are uploaded over and over, inside the renderer, where the app's own timing does not see it.
+
+In the first Windows run ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)), raising the limit to 128 MiB cut the median time the render thread spent on the canvas's drawing commands from 10.20 ms to 0.31 ms in stage 2A, and from 3.65 ms to 0.06 ms in 2B. The sustained minute then had no late frame in any stage, where it had had several. The limit is set when the app starts:
+
+```csharp
+AppBuilder.Configure<App>()
+    .UsePlatformDetect()
+    .With(new SkiaOptions { MaxGpuResourceSizeBytes = 128L * 1024 * 1024 })
+```
+
+**Work the number out; do not copy it.** 128 MiB was right for that document on that card (an RTX 3060 with 12 GB). Add up what is drawn each frame:
+* the tiles visible at the largest view the app allows;
+* the reduced copy used at Fit ([The surface and the display](1-surface-and-display.md)), and any filtering levels;
+* the window's own surfaces: the docks, the overlay, the menus.
+
+Then set the limit a little above the sum. Say the sum and the limit in the report. A larger cache uses more of the GPU's memory, which matters on a laptop's integrated GPU that shares the system's memory: test there too when one is available.
+
+**Check it** (WP8): time the canvas's drawing commands on the render thread, separately from the UI thread's work, while hovering and while painting, at Fit and at 200%. If they cost milliseconds while the app's own work costs microseconds, the cache is the first suspect.
+
 ## Measuring
 
 **Keep three questions apart, and measure each on its own.** This was the strongest finding of the first Windows run: the answer to one repeatedly failed to predict the next.
@@ -90,11 +111,19 @@ What to record, with `Stopwatch.GetTimestamp()`:
 
 **Repeat, and keep the failures.** One passing run can hide an intermittent late frame. Run each speed test **five times in a row** in Release, require every run to pass, and keep every result, the failed runs included. Repeat after any change to the shared UI or the drawing code.
 
+**The speed gate, for every stage.** A stage is not done until it passes, and every earlier stage still passes:
+* five speed trials in a row (WP4), each within the limits, the first interval of each test included;
+* the sustained minute (WP5): drawing and hovering in turn, ten seconds each, with zero late frames, every stroke completed, and a clean last lift;
+* the same limits as before. Never raise a limit, or run again until a run happens to pass. If the gate fails, keep the failure, then trace the input, the drawing, the scheduling and the presenting separately (below) to find the cause.
+
+Run the gate **without tracing**, since tracing changes the timing. Report, per brush and zoom, the number of late intervals, the longest gap, and the work and lift times, with the graphics path, the GPU and its driver, the refresh rate and the display scale. The gate is not the end: a person still draws with a real pen ([Testing](5-testing.md)) before the stage is called done. A pause that someone feels with the pen reopens the question, whatever the gate said.
+
 **Test the workloads that hide problems:**
 
 * a **sustained minute**, alternating drawing and hovering, with every brush;
 * **every brush at its largest size** (PF8), at **Fit and at 200%** separately: in the first run, a big imported picture at Fit was late on 98 frames of 99 while 200% was nearly clean;
 * **a tool held still** (the airbrush that sprays while held), where nothing new is drawn for a while;
+* the **first stroke right after switching tools**: in the first run it was late in every trial, because the switch rebuilt the panel's ten controls (see [Stages](stages.md#layout));
 * each **lift**, with the history count and focus changes logged, so a missing stroke can be told apart from a late one.
 
 **Tracing, when the cause is below the app.** If the work is fast and frames still come late, the delay is in scheduling, the compositor or presentation, and no timer inside the app can see it. Windows' event tracing (ETW, recorded with Windows Performance Recorder and read in Windows Performance Analyzer) can line the app's frame callbacks up with thread scheduling, the desktop compositor's timing and the GPU's present events. Record the raw callback timestamps, the process and UI thread ids and the clock frequency, so the two logs can be matched. Keep tracing runs apart from the pass-or-fail runs, and do not take a present event as the moment light leaves the screen: it is when a frame was handed over, not when it was seen.
@@ -121,6 +150,7 @@ The PF checks of [Performance](../build-a-pen-web-app/performance.md#checks-for-
 | WP5 | A sustained minute of alternating drawing and hovering, with every brush, has no late frame, and every stroke drawn is in the history | Late frames that only appear over time; strokes lost under load |
 | WP6 | A tool held still for two seconds keeps frames arriving on time, and the app goes idle after the pen lifts | A held airbrush that stalls the display; a loop that never stops |
 | WP7 | The report names the graphics path in use (WGL, ANGLE or software), and the speed checks have been run on both WGL and ANGLE at least once on the machine | A path chosen by default and never compared |
+| WP8 | The report gives the renderer's GPU cache limit and the sum it was worked out from; the render thread's time for the canvas, while hovering and painting at Fit and at 200%, is under 1 ms | A canvas larger than the cache, uploaded again every frame |
 
 Log one row per layer, as the web page asks, with the machine, the GPU, the display's scale and refresh rate, the graphics path, the input API and driver, and Release or Debug.
 
@@ -135,3 +165,5 @@ Log one row per layer, as the web page asks, with the machine, the GPU, the disp
 * **One run**, which hides an intermittent stall.
 * **Asking for a frame on every callback during replay**, so the loop runs hundreds of times more than it draws.
 * **Never comparing graphics paths**, so a fixable stall looks like the app's fault.
+* **Leaving the GPU cache at its default**, smaller than the canvas.
+* **Rebuilding a panel's controls when the tool changes**, so the first stroke after every switch is late.
