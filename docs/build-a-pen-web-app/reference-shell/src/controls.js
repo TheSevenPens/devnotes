@@ -54,7 +54,7 @@ export function section({ id, title, buttons = [], folded = false, grow = false,
 export function settingRow({ label, value, min = 0, max = 100, step = 1, unit = '', onValue = noop, log = noop }) {
   const range = h('input', { type: 'range', min: String(min), max: String(max), step: String(step), 'aria-label': label });
   const num = h('input', { type: 'number', min: String(min), max: String(max), step: String(step), 'aria-label': label + ' value', class: 'num' });
-  const el = h('div', { class: 'row', 'data-setting': label }, h('label', {}, label), range, num, unit ? h('span', { class: 'unit' }, unit) : null);
+  const el = h('div', { class: 'row', 'data-setting': label }, h('label', {}, label), range, num, h('span', { class: 'unit' }, unit));
   let dragging = false;
   const send = (phase, v) => { log(phase, v); onValue(phase, v); };
   range.addEventListener('pointerdown', () => { dragging = true; send('begin', +range.value); });

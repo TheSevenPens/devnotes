@@ -109,7 +109,7 @@ public sealed class SettingRow
         AutomationProperties.SetName(Slider, label);
         Number = new TextBox { Classes = { "field", "num" }, Text = Format(value), Width = UI.S("controls.numberField.width") };
         AutomationProperties.SetName(Number, label + " value");
-        var u = UI.Text(unit, muted: true, size: UI.S("text.small")); u.Margin = new Thickness(unit.Length > 0 ? 4 : 0, 0, 0, 0);
+        var u = UI.Text(unit, muted: true, size: UI.S("text.small")); u.Margin = new Thickness(4, 0, 0, 0); u.MinWidth = 14;   // the same width with or without a unit, so the fields line up
         Grid.SetColumn(Slider, 1); Grid.SetColumn(Number, 3); Grid.SetColumn(u, 4);
         Root.Children.Add(lab); Root.Children.Add(Slider); Root.Children.Add(Number); Root.Children.Add(u);
 

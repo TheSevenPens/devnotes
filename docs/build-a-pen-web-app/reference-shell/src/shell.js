@@ -82,6 +82,7 @@ export async function createShell({ root = document.body, app, stage = '2B', spe
   // A tap outside an open surface closes it and is used up by closing it: nothing behind
   // it, the canvas least of all, sees any part of that contact.
   addEventListener('pointerdown', e => {
+    consumedClick = null;
     const inside = open.some(s => s.el.contains(e.target) || s.owner?.contains(e.target));
     if (open.length && !inside) {
       if (faults.has('tapThrough')) { closeAll(); contacts.set(e.pointerId, host.contains(e.target) ? 'canvas' : 'other'); return; }
@@ -93,10 +94,13 @@ export async function createShell({ root = document.body, app, stage = '2B', spe
     contacts.set(e.pointerId, host.contains(e.target) && !open.length ? 'canvas' : 'other');
   }, true);
   for (const t of ['pointermove', 'pointerup', 'pointercancel', 'click', 'contextmenu']) addEventListener(t, e => {
-    if (contacts.get(e.pointerId) === 'consumed' || (t === 'click' && consumedClick)) { e.stopPropagation(); e.preventDefault?.(); }
-    if (t === 'pointerup' || t === 'pointercancel') { if (contacts.get(e.pointerId) === 'consumed') { consumedClick = true; setTimeout(() => { consumedClick = false; }, 0); } contacts.delete(e.pointerId); }
+    // The click that follows a used-up contact is the same pointer's, and real: only that one is
+    // swallowed. (A timer would also swallow a click made in code straight after, such as a
+    // menu opened by a test or by the app.)
+    if (contacts.get(e.pointerId) === 'consumed' || (t === 'click' && e.isTrusted && e.pointerId === consumedClick)) { e.stopPropagation(); e.preventDefault?.(); if (t === 'click') consumedClick = null; }
+    if (t === 'pointerup' || t === 'pointercancel') { if (contacts.get(e.pointerId) === 'consumed') consumedClick = e.pointerId; contacts.delete(e.pointerId); }
   }, true);
-  let consumedClick = false;
+  let consumedClick = null;   // the pointer whose next click is the end of a used-up contact
 
   // ---- menus ----
   function menuSurface(items, { anchor, owner, kind = 'menu' }) {
