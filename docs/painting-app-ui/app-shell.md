@@ -11,6 +11,8 @@ The **shell** is the layout of the whole window: where the menus, the tools, the
 
 So **build the shell in the first painter stage (2A)**, with menus that start nearly empty, and fill it in.
 
+> **Now specified exactly.** This page explains the shell and why it is laid out this way. [The shell spec](shell-spec/README.md) fixes every size, menu, command and panel, and [the web shell](../build-a-pen-web-app/reference-shell/README.md) is a ready-made shell built to it, which an agent can start from instead of building its own ([#117](https://github.com/TheSevenPens/devnotes/issues/117)).
+
 ## The layout
 
 ```
