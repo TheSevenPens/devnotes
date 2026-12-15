@@ -189,9 +189,10 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
         paintOrErase: p.eraseMode ? 'erase' : 'paint', settings,
         color: { fg: hex(p.color), bg: hex(bg), favorites: prefs.get('reference.favorites', Array(8).fill(null)) },
         layers: [...p.doc.layers].reverse().map(L => ({ id: idOf(L), kind: 'paint', name: L.name, visible: L.visible, locked: L.locked, alphaLocked: L.alphaLocked, opacity: L.opacity, blend: 'Normal', changed: changedCount(L), depth: 0 })),
+        documentSize: { width: p.doc.width, height: p.doc.height },
         currentLayerId: idOf(L), paper: { color: hex(p.doc.paper.map(v => v / 255)), visible: p.doc.paperVisible },
         status: [`${Math.round(p.view.zoom * 1000) / 10}%`, `${deg}°`, ...(p.view.flipped || p.view.flippedV ? ['mirrored'] : []), `${NAMES[name]} ${Math.round(st.size)} px`, L.name,
-          `${p.doc.width} × ${p.doc.height}`, `undo ${(p.doc.undoBytes / 1048576).toFixed(1)} MB`],
+          `undo ${(p.doc.undoBytes / 1048576).toFixed(1)} MB`],
       };
     },
     isEnabled(id) {

@@ -49,7 +49,8 @@ public sealed partial class ShellView
         if (At("2B"))
         {
             paintErase = new Segmented("Paint or erase", [("paint", "paint", "Paint"), ("erase", "erase", "Erase with this brush")], "paint", v => app.SetValue("brush.paintOrErase", v, Phase.End));
-            paintEraseRow = new Border { Child = paintErase.Root, Margin = new Thickness(0, 0, 0, gap) };
+            // Paint / erase sits at the panel's right edge, so it reads as an option of the brush, not as more brushes.
+            paintEraseRow = new Border { Child = paintErase.Root, Margin = new Thickness(0, 0, 0, gap), HorizontalAlignment = faults.Contains("paintEraseLeft") ? HorizontalAlignment.Left : HorizontalAlignment.Right };
             optionsSec.Body.Children.Add(brushRow); optionsSec.Body.Children.Add(paintEraseRow);
         }
         optionsSec.Body.Children.Add(settingsBox);
@@ -147,6 +148,8 @@ public sealed partial class ShellView
             app.SetValue("view.angle", a, Phase.End);
     }
     public TextBlock StatusFields => statusFields;
+    /// <summary>The Paint / erase switch's row, for check C15; null before 2B.</summary>
+    public Control? PaintEraseRow => paintEraseRow;
     public StackPanel ViewControls => viewControls;
 
     // ---- the brush settings flyout ----
@@ -291,7 +294,13 @@ public sealed partial class ShellView
             mirrorX.SetPressed(v.MirrorX); mirrorY.SetPressed(v.MirrorY);
             if (zoomSel != null) zoomSel.Content = (Math.Round(v.Zoom * 1000) / 10).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
         }
-        if (Want("status")) statusFields.Text = string.Join(" · ", snap.Status ?? []);
+        if (Want("status"))
+        {
+            // The document's exact size always comes first, from the snapshot, so it is never left out.
+            var d = faults.Contains("noDocSize") ? null : snap.DocumentSize;
+            var size = d != null ? $"{d.Width} × {d.Height} px" : "size not reported";
+            statusFields.Text = string.Join(" · ", new[] { size }.Concat(snap.Status ?? []));
+        }
         if (Want("progress"))
         {
             var p = snap.Progress;

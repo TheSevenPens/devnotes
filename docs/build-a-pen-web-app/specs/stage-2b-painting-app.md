@@ -89,7 +89,7 @@ Colors, fonts, icons and spacing are up to you. The placement, the controls and 
 
 ### The shortcut registry
 
-Every command is defined once, in the shell spec's [`commands.json`](../../painting-app-ui/shell-spec/commands.json), with its id, label, keys, and when it applies; the shell's menus, tooltips and keys all read from it, and your app says whether each can run now and does it (`isEnabled` and `run` in [the contract](../../painting-app-ui/shell-spec/contract.md)). Clashing keys are found at startup (check C9). Shortcuts are ignored only while a text-entry field has focus (C12). Run C1 to C13 again with your 2B app behind the shell.
+Every command is defined once, in the shell spec's [`commands.json`](../../painting-app-ui/shell-spec/commands.json), with its id, label, keys, and when it applies; the shell's menus, tooltips and keys all read from it, and your app says whether each can run now and does it (`isEnabled` and `run` in [the contract](../../painting-app-ui/shell-spec/contract.md)). Clashing keys are found at startup (check C9). Shortcuts are ignored only while a text-entry field has focus (C12). Run C1 to C15 again with your 2B app behind the shell.
 
 ### Tools
 
