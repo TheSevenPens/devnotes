@@ -1,11 +1,11 @@
 // The control gallery: every control the shell builds, each alone, at a width you choose,
 // in either theme, enabled or disabled, with usual data, data at its limits, or none; and a
 // log of everything each control reports. Check a control here before looking for it in the app.
-import { loadSpec, applyTokens } from './tokens.js';
+import { loadSpec, applyTokens, GUIDE_SPEC } from './tokens.js';
 import { h, iconButton, section, settingRow, checkRow, choiceRow, segmented, colorPanel, layerList } from './controls.js';
 import { ICON_NAMES } from './icons.js';
 
-const { tokens: T } = await loadSpec();
+const { tokens: T } = await loadSpec(GUIDE_SPEC);
 const q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
 for (const k of ['width', 'theme', 'data']) if (q.get(k)) $(k).value = q.get(k);

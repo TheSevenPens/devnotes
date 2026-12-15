@@ -25,7 +25,9 @@ In this order. Each Part 2 page says which Part 1 pages it builds on:
 
 ## The screen
 
-The app's **shell** is built now, in 2A, and later stages fill it in without moving anything: a menu bar, a tab strip, a **left dock** (tools, tool options, color), the canvas, a **right dock** (layers), and a status bar with the view controls ([The app shell](../../painting-app-ui/app-shell.md)). In 2A the menus are nearly empty, the tab strip shows the one document's name (*Untitled*), and the controls in the docks are plain. Two things are built now because they are expensive to add later: every color the interface uses is a **theme variable**, with light and dark themes and *System* ([Themes](../../painting-app-ui/app-shell.md#themes)), and tool buttons are **icons**, with their names in tooltips ([Icons](../../painting-app-ui/app-shell.md#icons)).
+**The window is given.** Start from the ready-made shell for your platform: the [web shell](../reference-shell/README.md), or on Windows the [Avalonia shell](../../build-a-pen-windows-app/reference-shell/README.md). Copy it into your repository unchanged and build the app **behind** it, through [the contract between the shell and the app](../../painting-app-ui/shell-spec/contract.md). Its sizes, menus, keys, themes and icons come from [the shell spec](../../painting-app-ui/shell-spec/README.md). Where this page and the shell spec differ about the window, the shell spec wins; this page says what the app does. If the shell is wrong for your app, do not patch it: say so in your step's comment, and on [devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117).
+
+What the shell shows, and later stages fill in without moving anything: a menu bar, a tab strip, a **left dock** (tools, tool options, color), the canvas, a **right dock** (layers), and a status bar with the view controls ([The app shell](../../painting-app-ui/app-shell.md)). In 2A the menus are nearly empty, the tab strip shows the one document's name (*Untitled*), and the controls in the docks are plain. Two things are built now because they are expensive to add later: every color the interface uses is a **theme variable**, with light and dark themes and *System* ([Themes](../../painting-app-ui/app-shell.md#themes)), and tool buttons are **icons**, with their names in tooltips ([Icons](../../painting-app-ui/app-shell.md#icons)).
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
@@ -49,7 +51,7 @@ The app's **shell** is built now, in 2A, and later stages fill it in without mov
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Plain browser controls are fine inside the sections: sliders, number fields and `<input type="color">`. 2B replaces them; the shell stays.
+The shell draws the controls from your app's snapshot: each tool option is a setting row (label, slider, number), and at 2A the color is a plain swatch with a hex field. 2B switches on the shell's full brush panel and color picker; the window stays as it is.
 
 ## Every element
 
@@ -138,7 +140,7 @@ As well as stage 2's:
    * **History across edits:** paint on a layer, add a layer above, paint on it, change its opacity, hide the lower one, delete the top one. Undo and redo each step; compare pixels, layer order and selection each time.
    * **Brush independence:** set Round's curve to 10% and 80% with no bend, change the Eraser's, return to Round. At 5%, 45% and 80% pressure, a 32-pixel Round brush paints 0, 16 and 32 pixels wide. Check the pixels, not only the controls.
    * **Brush keys:** `]` five times from 20 px and five times from 100 px grows each by roughly the same proportion (both stay below the 300 px maximum, so the comparison is fair); from 3 px each press adds at least 1 px; from 300 px, `]` stays at 300 and `[` shrinks it; a quick tap of `E` leaves the Eraser chosen and `B` brings back the brush with its own settings; holding `E`, drawing a stroke, then releasing erases with that stroke and leaves the brush chosen.
-   * **The shell holds still:** open and close each menu, fold and unfold each section of both docks, switch tools and switch themes: the canvas's position and size do not change. Every menu item, once its menu is open, is the element at its own centre (`document.elementFromPoint`).
+   * **The shell's checks:** C1 to C13 of [the shell spec](../../painting-app-ui/shell-spec/README.md#conformance-checks) pass with your app behind the shell, in both themes: on the web with the shell's `conformance.mjs --root <your repository> --page /stage-2a/`, on Windows with `PenShell.Conformance` in your test project. They include the canvas holding still, menus inside the window, and a tap that closes a menu never painting.
 3. **Undo over a long session:** the [long-session test](../painter/2-layers-and-undo.md#a-long-session-test) at 4000 × 3000, promising at least the last 50 edits, and once more under a budget small enough to force dropping.
 4. **The [evaluation checklist](../checklist.md)**, the items that apply to what 2A builds, including M29 to M35, M37 to M39, M49 and M50.
 5. **Speed**, in the [performance log](../performance.md), on the 4000 × 3000 document at a 2.25 display scale: PF6 and PF7, the fast stroke at Fit and at 200% with each brush, and **PF8**, Round and the Eraser at 300 px. Report each second of PF8 separately, and the pen-up frame on its own.

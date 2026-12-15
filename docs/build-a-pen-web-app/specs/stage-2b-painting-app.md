@@ -24,7 +24,7 @@ In this order:
 
 ## The screen
 
-2A's shell, filled in ([The app shell](../../painting-app-ui/app-shell.md)): the File menu, the Eyedropper as a tool, the real brush panel, the color picker and the full layers panel, each in the region 2A made for it.
+The same ready-made shell as 2A, at stage 2B ([the shell spec](../../painting-app-ui/shell-spec/README.md#what-each-stage-shows)), filled in by your app: the File menu, the Eyedropper as a tool, the real brush panel, the color picker and the full layers panel, each in the region 2A made for it.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
@@ -89,7 +89,7 @@ Colors, fonts, icons and spacing are up to you. The placement, the controls and 
 
 ### The shortcut registry
 
-Every command is defined once, with its id, label, keys, when it applies and what it does; the menus, the buttons' tooltips and the keyboard all read from that one definition ([The shortcut registry](../../painting-app-ui/app-shell.md#the-shortcut-registry)). Clashing keys are found at startup, and a check fails if there are any. Shortcuts are ignored only while a text-entry field has focus.
+Every command is defined once, in the shell spec's [`commands.json`](../../painting-app-ui/shell-spec/commands.json), with its id, label, keys, and when it applies; the shell's menus, tooltips and keys all read from it, and your app says whether each can run now and does it (`isEnabled` and `run` in [the contract](../../painting-app-ui/shell-spec/contract.md)). Clashing keys are found at startup (check C9). Shortcuts are ignored only while a text-entry field has focus (C12). Run C1 to C13 again with your 2B app behind the shell.
 
 ### Tools
 

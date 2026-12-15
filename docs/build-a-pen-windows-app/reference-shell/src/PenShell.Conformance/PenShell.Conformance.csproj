@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The spec's checks C1 to C13, for this shell with any app behind it. An app's own test
+       project references this and runs Conformance.Run on its own app. -->
+  <PropertyGroup>
+    <RootNamespace>PenShell.Conformance</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
+    <ProjectReference Include="../PenShell/PenShell.csproj" />
+  </ItemGroup>
+</Project>

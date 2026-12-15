@@ -19,7 +19,7 @@ export async function createShell({ root = document.body, app, stage = '2B', spe
   const { tokens, commands } = spec ?? await loadSpec();
   const reg = new Registry(commands, stage);
   const T = tokens, at = s => atStage(s, stage);
-  const shell = { tokens: T, registry: reg, stage, problems: [...reg.clashes.map(c => 'key clash: ' + c)], prefs };
+  const shell = { tokens: T, registry: reg, stage, problems: [...reg.clashes.map(c => 'key clash: ' + c)], prefs, showKey };
 
   // ---- theme ----
   const dark = matchMedia('(prefers-color-scheme: dark)');

@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using PenShell.Gallery;
 using Avalonia.VisualTree;
+using PenShell.Conformance;
 using Xunit;
 
 namespace PenShell.Tests;
@@ -28,7 +29,7 @@ public class GalleryTests
                 {
                     if (Overflow((Control)box.Child!, w) is string what) problems.Add($"{name} at {width}, {data}: {what}");
                     foreach (var tb in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(box).OfType<TextBox>().Where(t => t.Classes.Contains("num") && !string.IsNullOrEmpty(t.Text)))
-                        if (Conformance.TextWidth(tb, tb.Text!) > tb.Bounds.Width + 0.5) problems.Add($"{name} at {width}, {data}: \"{tb.Text}\" is cut");
+                        if (Checks.TextWidth(tb, tb.Text!) > tb.Bounds.Width + 0.5) problems.Add($"{name} at {width}, {data}: \"{tb.Text}\" is cut");
                 }
             }
         w.Close();

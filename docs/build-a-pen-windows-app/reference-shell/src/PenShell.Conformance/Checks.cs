@@ -1,5 +1,5 @@
-// The shell spec's conformance checks, C1 to C12 (painting-app-ui/shell-spec/README.md),
-// against the Avalonia shell in the headless platform. The same checks as the web shell's
+// The shell spec's conformance checks, C1 to C13 (painting-app-ui/shell-spec/README.md),
+// against the Avalonia shell in the headless platform, with any app behind it. The same checks as the web shell's
 // conformance.mjs; each returns what failed, so a test can also show a fault is caught.
 using Avalonia;
 using Avalonia.Automation;
@@ -13,9 +13,9 @@ using Avalonia.Media.TextFormatting;
 using Avalonia.VisualTree;
 using PenShell;
 
-namespace PenShell.Tests;
+namespace PenShell.Conformance;
 
-public static class Conformance
+public static class Checks
 {
     public static readonly string[] Ids = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13"];
 
@@ -35,6 +35,7 @@ public static class Conformance
         catch (Exception e) { o.Shell.CloseAll(); return ["threw: " + e.GetType().Name + ": " + e.Message.Split('\n')[0]]; }
     }
 
+    static string? Brush(Opened o) => o.App.Snapshot().CurrentBrushId;
     static bool Near(double a, double b, double tol = 1) => Math.Abs(a - b) <= tol;
     static Tokens T(Opened o) => o.Shell.T;
 
@@ -176,15 +177,16 @@ public static class Conformance
     {
         var f = new List<string>(); var s = o.Shell;
         var c = o.RectOf(s.HostPanel); var mid = c.Center;
-        int before = o.App.UndoDepth;
+        int Changed() => o.App.Snapshot().Layers?.Sum(l => l.Changed) ?? 0;
+        int before = Changed(); bool undoBefore = o.App.IsEnabled("edit.undo").Enabled;
         s.OpenMenu("Layer"); o.Settle(1);
         o.Drag(mid, mid + new Point(40, 20));
         if (s.OpenSurfaceKinds.Count > 0) f.Add("the menu stayed open");
-        if (o.App.UndoDepth != before) f.Add("the tap painted on the canvas");
+        if (Changed() != before || o.App.IsEnabled("edit.undo").Enabled != undoBefore) f.Add("the tap painted on the canvas");
         s.Run("tool.brush"); o.Settle(1);
         s.OpenMenu("View"); o.Settle(1);
         o.Tap(s.ToolButtons["eraser"].Button);
-        if (o.App.CurrentBrushId == "eraser") f.Add("the tap reached a dock button");
+        if (Brush(o) == "eraser") f.Add("the tap reached a dock button");
         return f;
     }
 
@@ -254,11 +256,11 @@ public static class Conformance
         var text = o.All<TextBox>(s.LeftDock).First(b => o.Shown(b));
         text.Focus(); o.Settle(1);
         o.Key(Key.B);
-        if (o.App.CurrentBrushId != "eraser") f.Add("B in a text field switched the brush");
+        if (Brush(o) != "eraser") f.Add("B in a text field switched the brush");
         var slider = o.All<Slider>(s.LeftDock).First(b => o.Shown(b));
         slider.Focus(); o.Settle(1);
         o.Key(Key.B);
-        if (o.App.CurrentBrushId == "eraser") f.Add("B in a slider did nothing");
+        if (Brush(o) == "eraser") f.Add("B in a slider did nothing");
         return f;
     }
 

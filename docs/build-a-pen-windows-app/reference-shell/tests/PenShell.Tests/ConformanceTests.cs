@@ -1,5 +1,6 @@
 using Avalonia.Headless.XUnit;
 using PenShell;
+using PenShell.Conformance;
 using Xunit;
 
 namespace PenShell.Tests;
@@ -17,8 +18,8 @@ public class ConformanceTests
     [AvaloniaTheory, MemberData(nameof(Runs))]
     public void AllPass(string stage, string theme)
     {
-        var o = Opened.Open(stage, theme);
-        var failed = Conformance.Ids.SelectMany(id => Conformance.Run(o, id).Select(m => $"{id}: {m}")).ToList();
+        var o = Demo.Open(stage, theme);
+        var failed = Checks.Ids.SelectMany(id => Checks.Run(o, id).Select(m => $"{id}: {m}")).ToList();
         o.Window.Close();
         Assert.True(failed.Count == 0, string.Join("\n", failed));
     }
@@ -34,8 +35,8 @@ public class ConformanceTests
     public void FaultIsCaught(string fault, string check)
     {
         Spec? spec = fault == "clash" ? Spec.Load(c => { foreach (var n in c["commands"]!.AsArray()) if ((string?)n!["id"] == "tool.eyedropper") n["keys"] = new System.Text.Json.Nodes.JsonArray("B"); return c; }) : null;
-        var o = Opened.Open("2B", "dark", [fault], spec: spec);
-        var failing = Conformance.Ids.Where(id => Conformance.Run(o, id).Count > 0).ToList();
+        var o = Demo.Open("2B", "dark", [fault], spec: spec);
+        var failing = Checks.Ids.Where(id => Checks.Run(o, id).Count > 0).ToList();
         o.Window.Close();
         Assert.True(failing.Contains(check), $"{fault}: {check} passed (failing: {string.Join(", ", failing)})");
     }

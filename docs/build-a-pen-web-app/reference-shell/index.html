@@ -12,7 +12,7 @@
 <div id="root"></div>
 <script type="module">
 import { createShell, prefs } from './src/shell.js';
-import { loadSpec } from './src/tokens.js';
+import { loadSpec, GUIDE_SPEC } from './src/tokens.js';
 import { createDemoApp } from './src/demo-app.js';
 const q = new URLSearchParams(location.search);
 if (q.get('theme')) prefs.set('shell.theme', q.get('theme'));
@@ -31,7 +31,7 @@ const FAULT_CSS = {
 for (const f of faults) if (FAULT_CSS[f]) document.head.append(Object.assign(document.createElement('style'), { textContent: FAULT_CSS[f] }));
 const app = createDemoApp();
 try {
-  const spec = await loadSpec();
+  const spec = await loadSpec(GUIDE_SPEC);   // in an app: loadSpec(), from shell/spec/
   if (faults.has('clash')) spec.commands.commands.find(c => c.id === 'tool.eyedropper').keys = ['B'];
   window.shell = await createShell({ root: document.getElementById('root'), app, stage: q.get('stage') ?? '2B', spec, faults });
   window.app = app;
