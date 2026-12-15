@@ -6,7 +6,20 @@ description: What the dev notes are, who they are for, and the four ways they ar
 
 **The dev notes are a durable, platform-independent, evidence-based course that teaches AI agents to build 2D creative applications that respond instantly to a pen.**
 
-Each part of that sentence is a promise. This page says what each one means, and then how the dev notes are meant to be used.
+Each part of that sentence is a promise. This page says why the dev notes exist, what each promise means, and then how the dev notes are meant to be used.
+
+## Why the dev notes exist
+
+The internet has plenty of code and plenty of documents about painting apps. What it does not have is one place that holds everything needed to build an app like Krita: not only the code, but the concepts behind it, and the **tacit knowledge**, the things the people who build these apps know but have never written down. It lives in their heads, and passes from person to person inside teams.
+
+Capturing that knowledge is an explicit goal of the dev notes. Small examples of what it looks like, all from these pages:
+
+* A pen has no Shift key, so a selection's add and subtract modes must also be buttons.
+* When the artist deselects, keep the selection anyway, so that *Reselect* can bring it back: a stray tap should never cost a careful lasso.
+* "100%" should mean one document pixel per device pixel, not per CSS pixel, or 100% is never sharp on a high-resolution display.
+* Rebuilding a panel's controls on every tool switch makes the first stroke after the switch late.
+
+None of these is hard once said. Each is easy to get wrong when nobody has said it. An AI agent can only learn what has been written down, so the dev notes write it down.
 
 ## What the dev notes are
 
