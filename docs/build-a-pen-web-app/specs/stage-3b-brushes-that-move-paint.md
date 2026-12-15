@@ -78,8 +78,10 @@ As well as stage 3's [known limitations](stage-3-painter-depth.md#known-limitati
    * **Dynamics:** for each input, a recorded stroke with that input changing and everything else fixed changes only the setting it drives, by the amount its curve says.
    * **Tilt through the view:** a chisel tip set to follow tilt makes the same mark, relative to the pen, in a view rotated 90° and flipped.
    * **Stabiliser:** a jittery recorded line comes out within one pixel of its average path, lags by the set distance while drawing, and reaches the pen-up point only with catch-up on.
+   * **The preview shows it:** the brush preview's stroke varies pressure, tilt, twist and the time between samples, so every dynamic shows in it; for Smudge and Blender it crosses a boundary between two colors, so the mixing shows.
+   * **One brush after another:** Smudge, then Blender, then Airbrush, along the same recorded path. The layer matches the same three strokes replayed on a fresh copy of it, pixel for pixel. Caches kept from one stroke must not leak into the next.
    * **Symmetry:** each copy of a stroke is the exact mirror or rotation of the original, pixel for pixel, including a tilted pencil's ellipses.
-3. **Speed:** PF8 again, with Smudge and Blender at their largest size and a large textured tip; and a stroke with symmetry at 12 copies.
+3. **Speed:** PF8 again, with Smudge and Blender at their largest size and a large textured tip, over two colors meeting in the stroke's path and on an empty layer; and a stroke with symmetry at 12 copies. Show that each timed stroke committed exactly once ([keeping speed tests honest](../performance.md#keeping-speed-tests-honest)).
 4. **The page starts** every way it is opened; the launcher's links work.
 5. **The review comment** for 3B.
 6. **A real pen, at the end of the run:** the workflow above; smudging lightly and firmly; tilt and twist on a chisel tip (on a pen that reports twist); the stabiliser on a long curve.

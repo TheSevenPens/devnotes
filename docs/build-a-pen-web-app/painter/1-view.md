@@ -34,6 +34,41 @@ As a formula, with `F` the mirror and `R` the rotation: `view = pan + R(angle) �
 
 **Map each pen sample when it arrives,** with the view as it is at that moment. If the view changes during a stroke (a keyboard shortcut rotates the canvas), samples already taken keep their document positions.
 
+### A worked example
+
+One pen sample, followed from the browser to the document, with every number. Use it as a test: if your code gives other numbers, find the step where they part.
+
+**The view.** A 4000 × 3000 document at a display scale of 2.25. Zoom 0.25 (25%), turned 90° clockwise, flipped left to right, pan (1000, 1100) in view pixels. Clockwise is a positive angle, because the canvas's y axis points down.
+
+**The six numbers.** With `cos 90° = 0`, `sin 90° = 1`, and −1 for the mirror in x:
+
+| | Formula | Value |
+| --- | --- | --- |
+| a | cos × zoom × −1 | 0 |
+| b | sin × zoom × −1 | −0.25 |
+| c | −sin × zoom | −0.25 |
+| d | cos × zoom | 0 |
+| e, f | the pan | 1000, 1100 |
+
+So `setTransform(0, −0.25, −0.25, 0, 1000, 1100)` draws the document, and a document point (x, y) lands at view point `(a·x + c·y + e, b·x + d·y + f)` = `(1000 − 0.25·y, 1100 − 0.25·x)`.
+
+**The pen sample.** A `pointermove` arrives with `clientX` 440 and `clientY` 260. The canvas's rectangle starts at (40, 60), and its backing store has 2.25 device pixels for each CSS pixel ([Layer 3's mapping](../3-display.md#mapping-pointer-positions)):
+
+1. In CSS pixels from the canvas's corner: (440 − 40, 260 − 60) = (400, 200).
+2. In view pixels: (400 × 2.25, 200 × 2.25) = **(900, 450)**.
+3. Take off the pan: (900 − 1000, 450 − 1100) = (−100, −650).
+4. Undo the 2 × 2 part. Its inverse here swaps and scales: x = −650 ÷ −0.25 = 2600, y = −100 ÷ −0.25 = 400. The pen is at document point **(2600, 400)**.
+
+**Back again.** (1000 − 0.25 × 400, 1100 − 0.25 × 2600) = (900, 450). The general inverse from [above](#the-mapping) gives 399.99999999999983 for y, not 400, so compare with a tolerance (1e-6), never with `===`.
+
+**The corners, as a check.** The document's corner (0, 0) is at view point (1000, 1100), at the bottom right of the picture on screen; (4000, 3000) is at (250, 100), at the top left. A test that maps all four corners catches a wrong sign at once.
+
+**The order, once more.** Mirroring *after* rotating (`R × F` in place of `F × R`) puts the same document point at (1100, 1750), and turns the picture the wrong way. If your numbers come out like that, the mirror is in the wrong place.
+
+**The pen's lean.** A pen leaning to the right on screen (direction 0°) leans towards the document's top: subtract the angle (0° − 90° = −90°), then mirror (180° − (−90°) = 270°, which is −90°). The mirror in x does not change up and down. See [Tilt and rotation through the view](#tilt-and-rotation-through-the-view) below.
+
+**The same mapping everywhere.** Every point the pen gives goes through the inverse, sample by sample: brush dabs, lasso points, the end of a gradient. Everything the app draws over the picture at a document position goes through the forward mapping: transform handles, a symmetry axis, a selection's outline, vector anchors. Keep both in one place, and test with this example.
+
 ### Zooming and rotating about the cursor
 
 When the artist zooms with the wheel, the point under the cursor should stay under the cursor. Changing the zoom alone does not do that: it scales about the document's corner, and the picture slides away. The fix is short:

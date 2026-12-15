@@ -241,6 +241,14 @@ From the Windows track's first run ([devnotes #115](https://github.com/TheSevenP
 * **Keep the first stroke after a tool switch.** Rebuilding a panel's controls on every switch made that stroke late in every trial. Change the controls' values; do not rebuild them.
 * **Never raise a limit, or run again until one passes.** A failed run is a finding: trace it.
 
+From the same run's later stages, 3A to 5B:
+
+* **Prove that each timed stroke did its work.** A stroke that does nothing is fast. One early Smudge trial "passed" with almost no work after its first second and a lift of 0.00 ms; it had stopped painting. For every timed stroke, check that it stayed active through all its samples, ended on pen-up, changed tiles, and added **exactly one** step to the history. Count steps with a counter that only goes up, reset at the start of the trial: the history's length stays the same once old steps are dropped, so it cannot show a missing step.
+* **Record whether the window kept focus.** If the window loses focus during a stroke, the right result is a cancelled stroke (nothing committed), and a fast one. That is correct behavior, but not a timing result: record it as such, and keep it in the report.
+* **Give moving brushes something to move.** Smudging one flat color over itself changes nothing, legitimately, and costs nothing. Time Smudge and Blender over two colors meeting in the stroke's path, and also on an empty layer. Keep the cursor drawn during these strokes, as an artist would see it.
+* **Time strokes that follow each other along the same path.** A cache kept from the last stroke is only valid if nothing has changed the tile since. A second brush along the same path shows a stale tile; a single stroke never does.
+* **Report the parts of a frame separately:** the work, the time between frames, the time at pen-up, and garbage collection. A long gap after short work points somewhere else than long work does.
+
 ## Do not optimize by guessing
 
 In the Gemini build these all measured well under a millisecond per frame at 225%, and were not the problem:

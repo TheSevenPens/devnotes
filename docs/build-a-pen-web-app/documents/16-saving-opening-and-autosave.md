@@ -30,6 +30,8 @@ await w.close();        // the file on disk changes only now
 
 `createWritable()` writes to a temporary file, and the real file is replaced only by `close()`; if anything fails first, call `w.abort()` and the old file is untouched. So a failed save never leaves a half-written painting. **Mark the document saved only after `close()` succeeds** (page 14), and on any failure (the disk is full, permission was withdrawn, the artist cancelled the picker) say so and leave it unsaved (check SV4).
 
+**Check that nobody else changed the file.** Another app, or a sync service, may have replaced the file since the app opened or last saved it. Keep its modification time, from `(await handle.getFile()).lastModified`, after each open and save; before the next Save, read it again, and if it differs, ask before replacing the file.
+
 After the page is reloaded, a stored handle needs permission again: `handle.queryPermission({ mode: 'readwrite' })`, and if that is not `granted`, `requestPermission()`, which must be called from a click or key press. Ask at the first Save, not when the page loads.
 
 **Where it works:** Chromium-based browsers on the desktop (Chrome, Edge, Opera and others). At the time of writing, not Firefox or Safari. Test for `'showSaveFilePicker' in window`.

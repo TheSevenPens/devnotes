@@ -59,7 +59,7 @@ Everything from earlier stages works in every document, independently: layers, h
 ## Rules
 
 * **Each document keeps its own** layers, view, history, selection and unsaved state; **the app** keeps tools, brushes, colors, panels and shortcuts ([the table](../documents/14-documents-and-tabs.md#what-belongs-to-a-document-and-what-to-the-app)). Switching shows a document exactly as it was left.
-* **Unsaved changes follow the history:** undoing back to the saved position (for now: to when it was made or opened) clears the •. View changes do not set it.
+* **Unsaved changes follow the history:** undoing back to the saved position (for now: to when it was made or opened) clears the •. View changes do not set it. **Mark the saved position by the history step itself, not by how many steps deep it is:** undo two steps and make a new edit, and the document is unsaved, though the history is as deep as when it was saved.
 * **Nothing switches documents during a stroke** or an unapplied transform.
 * **One memory budget** for all documents. Before making or opening a document, check it fits; never leave a half-made one.
 * Documents behind the front one drop their cached pictures, and rebuild them when they come forward.
@@ -81,6 +81,8 @@ As well as [stage 4's](stage-4-documents.md#known-limitations):
 2. **Tests that combine features:**
    * **The workflow** above, start to finish, with pixel checks after each step.
    * **Independence:** with two documents of different sizes, a stroke, a fill, a selection, a transform and five undos in one change no pixel, setting or history in the other; switching back restores zoom, pan, rotation and mirroring exactly.
+   * **Commands follow the front document:** with the panels already built, make a second document of an odd size (1001 × 777) and switch to it. Change a layer's opacity, Select All, paste and undo: each acts on the second document, and the first is unchanged. A command that kept a reference to the first document edits the wrong tab without any error, so build the panels first, then switch.
+   * **Out of the way and back:** in the same workflow, hide the panels (canvas only) and bring them back, and close the last tab: the window shows its empty state, and every shortcut works again after a new document is made.
    * **The brush is the app's:** change brush, size and color in one document, switch: the same in the other.
    * **Memory:** with a small budget set for the test, a new document that would not fit is refused with the reason, and nothing is made; closing a document frees its memory (the figure goes down).
    * **Keys:** each document command from the menu and the tab strip; which shortcuts reach the page in this browser, recorded in the app's notes.

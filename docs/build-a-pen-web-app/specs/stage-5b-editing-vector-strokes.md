@@ -56,10 +56,10 @@ As well as [stage 5's](stage-5-vector-layers.md#known-limitations): Connect join
 2. **Tests that combine features:**
    * **The workflow** above, start to finish, with checks after each step.
    * **Shapes erase like lines:** a rectangle crossed by a line, erased *up to intersection* on one side, leaves one open stroke; Connect closes it again.
-   * **Edits are local:** moving an anchor changes no pixel outside its two segments' bounds; adding an anchor changes no pixel at all.
+   * **Edits are local:** moving an anchor changes no pixel outside its two segments' bounds; adding an anchor changes no pixel at all. Check the data too: every anchor and handle outside the edited segments is unchanged, to the last bit. After each edit, the layer matches a repaint of all its strokes from scratch.
    * **Crowded ends:** in a fan of 20 strand ends within 10 px, Connect by choosing ends joins the chosen pair every time.
-   * **Every pairing:** Connect end to start, end to end, start to start and start to end, choosing the two strokes in either order: all eight give the same line, both strokes keep their ends where they were, and pressure goes straight across the new segment.
-   * **Fill:** under lines drawn with a scattered brush, fill up to vector path fills each area and leaks nowhere; the ink over the fill leaves no paper-colored halo.
+   * **Every pairing:** Connect end to start, end to end, start to start and start to end, choosing the two strokes in either order: all eight give the same line, both outside ends (the ends not joined) stay exactly where they were, and pressure goes straight across the new segment. Save, reopen, and check the handles are where they were.
+   * **Fill:** under lines drawn with a scattered brush, fill up to vector path fills each area and leaks nowhere; the ink over the fill leaves no paper-colored halo. A wall drawn as a center line with thick or gapped ink stops the fill on both sides; compare both sides with the path included and not.
 3. **Speed:** dragging an anchor on a long stroke redraws at the frame rate; restyling 500 selected strokes takes under a second.
 4. **The page starts** every way it is opened; the launcher's links work.
 5. **The review comment** for 5B, and the review of stage 5 as a whole.

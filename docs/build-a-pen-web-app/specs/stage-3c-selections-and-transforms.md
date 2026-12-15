@@ -73,6 +73,10 @@ The selection is shown as "marching ants" on the overlay. Drawing them never tou
 
 * **A selection is a mask** (3A's `shared/mask/`), not a list of shapes: once made, every tool multiplies by it.
 * **Flood fills run without recursion** and finish on a 4000 × 3000 document within the guide's limit.
+* **A selection limits where a fill writes, not where it spreads.** The fill finds its area on the reference as if there were no selection (closing gaps and expanding), then multiplies what it writes by the selection, as [Fill](../painter-depth/13-fill.md#the-basic-fill) says. So two selected islands joined by an unselected corridor of the same color both fill from one tap, and the corridor does not.
+* **Nothing on the layer changes until Apply.** Moving, turning and scaling change the floating copy only; Cancel puts back every pixel.
+* **The clipping warning counts every pixel that would be lost,** soft edges included (any floating pixel with alpha above zero that would land outside the canvas), and says how much is cut before Apply.
+* **The marching ants run only while an outline is shown.** Their timer stops when the selection is hidden, cleared or replaced by a transform's box, so an idle app does no work.
 * **The view's mapping applies to every selection point and handle**: a lasso drawn in a rotated, flipped view selects exactly what was drawn round.
 
 ## Left out
@@ -93,10 +97,12 @@ As well as stage 3's [known limitations](stage-3-painter-depth.md#known-limitati
    * **Shapes:** a rectangle, an ellipse and a self-crossing lasso each select exactly the pixels the geometry says, with anti-aliased edges partly selected; add, subtract and intersect give the expected unions.
    * **Inside only:** with a selection, a stroke of every brush (including Smudge), the eraser, clear and fill change no pixel outside it.
    * **Floating, then clipping:** drag a selection half off the canvas and back before applying: every pixel is kept. Drag it half off and apply: the outside half is gone, the warning showed first, and undo restores it.
-   * **Exact transforms:** moving by whole pixels and turning by 90° four times give back the original exactly; scaling to 50% and back with bilinear stays within a set tolerance; undo restores exactly.
+   * **Exact transforms:** moving by whole pixels and turning by 90° four times (about the nearest pixel corner) give back the original exactly; flipping 70 and 71 px boxes, both ways, reverses the pixel indices exactly (TR5, about the box's exact center); scaling to 50% and back with bilinear stays within a set tolerance; undo restores exactly.
+   * **Preview, cancel, again:** turn a selection by 30° and cancel: every pixel is as before. Turn it again, scale it to 80% and apply: the result is the exact resampling of the original, whatever the preview showed. Undo: as before.
+   * **Islands:** two selected squares joined by an unselected corridor of the same color, filled from one tap: both squares fill, the corridor does not.
    * **The fill workflow:** a closed shape fills exactly; a shape with a 3-pixel gap leaks without gap closing and does not with it set to 4; with expand 1, no light halo under anti-aliased lines.
    * **Through the view:** a lasso drawn with trusted pen input in a rotated, flipped view selects the area drawn round.
-3. **Speed:** a magic wand and a fill on the full 4000 × 3000 document; dragging a large selection's transform preview at Fit; marching ants while painting (no extra cost to the stroke).
+3. **Speed:** a magic wand and a fill on the full 4000 × 3000 document; a large selection's transform, timed in three parts: lifting it when the transform starts, each frame while dragging at Fit, and the exact resampling at the end; marching ants while painting (no extra cost to the stroke), and no timer running with no outline shown.
 4. **The page starts** every way it is opened; the launcher's links work.
 5. **The review comment** for 3C, and the review of stage 3 as a whole.
 6. **A real pen, at the end of the run:** the workflow above; lassoing with the pen; the transform handles with the pen at a high display scale; the mode buttons without a keyboard.
