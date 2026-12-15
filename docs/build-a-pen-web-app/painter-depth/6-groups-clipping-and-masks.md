@@ -86,6 +86,10 @@ How much it saves depends on where the layer is. In check GM5's document of nine
 
 **When to throw the cache away:** whenever anything before the painted layer changes (another layer edited, the tree changed, a layer below hidden), and at the start of every stroke on a different layer. Building it costs one full composite of the layers below, once, at pen-down. For a large document, build it a tile at a time as the brush reaches each tile, so the first frame does not stall.
 
+**Only the stroke's area, inside a tile.** Change tracking marks whole tiles dirty, but a dab touches only part of a tile. Recomposite only the area the stroke changed, and keep the rest of the tile's screen pixels as they were. In the Windows track's stage 3A, with 17 blend modes on a 12-layer document, this cut the slowest frames at Fit from 6.95 ms to 1.36 ms. It invites one bug: a pixel left stale because the area was worked out wrong. Check it with a second stroke that changes a different part of an already-dirty tile.
+
+**Specify the cache four ways, and measure each:** how long it takes to build cold (at pen-down, or tile by tile), how much memory it takes, what throws it away, and what a stroke costs once it is warm. A count of cache hits alone misses stale pixels, so also test that each of these leaves the screen exactly equal to a full composite: a cancelled stroke, a blend-mode preview, an edit to a mask, and a stroke that repaints a different pixel of a tile the cache already holds.
+
 **Memory.** A kept picture at 4000 × 3000 in 32-bit floats is 192 MB; one per open isolated group on the way down to the painted layer. Keeping it in 8 bits per channel instead (48 MB each) costs at most 1/255 on screen (check GM6), which is what most apps accept. Keep it only for tiles the stroke has reached, if memory is tight.
 
 ## The eraser in a tree

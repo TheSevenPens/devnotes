@@ -53,7 +53,7 @@ Layers that combine in the ways artists use every day: shading on a multiply lay
 | Painting on a mask | Every brush paints in grey, from the current color's lightness: black hides, white shows, grey partly. Apps disagree on what the eraser does on a mask (reveal or hide): follow the guide page, and say in the app which it does |
 | New adjustment (◑) | Invert, Hue/saturation/lightness, Levels. An adjustment layer has no pixels; its settings open in a panel; changing them previews live and is one undo step when done |
 | Eyedropper | Picks from the composite (what you see) by default; an option picks from the current layer only |
-| Merge Down (Ctrl+E) | In the `Layer` menu and the layer menu. Puts the selected layer into the one below, exactly as it shows (opacity, blend mode, mask, clipping), in one undo step; an adjustment onto a layer applies it to that layer's pixels. Refused, with the reason, for a group, nothing below, a group or adjustment below, a hidden or locked layer ([Merge Down](../../painting-app-ui/layer-management.md#merge-down)) |
+| Merge Down (Ctrl+E) | In the `Layer` menu and the layer menu. Puts the selected layer into the one below, with its opacity, blend mode, mask and clipping, in one undo step (exactly as it shows, except where the layer below is not opaque under a blend mode: [Merge Down](../../painting-app-ui/layer-management.md#merge-down)); an adjustment onto a layer applies it to that layer's pixels. Refused, with the reason, for a group, nothing below, a group or adjustment below, a hidden or locked layer ([Merge Down](../../painting-app-ui/layer-management.md#merge-down)) |
 | The layer menu | Gains Clip to Layer Below, Isolated Group (for a group), Add Layer Mask or Edit, Disable, Enable and Apply Mask, Wrap in New Group, and Merge Down |
 | Clear (Backspace) | On a layer, makes it transparent; on a mask (when painting on the mask), resets it to white, showing everything. One undo step either way |
 
@@ -82,12 +82,12 @@ As well as stage 3's [known limitations](stage-3-painter-depth.md#known-limitati
 
 1. **The guide's checks** for Part 3 pages 5 to 7 (BM1–BM5, GM1–GM6, AJ1–AJ3), at six display scales, with script-made and trusted input; fault proofs for each important check; **2B's, 2A's and stage 1's checks again**.
 2. **Tests that combine features:**
-   * **Merge Down keeps the picture:** for a layer with each blend mode, at 60% opacity, with a mask, and clipped, merge it down: the picture is the same pixel for pixel, and one undo restores both layers exactly. Each refusal (a group, a locked layer, a hidden one, nothing below) changes nothing and says why.
+   * **Merge Down keeps the picture:** for a layer with each blend mode, at 60% opacity, with a mask, and clipped, merged onto an opaque layer: the picture is the same pixel for pixel, and one undo restores both layers exactly. Onto a half-transparent layer over a colored background: the result is the two layers on their own, as [Merge Down](../../painting-app-ui/layer-management.md#merge-down) defines it, and the notice says the look changed. Each refusal (a group, a locked layer, a hidden one, nothing below) changes nothing and says why.
    * **Every mode, every way:** for each blend mode, a known color over a known background gives the guide's table value; over transparency it gives the layer's own color; the same in an isolated group, and in a pass-through group over a colored layer.
    * **Live against committed:** a stroke on each of: a multiply layer, a clipped layer, a mask, a layer in each kind of group, a layer under an adjustment. The screen before and after the pen lifts differs by at most 2/255.
    * **The shading workflow** above, start to finish, with pixel checks after each step and undo back to the start.
    * **Masks are not erasing:** paint out half a layer with its mask, then delete the mask: every pixel comes back exactly.
-3. **Speed:** the performance log for a stroke on the 12-layer document, with a structural check of how many layers are composited per frame while painting (the cache's point), and PF8.
+3. **Speed:** the performance log for a stroke on the 12-layer document, with a structural check of how many layers are composited per frame while painting (the cache's point), and PF8. Report the cache's cold build time, its memory and its warm cost per stroke separately; and check that a second stroke in an already-dirty tile leaves no stale pixel.
 4. **The page starts** every way it is opened; the launcher's links work.
 5. **The review comment** for 3A, as the brief asks.
 6. **A real pen, at the end of the run:** the shading workflow, painting on a mask, and the blend menu's preview with a pen hovering.
