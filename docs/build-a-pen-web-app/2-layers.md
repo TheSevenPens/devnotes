@@ -33,6 +33,8 @@ With premultiplied color, "max" is decided by **alpha**, and the winner replaces
 
 If you want dab build-up (flow or airbrush), draw dabs with source-over at a low alpha instead. C3 then no longer applies.
 
+Painting apps that offer both flow and opacity keep them apart. Moko, for one, draws each stroke into two one-channel coverage buffers: one with source-over, for flow, and one with max, for opacity. Coverage is the smaller of the two, and the color is applied only when the stroke is composited over the layer as it was before the stroke ([Moko's GPU canvas](../misc/moko-gpu-canvas.md#brush-dabs)). For a one-color stroke at full flow, that gives the same result as the max blend above.
+
 ## The overlay
 
 The brush outline preview is drawn on the overlay: a circle at the pen position, sized to what the next dab would be. Clearing it means clearing its bounding box on the overlay and marking that box dirty. Paint is never touched, so the preview cannot leave marks.

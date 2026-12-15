@@ -155,6 +155,7 @@
     * [Qt pen api implementation notes](misc/krita-and-qt/qt-pen-api-implementation-notes.md)
     * [QTabletEvent](misc/krita-and-qt/qtabletevent.md)
   * [How Moko handles pen input](misc/moko-pen-input.md)
+  * [Moko's GPU canvas](misc/moko-gpu-canvas.md)
   * [Thoughts on WinTab vs WM\_POINTER](misc/thoughts-on-wintab-vs-wm_pointer.md)
   * [WinTab resouces](misc/wintab-resouces.md)
   * [HTML pointer events](misc/html-pointer-events.md)
