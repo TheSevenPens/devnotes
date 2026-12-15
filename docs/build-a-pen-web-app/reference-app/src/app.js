@@ -25,12 +25,14 @@ const SETTINGS = [
   { key: 'taper', label: 'Taper', min: 0, max: 500, unit: 'px' },
   { key: 'endTaper', label: 'End taper', kind: 'check' },
   { key: 'minWidth', label: 'Min size', min: 0, max: 20, step: 0.5, unit: 'px' },
+  // Anti-aliasing: the width of a round dab's soft edge. None places whole pixels only.
+  { key: 'antialias', label: 'Anti-alias', kind: 'choice', options: [{ value: 'none', label: 'None' }, { value: 'weak', label: 'Weak' }, { value: 'medium', label: 'Medium' }, { value: 'strong', label: 'Strong' }] },
 ];
 const SHARED = [   // the same for every brush, in this engine
   { key: 'smoothing.position', label: 'Smoothing', min: 0, max: 95, unit: '%', scale: 100 },
   { key: 'smoothing.pressure', label: 'P. smooth', min: 0, max: 95, unit: '%', scale: 100 },
 ];
-const DEFAULT_PROMOTED = { round: ['size', 'opacity'], airbrush: ['size', 'opacity', 'timed'], pencil: ['size', 'opacity'], eraser: ['size', 'opacity'] };
+const DEFAULT_PROMOTED = { round: ['size', 'opacity', 'antialias'], airbrush: ['size', 'opacity', 'timed'], pencil: ['size', 'opacity'], eraser: ['size', 'opacity', 'antialias'] };
 const hex = rgb => '#' + rgb.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 
@@ -103,7 +105,11 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
     'brush.smaller': () => { const s = p.settings.size; p.setBrush({ size: Math.max(1, Math.min(s - 1, Math.round(s / 1.12))) }); tell('settings', 'status'); },
     'brush.larger': () => { const s = p.settings.size; p.setBrush({ size: Math.min(500, Math.max(s + 1, Math.round(s * 1.12))) }); tell('settings', 'status'); },
     'color.swap': () => { [p.color, bg] = [bg, p.color]; tell('color'); },
-    'file.exportOnPaper': async () => download(await p.exportPng(), 'untitled.png'),
+    'file.exportOnPaper': async () => {   // on paper even when the paper is hidden on screen
+      const shown = p.doc.paperVisible; p.doc.paperVisible = true;
+      const png = p.exportPng(); p.doc.paperVisible = shown; repaint();
+      download(await png, 'untitled.png');
+    },
     'file.exportTransparent': async () => download(await transparent(), 'untitled-transparent.png'),
     'file.import': () => importImage(),
   };
@@ -115,6 +121,8 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
   };
   const CHECKED = { 'view.mirrorX': () => p.view.flipped, 'view.mirrorY': () => p.view.flippedV, 'layer.toggleVisible': () => cur().visible, 'layer.toggleLock': () => cur().locked, 'layer.alphaLock': () => cur().alphaLocked };
 
+  // The paper changed: every pixel may look different, so recompose all of it.
+  function repaint() { p.doc.markAllDirty(); p.present(); tell('layers'); }
   function settingValue(key, st) {
     if (key.startsWith('curve.')) return st.curve[key.slice(6)];
     if (key === 'smoothing.position') return p.pipeline.position.strength;
@@ -168,6 +176,7 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
       const promoted = app.promoted[name] ?? [];
       const settings = [...SETTINGS.filter(d => settingValue(d.key, st) !== undefined), ...SHARED].map(d => {
         const raw = settingValue(d.key, st);
+        if (d.kind === 'choice') return { path: 'brush.' + d.key, label: d.label, kind: 'choice', value: raw, options: d.options, promoted: promoted.includes(d.key) };
         return d.kind === 'check'
           ? { path: 'brush.' + d.key, label: d.label, kind: 'check', value: !!raw, promoted: promoted.includes(d.key) }
           : { path: 'brush.' + d.key, label: d.label, kind: 'slider', value: Math.round(raw * (d.scale ?? 1) * 100) / 100, min: d.min, max: d.max, step: d.step ?? 1, unit: d.unit, promoted: promoted.includes(d.key) };
@@ -181,7 +190,7 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
         color: { fg: hex(p.color), bg: hex(bg), favorites: prefs.get('reference.favorites', Array(8).fill(null)) },
         layers: [...p.doc.layers].reverse().map(L => ({ id: idOf(L), kind: 'paint', name: L.name, visible: L.visible, locked: L.locked, alphaLocked: L.alphaLocked, opacity: L.opacity, blend: 'Normal', changed: changedCount(L), depth: 0 })),
         documentSize: { width: p.doc.width, height: p.doc.height },
-        currentLayerId: idOf(L), paper: { color: hex(p.doc.paper.map(v => v / 255)), visible: true },
+        currentLayerId: idOf(L), paper: { color: hex(p.doc.paper.map(v => v / 255)), visible: p.doc.paperVisible },
         status: [`${Math.round(p.view.zoom * 1000) / 10}%`, `${deg}°`, ...(p.view.flipped || p.view.flippedV ? ['mirrored'] : []), `${NAMES[name]} ${Math.round(st.size)} px`, L.name,
           `undo ${(p.doc.undoBytes / 1048576).toFixed(1)} MB`],
       };
@@ -195,7 +204,7 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
     setValue(path, v, phase) {
       if (path.startsWith('brush.') && [...SETTINGS, ...SHARED].some(d => 'brush.' + d.key === path)) {
         const d = [...SETTINGS, ...SHARED].find(d => 'brush.' + d.key === path);
-        setSetting(d.key, d.kind === 'check' ? !!v : v / (d.scale ?? 1)); tell('settings', 'status'); return;
+        setSetting(d.key, d.kind === 'check' ? !!v : d.kind === 'choice' ? v : v / (d.scale ?? 1)); tell('settings', 'status'); return;
       }
       switch (path) {
         case 'brush.current': if (v !== 'eraser') lastPaintBrush = v; p.selectBrush(v); tool = 'brush'; p.keys.delete('Alt'); tell('tool', 'brush', 'settings', 'status'); return;
@@ -203,9 +212,10 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
         case 'brush.promoted': { const k = v.path.slice(6), set = new Set(app.promoted[p.brushName] ?? []); v.on ? set.add(k) : set.delete(k); app.promoted = { ...app.promoted, [p.brushName]: [...set] }; prefs.set('reference.promoted', app.promoted); tell('settings'); return; }
         case 'color.fg': p.color = rgb(v); tell('color'); return;
         case 'color.favorites': prefs.set('reference.favorites', v); return;
+        case 'paper.color': p.doc.paper = rgb(v).map(c => Math.round(c * 255)); repaint(); return;
         case 'layer.current': p.doc.active = p.doc.layers.indexOf(layerById(v)); tell('layers', 'status', 'commands'); return;
         case 'layer.visible': case 'layer.locked': case 'layer.alphaLocked':
-          if (v === 'paper') { shell.notice('The paper cannot be hidden in the reference app yet: export without it instead'); return; }
+          if (v === 'paper') { if (path === 'layer.visible') { p.doc.paperVisible = !p.doc.paperVisible; repaint(); } return; }
           toggle(layerById(v), path.slice(6)); return;
         case 'layer.name': { const L = layerById(v.id); p.doc.setLayerProperty(p.doc.layers.indexOf(L), 'name', v.name); tell('layers', 'status'); return; }
         case 'layer.move': {
@@ -245,7 +255,7 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
       }
       return out;
     },
-    notes: () => 'The reference painting app: the guide\'s painter engine (Part 2) behind the ready-made shell. Not yet here: brush hardness, hiding the paper, the brush preview and the square curve editor in the settings flyout, and the unsaved-changes warning.',
+    notes: () => 'The reference painting app: the guide\'s painter engine (Part 2) behind the ready-made shell. Not yet here: brush hardness, the brush preview and the square curve editor in the settings flyout, and the unsaved-changes warning.',
   };
   // A layer's pixels change through undo steps; count them to know when its thumbnail is stale.
   const counts = new WeakMap();

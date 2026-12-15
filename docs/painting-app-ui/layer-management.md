@@ -64,7 +64,16 @@ Every undo must step back exactly one row, and every redo forward one, restoring
 
 ## The paper
 
-The background "paper" is better as a **color, not a bitmap**: no memory, nothing to paint on by accident. Show its color, let the artist hide it, and never let it be painted. It matters for export:
+The background "paper" is better as a **color, not a bitmap**: no memory, nothing to paint on by accident. Show its color, let the artist hide it and change its color, and never let it be painted.
+
+**Hidden, the paper shows the transparency checkerboard,** inside the document's edges: squares of white and light grey (8 × 8 document pixels in the reference). Never the plain grey around the document: then the document seems to vanish, and transparent pixels cannot be told from the area outside it.
+
+**Its color can be changed,** by double-clicking its swatch in the layer list, as in Clip Studio Paint, which opens a color picker. This is a working tool as much as an artistic one:
+
+* **A loud paper finds missed pixels.** After a fill, a paper of bright fuchsia makes every pixel the fill missed stand out. On white they are nearly invisible.
+* **A dark paper shows light strokes,** and strokes whose edges fade into white.
+
+The paper's color is part of the document, saved with it; changing it is not an undo step (it changes no paint). It matters for export:
 
 * **Export on paper:** what is on screen.
 * **Export with transparency:** the paper is left out. Empty areas are transparent, partly painted areas partly transparent, and **paint the artist made white stays opaque white**, which a "make white transparent" shortcut would wrongly remove (check LM10).

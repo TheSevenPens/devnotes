@@ -358,6 +358,7 @@ public sealed class DemoApp : IShellApp
                 if (on && !set.Contains(k)) set.Add(k); if (!on) set.Remove(k);
                 promoted[b.Id] = set; shell.Prefs.Set("demo.promoted", promoted); Tell("settings"); return;
             case "color.fg": fg = (string)value!; Tell("color"); return;
+            case "paper.color": paper.color = (string)value!; Tell("layers"); view.InvalidateVisual(); return;
             case "color.favorites": favorites = (string?[])value!; shell.Prefs.Set("demo.favorites", favorites); return;
             case "layer.current": Current = (string)value!; Tell("layers", "status", "commands"); return;
             case "layer.visible" or "layer.locked" or "layer.alphaLocked":
@@ -414,11 +415,23 @@ public sealed class DemoApp : IShellApp
     // For the tests.
     public string CurrentBrushId => brush;
     public bool PaperVisible => paper.visible;
+    public string PaperColor => paper.color;
 }
 
 /// <summary>The demo's canvas: the layers drawn through the view's transform, over the paper.</summary>
 public sealed class DemoCanvas : Control
 {
+    // 8 x 8 document pixels, white and light grey, tiled.
+    static readonly IBrush Checker = MakeChecker();
+    static IBrush MakeChecker()
+    {
+        var g = new DrawingGroup();
+        g.Children.Add(new GeometryDrawing { Brush = Brushes.White, Geometry = new RectangleGeometry(new Rect(0, 0, 16, 16)) });
+        g.Children.Add(new GeometryDrawing { Brush = new SolidColorBrush(Color.FromRgb(204, 204, 204)), Geometry = new RectangleGeometry(new Rect(8, 0, 8, 8)) });
+        g.Children.Add(new GeometryDrawing { Brush = new SolidColorBrush(Color.FromRgb(204, 204, 204)), Geometry = new RectangleGeometry(new Rect(0, 8, 8, 8)) });
+        return new DrawingBrush(g) { TileMode = TileMode.Tile, DestinationRect = new RelativeRect(0, 0, 16, 16, RelativeUnit.Absolute), SourceRect = new RelativeRect(0, 0, 16, 16, RelativeUnit.Absolute) };
+    }
+
     readonly DemoApp app;
     public DemoCanvas(DemoApp app) { this.app = app; ClipToBounds = true; Focusable = false; }
 
@@ -441,7 +454,8 @@ public sealed class DemoCanvas : Control
         ctx.FillRectangle(new SolidColorBrush(app.Surround), new Rect(Bounds.Size));
         using (ctx.PushTransform(app.ViewMatrix()))
         {
-            if (app.PaperVisible) ctx.FillRectangle(Brushes.White, new Rect(0, 0, DemoApp.W, DemoApp.H));
+            // The paper in its color; hidden, the transparency checkerboard inside the document's edges.
+            ctx.FillRectangle(app.PaperVisible ? new SolidColorBrush(Hex.Parse(app.PaperColor)) : Checker, new Rect(0, 0, DemoApp.W, DemoApp.H));
             foreach (var l in Enumerable.Reverse(app.Layers))
             {
                 if (!l.Visible) continue;

@@ -22,6 +22,7 @@ public sealed class LayerList
     readonly Action<string, Point> onMenu;               // id, where (in the window)
     readonly Action<string, string> onRename;
     readonly Action<string, string, bool> onMove;        // id, target, above
+    readonly Action<Control> onPaperColor;               // the paper's swatch, double-clicked
     readonly Func<string, int, int, Bitmap?> getThumb;
     readonly Dictionary<string, (int changed, Bitmap? bmp)> thumbs = [];
     readonly Log? log;
@@ -30,8 +31,10 @@ public sealed class LayerList
     string? dragId;
 
     public LayerList(Action<string>? onSelect = null, Action<string, string>? onToggle = null, Action<string, Point>? onMenu = null,
-        Action<string, string>? onRename = null, Action<string, string, bool>? onMove = null, Func<string, int, int, Bitmap?>? getThumb = null, Log? log = null)
+        Action<string, string>? onRename = null, Action<string, string, bool>? onMove = null, Func<string, int, int, Bitmap?>? getThumb = null, Log? log = null,
+        Action<Control>? onPaperColor = null)
     {
+        this.onPaperColor = c => { log?.Invoke("paper.color"); onPaperColor?.Invoke(c); };
         this.log = log;
         this.onSelect = id => { log?.Invoke("select " + id); onSelect?.Invoke(id); };
         this.onToggle = (id, k) => { log?.Invoke($"toggle {k} {id}"); onToggle?.Invoke(id, k); };
@@ -86,6 +89,10 @@ public sealed class LayerList
         if (paper != null)
         {
             var sw = new Border { Width = tw, Height = th, Background = new SolidColorBrush(Hex.Parse(paper.Color)), BorderBrush = UI.P["border"], BorderThickness = new Thickness(1), Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            // Double-click the swatch to change the paper's color, as in Clip Studio Paint.
+            ToolTip.SetTip(sw, "Double-click to change the paper color"); AutomationProperties.SetName(sw, $"Paper color {paper.Color}: double-click to change");
+            sw.Cursor = new Cursor(StandardCursorType.Hand); sw.Classes.Add("paper-swatch");
+            sw.DoubleTapped += (_, e) => { e.Handled = true; onPaperColor(sw); };
             var eye = Toggle(new LayerInfo("paper", "paper", "Paper", paper.Visible, false, false, 1, "Normal", 0), "visible", paper.Visible, "eye", "eyeOff", "Hide", "Show");
             eye.Margin = new Thickness(UI.S("controls.gripWidth"), 0, 0, 0);
             var g = new StackPanel { Orientation = Orientation.Horizontal, Children = { eye, sw, new TextBlock { Text = "Paper", Margin = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center, FontSize = UI.S("text.body"), Foreground = UI.P["text"] } } };

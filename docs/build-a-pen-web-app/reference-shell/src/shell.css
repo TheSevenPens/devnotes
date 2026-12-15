@@ -142,3 +142,6 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 .notice { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; max-width: 80%; padding: 6px 12px; border-radius: var(--radius);
   background: var(--c-panel-raised); border: var(--border) solid var(--c-warning); box-shadow: 0 4px 16px var(--c-shadow); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .layer-row.highlight { outline: 2px solid var(--c-warning); outline-offset: -2px; }
+/* The paper's swatch is a button (double-click to change the paper color); one color in its flyout. */
+.layer-row.paper button.swatch { padding: 0; cursor: pointer; }
+.swatch-one > .fg { display: block; width: var(--favorite-swatch); height: var(--favorite-swatch); border: var(--border) solid var(--c-border); border-radius: 3px; padding: 0; }

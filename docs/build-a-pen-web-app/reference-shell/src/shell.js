@@ -304,6 +304,7 @@ export async function createShell({ root = document.body, app, stage = '2B', spe
   const list = layerList({ stage, onSelect: id => app.setValue('layer.current', id, 'end'), onToggle: (id, kind) => app.setValue(`layer.${kind}`, id, 'end'),
     onRename: (id, name) => app.setValue('layer.name', { id, name }, 'end'), onMove: (id, target, above) => app.setValue('layer.move', { id, target, above }, 'end'),
     onMenu: (id, x, y) => menuSurface(reg.menuItems('Layer', c => c.group >= 2), { anchor: { x, y, top: y } }),
+    onPaperColor: r => paperFlyout(r),
     getThumb: (id, w, hh) => app.thumbnail?.(id, w, hh) });
   layersSec.body.append(opacity.el, list.el);
   right.append(layersSec.el);
@@ -319,6 +320,20 @@ export async function createShell({ root = document.body, app, stage = '2B', spe
   const mirrorX = vicon('view.mirrorX'), mirrorY = vicon('view.mirrorY');
   viewEl.append(vbtn('view.fit', 'Fit'), vbtn('view.actual', '100%'), vicon('view.zoomOut').el, zoomSel ?? '', vicon('view.zoomIn').el,
     vicon('view.rotateLeft').el, angle, vicon('view.rotateRight').el, mirrorX.el, mirrorY.el);
+
+  // ---- the paper color flyout: double-click the paper's swatch ----
+  function paperFlyout(r) {
+    const el = h('div', { class: 'flyout paper-flyout', role: 'dialog', 'aria-label': 'Paper color' });
+    const panel = colorPanel({ single: true, fg: snap.paper?.color ?? '#ffffff', favorites: snap.color?.favorites,
+      onColor: v => app.setValue('paper.color', v, 'end'), onFavorites: f => app.setValue('color.favorites', f, 'end') });
+    el.append(h('div', { class: 'flyout-head' }, h('span', {}, 'Paper color'), iconButton({ icon: 'close', label: 'Close (Escape)', small: true, onClick: () => fly.close() }).el), panel.el);
+    const anchor = { x: r.left, y: r.top, top: r.top, left: r.left, right: r.right, side: 'right' };
+    const fly = openSurface(el, { kind: 'flyout', anchor });
+    place(el, anchor);
+    el.style.maxHeight = host.getBoundingClientRect().height + 'px';
+    return fly;
+  }
+  shell.openPaperColor = () => paperFlyout(document.querySelector('.layer-row.paper .swatch').getBoundingClientRect());
 
   // ---- the brush settings flyout ----
   function brushFlyout() {

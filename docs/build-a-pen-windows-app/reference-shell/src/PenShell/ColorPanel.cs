@@ -166,7 +166,8 @@ public sealed class ColorPanel
     readonly Action<string> onColor; readonly Action<string?[]> onFavorites;
     int dragFrom = -1;
 
-    public ColorPanel(bool plain, Action<string>? onColor = null, Action? onSwap = null, Action<string?[]>? onFavorites = null, Log? log = null)
+    /// <param name="single">One color only (the paper's): no background color and no swap.</param>
+    public ColorPanel(bool plain, Action<string>? onColor = null, Action? onSwap = null, Action<string?[]>? onFavorites = null, Log? log = null, bool single = false)
     {
         this.plain = plain;
         this.onColor = c => { log?.Invoke("color " + c); onColor?.Invoke(c); };
@@ -196,6 +197,7 @@ public sealed class ColorPanel
         var swap = new IconButton("swap", "Swap colors (X)", onClick: onSwap);
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = UI.S("spacing.gap"), Height = 40, Classes = { "color-head" }, Children = { pair, swap.Button, hex } };
         swap.Button.VerticalAlignment = VerticalAlignment.Center; hex.VerticalAlignment = VerticalAlignment.Center; pair.VerticalAlignment = VerticalAlignment.Center;
+        if (single) { bgSwatch.IsVisible = false; swap.Button.IsVisible = false; AutomationProperties.SetName(fgSwatch, "Color"); }
 
         wheel = new HueTriangle(UI.S("controls.colorWheel.diameter")) { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4) };
         wheel.ColorPicked += (c, phase) => { fg = Hex.Of(c); ShowFg(fromWheel: true); if (phase == Phase.End) this.onColor(fg); };

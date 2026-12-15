@@ -44,7 +44,7 @@ Check T2 tests the ellipse (stretched along the tilt, round when upright); V8 on
 
 ## Each brush keeps its own settings
 
-Size, opacity, minimum width, taper and the **pressure curve** ([Editing the curve](3-pressure-and-smoothing.md#editing-the-curve)) belong to each brush. Switching brushes brings that brush's settings back, both on screen and in what it paints. Flow, spray rate and *spray while held still* belong only to the airbrush, and grain only to the pencil; show only the controls that apply to the chosen brush. Color and the view are shared by all brushes. In the reference, smoothing is shared too; giving each brush its own is an equally good choice, as long as it is written down. These settings are preferences: Undo does not touch them.
+Size, opacity, minimum width, taper and the **pressure curve** ([Editing the curve](3-pressure-and-smoothing.md#editing-the-curve)) belong to each brush. Switching brushes brings that brush's settings back, both on screen and in what it paints. Flow, spray rate and *spray while held still* belong only to the airbrush, and grain only to the pencil; show only the controls that apply to the chosen brush. Color and the view are shared by all brushes. In the reference, smoothing is shared too, but [Smoothing: what the artist feels](../../processing-pen-data/smoothing-what-the-artist-feels.md#smoothing-belongs-to-the-brush) explains why each brush should keep its own, and new builds should. These settings are preferences: Undo does not touch them.
 
 ## Hardness
 
@@ -54,6 +54,25 @@ Round brushes in painting apps have a **hardness** setting, from a crisp edge to
 * **The nominal size stays the size.** The soft edge falls off inside the brush's diameter, not outside it: the outline shows where paint ends.
 
 One way: coverage 1 out to `hardness × radius`, then a smooth fall (for example a smooth step) to 0 at the radius, with hardness 1 giving the hard one-pixel edge of the round brush. A check: at hardness 0.2, the centre pixel is at least 245 of 255, and nothing is painted beyond the radius plus one pixel.
+
+## Anti-aliasing
+
+**Anti-aliasing** softens the edge of a stroke: pixels the brush only partly covers get partial paint, so the edge looks smooth instead of stair-stepped. Artists also need to turn it **off**. With it off, every pixel is painted fully or not at all: a 1 px brush places one exact pixel, which pixel art needs and which testing needs (a check of an exact color is only possible on a whole pixel).
+
+Clip Studio Paint has four levels, *None*, *Weak*, *Middle* and *Strong*, on its pens and brushes ([its manual](https://help.clip-studio.com/en-us/manual_en/810_subtools/A.htm)); some of its tools, such as fill and gradient, only switch it on or off. Its manual does not say how wide each level's edge is, so this guide defines its own:
+
+| Level | The soft edge | In the reference |
+| --- | --- | --- |
+| None | None: a pixel is covered if its centre is inside the circle | width 0 |
+| Weak | Half a pixel | width 0.5 |
+| Medium (the default) | One pixel: the reference's round brush before this setting existed | width 1 |
+| Strong | Two pixels | width 2 |
+
+The edge is centred on the circle's edge, so the brush keeps its size at every level. **Anti-aliasing is not hardness:** hardness (above) is a soft falloff *inside* the brush, for an airbrushed look; anti-aliasing is only how the very edge meets the pixel grid. A hard brush with anti-aliasing at None is the sharpest edge there is.
+
+It belongs to each brush, and applies to the round brush and the eraser. The pencil keeps its own grainy edge, and the airbrush is soft by nature.
+
+**Checks:** AA1, a 1 px dab on a pixel's centre at None sets exactly that pixel, and a 7 px dab sets only whole pixels; AA2, the number of partly covered pixels at the edge of a 20 px dab is 0 at None and grows from Weak to Medium to Strong.
 
 ## The brush preview
 

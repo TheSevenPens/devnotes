@@ -80,7 +80,8 @@ public sealed partial class ShellView
             onMenu: (id, p) => OpenLayerMenuAt(p),
             onRename: (id, name) => app.SetValue("layer.name", (id, name), Phase.End),
             onMove: (id, target, above) => app.SetValue("layer.move", (id, target, above), Phase.End),
-            getThumb: (id, w, h) => app.Thumbnail(id, w, h));
+            getThumb: (id, w, h) => app.Thumbnail(id, w, h),
+            onPaperColor: c => PaperFlyout(c));
         DockPanel.SetDock(layerOpacity.Root, Dock.Top);
         layersSec.Body.Children.Add(layerOpacity.Root);
         layersSec.Body.Children.Add(new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = layerList.Root });
@@ -189,6 +190,33 @@ public sealed partial class ShellView
         var r = RectIn(LeftDock);
         fly = OpenSurfaceControl(el, "flyout", new Rect(r.Left, r.Top, r.Width, r.Height), beside: true);
         fly.Redraw = Draw;
+    }
+
+    /// <summary>The paper color flyout: double-click the paper's swatch. Public for tests.</summary>
+    public Control? PaperFlyoutControl { get; private set; }
+    public void OpenPaperColor() { var sw = layerList?.Root.GetVisualDescendantsOfType<Border>().FirstOrDefault(b => b.Classes.Contains("paper-swatch")); if (sw != null) PaperFlyout(sw); }
+
+    void PaperFlyout(Control swatch)
+    {
+        var panel = new ColorPanel(false, onColor: v => app.SetValue("paper.color", v, Phase.End), onFavorites: f => app.SetValue("color.favorites", f, Phase.End), single: true);
+        panel.Update(new ColorInfo(snap.Paper?.Color ?? "#ffffff", "#ffffff", snap.Color?.Favorites ?? new string?[8]));
+        Surface? fly = null;
+        var head = new DockPanel { Height = T.Size("controls.sectionHeader") };
+        var close = new IconButton("close", "Close (Escape)", small: true, onClick: () => { if (fly != null) CloseFrom(fly); });
+        DockPanel.SetDock(close.Button, Dock.Right);
+        head.Children.Add(close.Button);
+        head.Children.Add(new TextBlock { Text = "Paper color", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        var el = new Border
+        {
+            Classes = { "flyout", "paper-flyout" }, Width = T.Size("controls.flyoutWidth"), Background = Palette["panelRaised"], BorderBrush = Palette["border"], BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(T.Size("spacing.radius")), Padding = new Thickness(T.Size("spacing.dockPadding"), 0, T.Size("spacing.dockPadding"), T.Size("spacing.dockPadding")),
+            BoxShadow = new BoxShadows(new BoxShadow { OffsetY = 4, Blur = 16, Color = T.Color(ResolvedTheme, "shadow") }),
+            Child = new StackPanel { Children = { head, panel.Root } },
+        };
+        AutomationProperties.SetName(el, "Paper color");
+        var r = RectIn(swatch);
+        fly = OpenSurfaceControl(el, "flyout", new Rect(r.Left, r.Top, r.Width, r.Height), beside: true);
+        PaperFlyoutControl = el;
     }
 
     (Control row, Action<SettingInfo> update) SettingControl(SettingInfo st)
