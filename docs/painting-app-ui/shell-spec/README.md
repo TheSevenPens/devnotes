@@ -294,11 +294,29 @@ Every shell is measured against this page by the same checks, at the reference w
 | C14 | The status bar starts with the document's exact size, `W × H px`, equal to the snapshot's `documentSize` |
 | C15 | Paint / erase ends at the brush panel's right edge |
 
+## Platform conventions
+
+The spec describes one shell, and most of it holds on every platform. Where a platform has a firm convention of its own for **where** a command lives or **which key** runs it, the platform's convention wins, and the command, its label and its stage stay as the spec gives them. People use an app on a platform the way that platform has taught them.
+
+**macOS:**
+
+* **The menu bar** is the Mac's, at the top of the screen, not a row in the window. The window has no menu row, and C1's menu bar height does not apply: the canvas gets the 28 points.
+* **The app menu** comes first, named after the app, and holds **Quit** (⌘Q) and, when the app has them, About and Settings. File, Edit, Layer, Select, View and Help follow it, as commands.json orders them. **Help** keeps the Mac's search field, which macOS adds itself.
+* **Keys:** Ctrl becomes ⌘ (Command) in every shortcut, so Ctrl+Z is ⌘Z and Ctrl+Shift+Z is ⇧⌘Z. Keys with no Ctrl stay as they are.
+* **Close:** ⌘W closes the current document, as Close does on other platforms with Ctrl+W.
+
+**Windows and Linux:** the spec as written.
+
+**The web:** the spec as written, with the browser's reserved keys noted in [per framework](#per-framework).
+
+A conformance check that measures something a convention moved (C1's menu bar, say) is reported as *moved by the platform's convention*, not as a failure.
+
 ## Per framework
 
 | Framework | Notes |
 | --- | --- |
 | **Web** (the first shell) | Units are CSS pixels. Tokens become CSS custom properties; surfaces use `position: fixed`; browser keys that cannot be taken (Ctrl+N, Ctrl+W, Ctrl+Tab in a normal tab) still have their menu items and buttons |
 | **Avalonia** ([the Avalonia shell](../../build-a-pen-windows-app/reference-shell/README.md)) | Units are DIPs. Fluent theme at compact density, with its slider sizes set from the tokens. The shell's own buttons use a plain template of their own, so the Fluent theme's button styles cannot paint over them. Surfaces are drawn in a layer over the whole window, not as popups: they stay inside the window, and a transparent layer under them catches the tap that closes them |
+| **AppKit** (macOS) | Units are points. The menus are the Mac's own `NSMenu`, in the menu bar ([platform conventions](#platform-conventions)). Docks, tabs and the status bar are AppKit views sized from the tokens; surfaces are views over the window's content, not separate windows. No shell is supplied yet: the first Mac run builds one ([the Mac track](../../build-a-pen-mac-app/README.md)) |
 | **WinUI 3** | Units are DIPs. The default control styles are larger than the tokens: set the sizes through resources ([devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117)) |
 | **GPUI and others** | Units are the framework's logical pixels. The spec is the same; how to meet it goes here when a shell is built |
