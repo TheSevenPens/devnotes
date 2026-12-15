@@ -24,6 +24,10 @@ This is the first ready-made **shell**: the painting app's window (menu bar, tab
 | `src/shell.css` | Every style, using only those custom properties for sizes and colors |
 | `src/demo-app.js` | The demo app |
 | `src/gallery.js` | The gallery page's code |
+| `bench.mjs` | The benchmark runner, in headless Chromium ([below](#the-benchmark)) |
+| `src/replay.js` | Plays a recorded stroke into the canvas host as pen events |
+| `src/bench.js` | The benchmark's part inside the page |
+| `src/bench-host.js` | A stand-in for the shell, for the benchmark on a page with no shell (stages 0 and 1) |
 
 Here in the guide, the shell's pages read `tokens.json` and `commands.json` from `painting-app-ui/shell-spec/`. The color panel uses `src/picker/`, a copy of the [color picker reference](../../painting-app-ui/colour-picker-reference/README.md)'s code, which the conformance check compares with the original. So **serve the `docs/` folder**, not this one:
 
@@ -71,6 +75,28 @@ Results, December 2026, headless Chromium:
 | `minCut` | the status bar is wider than the minimum window | C11 |
 | `keysInFields` | shortcuts work while typing in a field | C12 |
 | `rebuildRows` | the brush panel's rows are built again on every tool or brush switch | C13 |
+
+## The benchmark
+
+The shell comes with [the benchmark](../../painting-app-ui/shell-spec/benchmark.md): fixed recorded strokes, a replay that plays them into the canvas host as pen events, and a runner that measures every workload the same way and writes one JSON result file.
+
+* **`src/replay.js`** plays a recording (Stroke Corpus's format) into the canvas host, at its own timing, with pressure, tilt and twist. The app behind the shell sees what a live pen would send.
+* **`src/bench.js`** is the runner's part inside the page: it plays one workload and records every frame time, the app's work per frame, the revision around each stroke, and focus changes.
+* **`src/bench-host.js`** stands in for the shell on a page that has none yet (stages 0 and 1).
+* **`bench.mjs`** (Node and Playwright) serves the app, runs the workloads, judges them, prints a summary and writes the result file. Exit code 0: every judged trial passed; 1: one failed; 2: it could not run.
+
+```
+node bench.mjs                                  # the reference painting app, every workload, one trial
+node bench.mjs --gate                           # five trials in a row: the speed gate
+node bench.mjs --workloads fast,sustained       # only these
+node bench.mjs --stage 2A --scale 2 --out r.json
+node bench.mjs --root <the repository> --page /stage-2b/ --spec <the repository>/shell/spec/
+node bench.mjs --faults                         # its own test: each fault fails the right check
+```
+
+The app adds two things to the contract: `revision` in the snapshot, and `shell.frameWork(ms)` after each frame it draws. The reference painting app and the demo app both do.
+
+**In this container** (headless Chromium, no GPU, software rendering with llvmpipe), the results are not hardware results: the runner says so in the file and in its summary. They show the runner works, not how fast the app is on a real machine.
 
 ## What the gallery found
 

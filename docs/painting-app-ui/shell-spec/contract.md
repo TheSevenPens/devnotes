@@ -58,6 +58,7 @@ A plain object. Every field is optional, so a stage supplies only what it has; t
 {
   stage: "2B",
   documents: [{ id, name, dirty }], currentDocumentId,
+  revision: 128,                                        // history steps ever added (below)
   view: { zoom, angle, mirrorX, mirrorY },             // zoom as a fraction: 1 is 100%
   tool: "brush",                                        // a value of the "tool" choice
   brushes: [{ id, name, icon, erases }], currentBrushId, paintOrErase: "paint",
@@ -77,6 +78,8 @@ A plain object. Every field is optional, so a stage supplies only what it has; t
 
 `changed` on a layer is a counter the app increases whenever its pixels change; the shell asks for a new thumbnail when it moves.
 
+**`revision`** is a whole number that goes up by exactly one each time a step is added to the history, in any document. Undo and redo add none, and it never goes down, even when old steps are dropped to stay within the memory budget. [The benchmark](benchmark.md) reads it to prove that a timed stroke added exactly one step: the history's length cannot show that, because it stops growing once steps are dropped. Optional: without it, the benchmark reports commits as not proved.
+
 ## What the app tells the shell
 
 | Call | Meaning |
@@ -87,6 +90,7 @@ A plain object. Every field is optional, so a stage supplies only what it has; t
 | `ask(title, text, choices)` | A question dialog; `choices` are button labels, the first is the default. Returns the chosen label, or null for Escape |
 | `openSurface(id)` | Open a shell surface the app needs, such as the brush settings flyout |
 | `pickFile({ save, types, suggestedName })` | The platform's file dialog. Returns a file reference, or null. The shell owns dialogs; the app owns what is in the file |
+| `frameWork(ms)` | The app's own work on the frame it has just drawn, in milliseconds, measured by the app around its frame code. Call it once per frame the app draws. [The benchmark](benchmark.md) uses it to tell a late frame the app caused from one caused below it. Optional (`IShell.FrameWork(double ms)` in Avalonia) |
 
 The app never reaches into the shell's controls, and the shell never reaches into the app's state: both go through these calls.
 

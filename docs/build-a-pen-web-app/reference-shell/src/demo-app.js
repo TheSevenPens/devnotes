@@ -33,7 +33,7 @@ export function createDemoApp() {
   const cur = () => s.layers.find(l => l.id === s.current);
   const brush = () => s.brushes.find(b => b.id === s.brush);
   const tell = parts => shell?.changed(parts);
-  const push = step => { s.undo.push(step); if (s.undo.length > 30) s.undo.shift(); s.redo = []; tell(['commands', 'layers']); };
+  const push = step => { s.revision = (s.revision ?? 0) + 1; s.undo.push(step); if (s.undo.length > 30) s.undo.shift(); s.redo = []; tell(['commands', 'layers']); };
 
   // ---- the view ----
   const matrix = () => {
@@ -52,7 +52,7 @@ export function createDemoApp() {
     c.globalAlpha = 1;
   }
   let drawQueued = false;
-  const redraw = () => { if (drawQueued) return; drawQueued = true; requestAnimationFrame(() => { drawQueued = false; draw(); }); };
+  const redraw = () => { if (drawQueued) return; drawQueued = true; requestAnimationFrame(() => { drawQueued = false; const t0 = performance.now(); draw(); shell?.frameWork?.(performance.now() - t0); }); };
 
   // ---- painting ----
   let stroke = null;
@@ -193,7 +193,7 @@ export function createDemoApp() {
       const settings = Object.entries(b.settings).map(([k, v]) => ({ path: 'brush.' + k, label: SETTING[k].label, kind: SETTING[k].kind ?? 'slider', value: v, min: SETTING[k].min, max: SETTING[k].max, unit: SETTING[k].unit, promoted: (s.promoted[b.id] ?? []).includes(k) }));
       const L = cur();
       return {
-        documents: [{ id: 'd1', name: 'Untitled', dirty: s.undo.length > 0 }], currentDocumentId: 'd1',
+        documents: [{ id: 'd1', name: 'Untitled', dirty: s.undo.length > 0 }], currentDocumentId: 'd1', revision: s.revision ?? 0,
         view: { zoom: s.view.zoom, angle: s.view.angle, mirrorX: s.view.mirrorX, mirrorY: s.view.mirrorY },
         tool: s.tool, brushes: s.brushes.map(({ id, name, icon, erases }) => ({ id, name, icon, erases: !!erases })), currentBrushId: s.brush, paintOrErase: s.paintOrErase,
         settings, color: { fg: s.fg, bg: s.bg, favorites: s.favorites },

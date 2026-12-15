@@ -249,6 +249,11 @@ export async function createShell({ root = document.body, app, stage = '2B', spe
   shell.notice = notice;
   shell.error = (title, text) => dialog(title, text, ['OK']);
   shell.ask = (title, text, choices) => dialog(title, text, choices);
+  // The app's own work in each frame it draws, in ms, for the benchmark runner (benchmark.md).
+  // Kept as [when, ms] pairs; the runner reads the pairs inside each frame interval.
+  const workLog = [];
+  shell.frameWork = ms => { workLog.push([performance.now(), ms]); if (workLog.length > 40000) workLog.splice(0, 20000); };
+  shell.workSince = t => workLog.filter(w => w[0] >= t);
   shell.openSurface = id => SHELL_RUNS[id === 'brushSettings' ? 'brush.settings' : id]?.();
   shell.pickFile = ({ save = false, types = [], suggestedName = '' } = {}) => new Promise(resolve => {
     if (save) { resolve({ name: suggestedName }); return; }     // the web saves by download

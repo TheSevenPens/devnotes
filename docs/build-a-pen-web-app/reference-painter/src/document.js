@@ -243,7 +243,12 @@ export class PaintDocument {
     return [...this.undoStack, ...this.redoStack].reduce((n, s) => n + PaintDocument.bytesOf(s), 0);
   }
 
+  // revision counts every step ever added to the history, and only goes up: undo and redo
+  // add none. A benchmark reads it to prove a stroke added exactly one (the shell's contract).
+  revision = 0;
+
   #record(step) {
+    this.revision++;
     this.undoStack.push(step);
     this.redoStack.length = 0;
     // Forget the oldest steps when undo grows past its memory budget. The newest step is
