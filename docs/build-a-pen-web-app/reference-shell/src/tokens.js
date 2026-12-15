@@ -1,10 +1,12 @@
-// Load the shell spec's two files, and turn the tokens into CSS custom properties.
-// The spec lives in painting-app-ui/shell-spec/, so serve the docs/ folder (see README).
-export const SPEC = new URL('../../../painting-app-ui/shell-spec/', import.meta.url);
+// Load the shell spec's files, and turn the tokens into CSS custom properties.
+// In an app, the spec's files sit in spec/ beside this src/ folder (shell/src and shell/spec):
+// that is the default. Here in the guide they are in painting-app-ui/shell-spec/, which the
+// guide's own pages pass as `base` (and serve the docs/ folder: see README).
+export const GUIDE_SPEC = new URL('../../../painting-app-ui/shell-spec/', import.meta.url);
 
-export async function loadSpec() {
-  const [tokens, commands] = await Promise.all(['tokens.json', 'commands.json'].map(f => fetch(new URL(f, SPEC)).then(r => {
-    if (!r.ok) throw new Error(`could not load ${f}: ${r.status}`);
+export async function loadSpec(base = new URL('../spec/', import.meta.url)) {
+  const [tokens, commands] = await Promise.all(['tokens.json', 'commands.json'].map(f => fetch(new URL(f, base)).then(r => {
+    if (!r.ok) throw new Error(`could not load ${f} from ${base}: ${r.status}`);
     return r.json();
   })));
   return { tokens, commands };

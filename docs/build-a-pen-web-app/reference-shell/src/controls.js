@@ -2,8 +2,10 @@
 // returns { el, update(...) }. None knows about the app: they report what the artist did
 // through callbacks, and every report also goes to `log` (the galleries show it).
 import { icon } from './icons.js';
-import { ColorPicker } from '../../../painting-app-ui/colour-picker-reference/src/picker.js';
-import { hexToRgb, rgbToHex } from '../../../painting-app-ui/colour-picker-reference/src/colour.js';
+// The color picker reference's code (painting-app-ui/colour-picker-reference), copied unchanged
+// so the shell is one folder; the conformance check compares the copies with the originals.
+import { ColorPicker } from './picker/picker.js';
+import { hexToRgb, rgbToHex } from './picker/colour.js';
 
 const h = (tag, props = {}, ...kids) => {
   const el = document.createElement(tag);

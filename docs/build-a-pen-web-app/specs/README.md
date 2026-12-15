@@ -11,6 +11,21 @@ They are written for the agent-build tests (an AI agent given a brief and the gu
 * **The agent's time should go into the pen work, not into designing a UI.** Without a spec, every agent invents its own layout, and reviews get spent on layout and taste instead of on pen input, rendering and speed.
 * **Builds should be comparable.** Two agents given the same spec can be judged against the same list.
 
+## The window is given
+
+From stage 2A, the app's window is **not** built by the agent. Each platform has a ready-made **shell**, built to [the shell spec](../../painting-app-ui/shell-spec/README.md): the menu bar, tab strip, docks, status bar, menus, flyouts, dialogs, keys and themes. The agent copies it into the repository and builds the app behind it, through [the contract between the shell and the app](../../painting-app-ui/shell-spec/contract.md).
+
+| Platform | Shell | Its checks |
+| --- | --- | --- |
+| Web | [The web shell](../reference-shell/README.md): copy `src/` (not `demo-app.js` or `gallery.js`) into `shell/src/`, and the spec's three JSON files into `shell/spec/` | `conformance.mjs --root <the repository> --page /stage-2b/ --tokens <the repository>/shell/spec/tokens.json --stage 2B` |
+| Windows | [The Avalonia shell](../../build-a-pen-windows-app/reference-shell/README.md): reference `PenShell`, and `PenShell.Conformance` from the tests | `Checks.Run` on the app, for C1 to C13 |
+
+The rules:
+* **Do not change the shell's files.** If it is wrong for your app, or a check fails because of the shell, say so in the step's comment and on [devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117). The fix goes into the shell, for everyone.
+* **C1 to C13 pass at the end of every stage from 2A,** with your app behind the shell, in both themes. They are part of the stage's checks.
+* **The shell is the one piece of the guide's code you use.** The rule below against using reference apps still holds for everything else.
+* **Stage 1 has no shell.** It is a single page with its own small layout, as its spec says.
+
 | Spec | What gets built | Purpose |
 | --- | --- | --- |
 | [Stage 1: pen tester](stage-1-pen-tester.md) | A page that shows whether a pen works, and what it sends | Prove the pen kernel: input, contact, mapping and rendering, fast and reliable |
@@ -35,7 +50,7 @@ A brief (a GitHub issue) gives the background, links the specs, says how the wor
 
 **Each stage continues from the agent's own previous stage.** 2A starts from the agent's stage 1 code at its `stage-1-done` tag, and 2B from 2A's `stage-2a-done`; each adds to what is there. The brief names the tag to start from. The rules:
 
-* Reuse only **your own** earlier code, never another agent's and never the guide's reference apps.
+* Reuse only **your own** earlier code, never another agent's and never the guide's reference apps (the shell is the one exception: [The window is given](#the-window-is-given)).
 * If you find a bug in an earlier stage, fix it openly: say what it was in that stage's comment, and rerun that stage's checks.
 * Now and then, when Part 1 of the guide has changed a lot, a brief asks for a **fresh run** from nothing instead. It will say so.
 
@@ -54,6 +69,7 @@ stage-2a/
 stage-2b/
   index.html           the painting app
   ...
+shell/                 the ready-made shell, copied unchanged: shell/src/, and the spec's files in shell/spec/
 shared/                code used by more than one stage (see below)
 test/                  the test harness: self-test runner, trusted pen input, speed timing
 README.md              what this is, how to run it, how to run the checks

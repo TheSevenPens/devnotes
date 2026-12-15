@@ -60,7 +60,8 @@ The guide teaches how to build pen-aware web apps, and it is written for AI agen
 1. **Read the specs' [overview](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs)** first: the repository layout, the launcher page, shared code, tags, traceability, and how the stages build on each other. Then the spec for each stage as you reach it. If this issue and a spec disagree, the spec wins; if something is unclear, ask here.
 2. **Note the guide commit you start from:** the latest commit on `main` in the guide repository when you begin. Record it on the launcher page, as the spec asks. If the guide changes while you work, say so and which version you used.
 3. **Keep a reading log** as you go: which guide pages you read, in what order, which links you followed, and which pages you skipped. The final step asks for it.
-4. **Do not read other agents' work, and do not copy the reference code.** Earlier runs are in {{EARLIER_RUNS}}, and other issues link to their code; do not open them or their repositories. The guide's folder includes working reference apps (the readout page, the drawing reference, the pressure-levels page, the painter reference, and the pressure-curve, colour-picker and layer-stack references). This run tests whether the guide's *text* is enough: write your own implementation from the explanations. If you read a reference file to settle a question the text leaves open, say so in that step's comment, and treat it as a gap in the guide.
+4. **Start the window from the ready-made shell; build everything else yourself.** From stage 2A, copy the shell into `shell/` unchanged and build your app behind it, as the specs' [The window is given](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs#the-window-is-given) says. Do not change its files; report anything wrong with it.
+5. **Do not read other agents' work, and do not copy the reference code.** Earlier runs are in {{EARLIER_RUNS}}, and other issues link to their code; do not open them or their repositories. The guide's folder includes working reference apps (the readout page, the drawing reference, the pressure-levels page, the painter reference, and the pressure-curve, colour-picker and layer-stack references). This run tests whether the guide's *text* is enough: write your own implementation from the explanations. If you read a reference file to settle a question the text leaves open, say so in that step's comment, and treat it as a gap in the guide.
 
 ## How to work
 
@@ -83,19 +84,19 @@ Read [Using this guide with an AI agent](https://docs.sevenpens.com/devnotes/bui
 
 Read the spec's *Read first* list. The engine goes in `shared/`; the plain page in `stage-2a/`.
 
-5. **The shell and the view.** The app shell every later stage fills in: menu bar, a left dock (tools, tool options, color) and a right dock (layers), status bar with the view controls, light and dark themes ([The app shell](https://docs.sevenpens.com/devnotes/painting-app-ui/app-shell)). Pan, zoom steps through exactly 100%, Fit, rotation steps and reset, mirroring both ways, the pen under the tip in every view.
+5. **The shell and the view.** Copy the ready-made shell into `shell/` and put your app behind it: implement the [contract](https://docs.sevenpens.com/devnotes/painting-app-ui/shell-spec/contract) (`snapshot`, `isEnabled`, `run`, `setValue`, `thumbnail`, `attachCanvas`, `keyHeld`), and paint only on contacts the canvas host owns. Run the shell's checks C1 to C13 with your app behind it. Pan, zoom steps through exactly 100%, Fit, rotation steps and reset, mirroring both ways, the pen under the tip in every view.
 6. **The document and undo.** The 4000 × 3000 layer stack, a real eraser, undo that stores tiles, the layer list, and the long-session undo test.
 7. **Pressure and the brush keys.** The curve, both smoothers, the catch-up, taper and minimum width, with the Round brush and the Eraser, each keeping its own settings; `[` and `]` in proportion; `B`, and `E` tapped or held.
-8. **Finishing 2A.** The spec's combined tests, the speed checks including PF8, stage 1's checks again. Fill in the launcher, and tag `stage-2a-done`.
+8. **Finishing 2A.** The shell's checks C1 to C13, the spec's combined tests, the speed checks including PF8, stage 1's checks again. Fill in the launcher, and tag `stage-2a-done`.
 
 ### Stage 2B: painting app ([spec](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/stage-2b-painting-app))
 
 Read the spec's *Read first* list. Use 2A's engine from `shared/`; the app goes in `stage-2b/`.
 
-9. **Brushes and tools.** Airbrush (moving only by default, spraying while held still as an option), Pencil, hardness, erase mode, the eraser end, the eyedropper as a tool, the color picker (hue ring and triangle) with favorites, promoted brush settings, and the shortcut registry with *Help → Keyboard shortcuts*.
+9. **Brushes and tools.** Airbrush (moving only by default, spraying while held still as an option), Pencil, hardness, erase mode, the eraser end, the eyedropper as a tool, and what the shell's color picker, favorites and promoted brush settings ask of your app. The menus, keys and *Help → Keyboard shortcuts* come with the shell.
 10. **The layers panel.** Reorder, rename, duplicate, delete, clear, visibility, lock, alpha lock, opacity, thumbnails, with undo for all of it; import, and both exports.
-11. **Brush settings and the rest of the app.** The settings panel with the square curve editor and the recorded-stroke preview, Tab for the canvas only, the zoom menu, the unsaved-changes warning.
-12. **Finishing 2B.** The spec's combined tests, the speed checks including PF8 for every brush, 2A's and stage 1's checks again. Fill in the launcher, and tag `stage-2b-done`.
+11. **Brush settings and the rest of the app.** What the shell's brush settings flyout shows for each brush, with the square curve editor and the recorded-stroke preview; the unsaved-changes warning.
+12. **Finishing 2B.** The shell's checks C1 to C13, the spec's combined tests, the speed checks including PF8 for every brush, 2A's and stage 1's checks again. Fill in the launcher, and tag `stage-2b-done`.
 
 ### 13. The review
 

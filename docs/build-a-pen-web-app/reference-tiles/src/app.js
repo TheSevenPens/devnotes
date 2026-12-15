@@ -24,7 +24,7 @@ export async function run() {
   log('counted');
 
   // 2. This machine.
-  const m = await measure({ quick: q.has('quick'), log });
+  const m = await measure({ quick: q.has('quick'), power: q.get('power'), log });
   md.push('', '### What one tile costs here (ms)', '', '| Way | ' + SIZES.join(' | ') + ' | per call | per million pixels |', '|' + ' --- |'.repeat(SIZES.length + 3));
   for (const way of ['cpu', 'canvas', 'webgpu', 'draw']) {
     if (!Object.keys(m.raw[way]).length) { md.push(`| ${way} | ` + SIZES.map(() => '–').join(' | ') + ' | not available | |'); continue; }

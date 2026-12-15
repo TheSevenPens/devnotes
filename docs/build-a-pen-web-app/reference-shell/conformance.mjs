@@ -7,6 +7,12 @@
 //   node conformance.mjs --shots DIR     save a screenshot of each run
 //
 // It serves the docs/ folder itself, because the shell reads the spec's files from there.
+//
+// An app built behind the shell runs the same checks on itself:
+//   node conformance.mjs --root ../my-app --page /stage-2b/ --tokens ../my-app/shell/spec/tokens.json
+// The page must set window.shell (what createShell returned) and window.app (the app), set
+// document.documentElement.dataset.ready when it has started, and take ?theme=light|dark.
+// --faults is for this shell's own test and needs this folder's index.html.
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -18,17 +24,19 @@ const docs = path.resolve(here, '../..');
 const args = process.argv.slice(2);
 const opt = (name, d) => { const i = args.indexOf(name); return i < 0 ? d : args[i + 1]; };
 const STAGE = opt('--stage', '2B'), SHOTS = opt('--shots', null), FAULTS = args.includes('--faults');
+const ROOT = path.resolve(opt('--root', docs)), PAGE = opt('--page', '/build-a-pen-web-app/reference-shell/');
+const TOKENS = path.resolve(opt('--tokens', path.join(docs, 'painting-app-ui/shell-spec/tokens.json')));
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = http.createServer((q, r) => {
-  let p = path.join(docs, decodeURIComponent(new URL(q.url, 'http://x').pathname));
-  if (!p.startsWith(docs)) { r.writeHead(403); r.end(); return; }
+  let p = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname));
+  if (!p.startsWith(ROOT)) { r.writeHead(403); r.end(); return; }
   if (p.endsWith(path.sep)) p += 'index.html';
   fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(p)] ?? 'application/octet-stream' }); r.end(d); });
 });
 await new Promise(ok => server.listen(0, ok));
-const BASE = `http://localhost:${server.address().port}/build-a-pen-web-app/reference-shell/`;
-const tokens = JSON.parse(fs.readFileSync(path.join(docs, 'painting-app-ui/shell-spec/tokens.json'), 'utf8'));
+const BASE = `http://localhost:${server.address().port}${PAGE}`;
+const tokens = JSON.parse(fs.readFileSync(TOKENS, 'utf8'));
 const browser = await chromium.launch();
 
 async function open({ theme = 'dark', scale = 1, width = 1240, height = 800, fault = '' } = {}) {
@@ -58,7 +66,7 @@ const CHECKS = {
   },
   async C2(page) {   // menus match the command file
     return page.evaluate(async () => {
-      const { showKey } = await import('./src/commands.js');
+      const showKey = shell.showKey;
       const f = [], reg = shell.registry;
       const shown = [...document.querySelectorAll('.menubar > button')].map(b => b.dataset.menu);
       if (shown.join() !== reg.menus().join()) f.push(`menu bar is ${shown}, not ${reg.menus()}`);
@@ -232,13 +240,22 @@ async function iconsMatchSpec(page) {
   });
 }
 
+// The shell's copy of the color picker reference is the same as the original.
+function pickerCopiesMatch() {
+  const f = [];
+  for (const n of ['picker.js', 'colour.js'])
+    if (fs.readFileSync(path.join(here, 'src/picker', n), 'utf8') !== fs.readFileSync(path.join(docs, 'painting-app-ui/colour-picker-reference/src', n), 'utf8')) f.push(`src/picker/${n} differs from the color picker reference`);
+  return f;
+}
+
 async function runAll(o) {
   const { page, ctx, errors } = await open(o), result = {};
   for (const [id, check] of Object.entries(CHECKS)) {
     try { result[id] = await check(page); } catch (e) { result[id] = ['threw: ' + e.message.split('\n')[0]]; }
     await escape(page);
   }
-  result.icons = await iconsMatchSpec(page);
+  result.copies = ROOT === docs ? pickerCopiesMatch() : [];
+  result.icons = ROOT === docs && PAGE.includes("reference-shell") ? await iconsMatchSpec(page) : [];   // this shell's own files
   if (errors.length) result.errors = errors;
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${STAGE}-${o.theme}-${o.scale}${o.fault ? '-' + o.fault : ''}.png`) }); }
   await ctx.close();

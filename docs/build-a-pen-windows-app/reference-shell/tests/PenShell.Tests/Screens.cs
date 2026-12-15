@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using PenShell.Conformance;
 using Xunit;
 
 namespace PenShell.Tests;
@@ -12,7 +13,7 @@ public class Screens
     [InlineData("2A", "dark"), InlineData("2B", "dark"), InlineData("2B", "light"), InlineData("4A", "dark")]
     public void Window(string stage, string theme)
     {
-        var o = Opened.Open(stage, theme);
+        var o = Demo.Open(stage, theme);
         o.Drag(new(400, 300), new(800, 420));
         o.Shot(Path.Combine(Dir, $"shell-{stage}-{theme}.png"));
         o.Shell.OpenMenu("Layer"); o.Settle();

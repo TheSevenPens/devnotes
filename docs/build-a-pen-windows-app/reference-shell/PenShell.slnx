@@ -3,6 +3,7 @@
     <Project Path="src/PenShell/PenShell.csproj" />
     <Project Path="src/PenShell.Demo/PenShell.Demo.csproj" />
     <Project Path="src/PenShell.Gallery/PenShell.Gallery.csproj" />
+    <Project Path="src/PenShell.Conformance/PenShell.Conformance.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PenShell.Tests/PenShell.Tests.csproj" />

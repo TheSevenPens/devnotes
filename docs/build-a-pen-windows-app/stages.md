@@ -28,6 +28,8 @@ description: The stages for the Windows track - what changes in each web stage s
 
 ## Layout
 
+**From stage 2A, the window is the ready-made [Avalonia shell](reference-shell/README.md)**: reference its `PenShell` project, put your app behind it ([the contract](../painting-app-ui/shell-spec/contract.md)), and do not change its files ([The window is given](../build-a-pen-web-app/specs/README.md#the-window-is-given)). It already meets the sizes below; its checks C1 to C13 (`PenShell.Conformance`) pass with your app behind it at the end of every stage. What follows still applies to stage 1, which has no shell, to any control your app adds inside the canvas, and to judging the shell itself.
+
 A full list of controls and a working canvas are not enough: the first Windows build had every control and still wasted space, with controls much larger than a desktop painting app's, values hidden behind steppers, and the Layers section floating halfway down a dock. **Layout is a condition for passing each stage.** These sizes come from the compact layouts Seven reviewed and approved in that run ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)); the [shell spec](../painting-app-ui/shell-spec/README.md) now fixes every size for every framework, and [the Avalonia shell](reference-shell/README.md) is built to it ([devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117)).
 
 **How to measure.** Measure the window's client area, without the borders Windows draws. Sizes are in DIPs (CSS pixels on the web). Start from the default text size, every default section open, and no saved preferences. Allow one DIP for rounding. Drawing fidelity is measured separately, in device pixels ([The surface and the display](1-surface-and-display.md)).
@@ -71,7 +73,7 @@ Test each control there, outside the app, then in the app. Galleries catch layou
 
 **Stage 1: pen tester.** The readouts gain what Windows has and the browser hides: the **input API** in use, with a selector (Wintab or Avalonia Pointer, [Live input](2-live-input.md#which-input-api)); desktop X and Y with their fractions as well as canvas X and Y; raw pressure and `MaxPressure` as well as 0 to 1; all three barrel buttons on Wintab; the cursor (pen or eraser) and proximity. The status line also says "Wintab: no driver" when Wintab is chosen and missing. The tilt direction readout uses the specs' angle, converted from WinPenKit's ([Live input](2-live-input.md#from-desktop-pixels-to-the-document)). The checks gain WS1 to WS5, WI1 to WI6 and WP1 to WP8, and the stage 1 layout above. Who it is for is the same: someone told "open this and see whether you can draw". It must start with nothing installed but the .NET runtime, or publish as one self-contained `.exe` (say which).
 
-**Stage 2A: painter engine.** The view, document, undo and pressure are the core's, and their checks port by ID. The layout above starts here: build the docks compact from the first step of 2A, not as a fix at the end.
+**Stage 2A: painter engine.** The view, document, undo and pressure are the core's, and their checks port by ID. The window is the Avalonia shell from the first step of 2A; your app supplies the snapshot it shows.
 
 **Stage 2B: painting app.** Keys: the app owns every key, so the shortcuts the browser takes (Ctrl+N, Ctrl+W, Ctrl+T, F11) can be used, and Alt opens the menu bar. *Import layer* and *Export PNG* use the storage provider's dialogs ([Files and autosave](4-files-and-autosave.md)); "ask the browser to warn before leaving" becomes `Window.Closing`. The layer menu opens by right-click, and by long press in the docks ([Live input](2-live-input.md#windows-own-pen-behaviours)). Also:
 
@@ -138,7 +140,8 @@ A **fresh run**: stages 1, 2A and 2B, in order, in the app repository, which is 
 1. **Read the Windows track's [overview](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app)**, then [The solution](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/0-the-solution) and [Stages and the brief](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/stages), then the specs' [overview](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs) and each stage's spec as you reach it. If this issue, the Windows track and a spec disagree, the Windows track wins over the spec on anything about the platform, and the spec wins on what to build; if something is unclear, ask here.
 2. **Note the guide commit you start from** and record it in `LAUNCHER.md`, as on the web. Note WinPenKit's commit too (the submodule records it).
 3. **Keep a reading log**: which pages you read, in what order, and which you skipped.
-4. **Do not read other agents' work, and do not copy the reference code.** Earlier runs are in {{EARLIER_RUNS}}; do not open them or their repositories. The guide's reference folders hold working JavaScript; their `test.mjs` files are the checks you port by ID ([Testing](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/5-testing#the-core-checks-ported-by-id)), and their fixtures are yours to copy. Write your own implementation from the explanations. If you read a reference's code to settle a question the text leaves open, say so, and treat it as a gap in the guide.
+4. **From stage 2A, the window is the ready-made [Avalonia shell](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/reference-shell)**, in this repository's `docs/build-a-pen-windows-app/reference-shell/`. Copy `src/PenShell` and `src/PenShell.Conformance` into your solution unchanged, and build your app behind it. If it is wrong for your app, report it here; do not patch it.
+5. **Do not read other agents' work, and do not copy the reference code** (the shell is the one exception). Earlier runs are in {{EARLIER_RUNS}}; do not open them or their repositories. The guide's reference folders hold working JavaScript; their `test.mjs` files are the checks you port by ID ([Testing](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/5-testing#the-core-checks-ported-by-id)), and their fixtures are yours to copy. Write your own implementation from the explanations. If you read a reference's code to settle a question the text leaves open, say so, and treat it as a gap in the guide.
 
 ### How to work
 
@@ -157,17 +160,17 @@ Build the steps below in order, and get each working, with its checks passing, b
 
 **Stage 2A: painter engine.**
 
-5. **The shell and the view.** The app shell with both docks, themes, the view with every control, the pen under the tip in every view.
+5. **The shell and the view.** Your app behind the Avalonia shell: implement `IShellApp`, add your canvas to the host, paint only on contacts the host owns. The view with every control, the pen under the tip in every view. C1 to C13 pass.
 6. **The document and undo.** The layer stack, the eraser, tile undo, the layer list, the long-session undo test.
 7. **Pressure and the brush keys.**
-8. **Finishing 2A.** The combined tests, the speed checks including PF8, stage 1's checks again, the tag `stage-2a-done`.
+8. **Finishing 2A.** C1 to C13, the combined tests, the speed checks including PF8, stage 1's checks again, the tag `stage-2a-done`.
 
 **Stage 2B: painting app.**
 
-9. **Brushes and tools**, the color picker with favorites, promoted brush settings, the shortcut registry.
+9. **Brushes and tools**, and what the shell's color picker, favorites and promoted brush settings ask of your app.
 10. **The layers panel**, with undo for all of it, import and both exports.
 11. **Brush settings and the rest of the app.**
-12. **Finishing 2B.** The combined tests, PF8 for every brush, the earlier checks again, the tag `stage-2b-done`.
+12. **Finishing 2B.** C1 to C13, the combined tests, PF8 for every brush, the earlier checks again, the tag `stage-2b-done`.
 
 **13. The review**, as the web brief template's *The review* describes, with its eight headings, plus one more: **9. The Windows track** — what the web guide's pages got wrong or left out for a desktop app; what you needed from WinPenKit's documentation that the track should say itself; and which parts of the core were truly platform-free in practice.
 

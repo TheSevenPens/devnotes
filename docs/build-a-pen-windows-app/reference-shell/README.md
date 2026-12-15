@@ -31,8 +31,9 @@ An agent building the Windows app starts from it and builds what is behind it. B
 | `src/PenShell/Controls.cs`, `ColorPanel.cs`, `LayerList.cs` | The controls, each knowing nothing of the app: icon button, section, setting row, check and choice rows, segmented switch, the color picker (hue ring and triangle), the layer list |
 | `src/PenShell/Theme.cs` | One brush per color in `tokens.json`, whose colors change with the theme; the controls' styles; the icons |
 | `src/PenShell.Demo/` | The demo app and a program that opens it in a window |
+| `src/PenShell.Conformance/` | The checks C1 to C13, for this shell with any app behind it: `Opened.Open(() => new MyApp())`, then `Checks.Run(opened, "C1")` and so on. An app's own test project references it |
 | `src/PenShell.Gallery/` | Every control alone ([Galleries](../../painting-app-ui/shell-spec/README.md#galleries)) |
-| `tests/PenShell.Tests/` | The conformance checks C1 to C13, the faults, the gallery checks, what an artist does end to end, and screenshots |
+| `tests/PenShell.Tests/` | The checks run with the demo app, the faults, the gallery checks, what an artist does end to end, and screenshots |
 
 ## Running it
 
@@ -53,7 +54,8 @@ dotnet test
 2. Write the app as a class that implements `IShellApp`: `Snapshot`, `IsEnabled`, `Run`, `SetValue`, `Thumbnail`, `AttachCanvas`, `KeyHeld`, and optionally `Submenu` and `Notes`. `DemoApp.cs` shows each in the smallest form.
 3. Put `new ShellView(app, new ShellOptions { Stage = "2B", Prefs = new Prefs(Prefs.DefaultPath("MyApp")) })` in the window. The shell calls `app.AttachCanvas(host, shell)` once. Add the app's canvas control to `host.Surface`, and keep `shell` to call `Changed`, `Notice`, `Error`, `Ask` and `PickFile`.
 4. Paint only on contacts the host owns: `if (!host.Owns(e)) return;` at the top of the canvas's `OnPointerPressed`. That is how a tap that closes a menu never paints.
-5. Change nothing in `PenShell` to make the app fit. If the shell is wrong for the app, that is a bug in the shell or the spec: report it on #117.
+5. Run the checks on your app: reference `PenShell.Conformance` from your test project, whose Avalonia application uses Skia and the headless platform with `UseHeadlessDrawing = false` (see `tests/PenShell.Tests/TestApp.cs`), and run `Checks.Run(Opened.Open(() => new MyApp(), stage, theme), id)` for each id in `Checks.Ids`.
+6. Change nothing in `PenShell` to make the app fit. If the shell is wrong for the app, that is a bug in the shell or the spec: report it on #117.
 
 ## How it is built, where Avalonia needed care
 

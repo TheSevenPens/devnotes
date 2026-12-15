@@ -19,12 +19,13 @@ This is the first ready-made **shell**: the painting app's window (menu bar, tab
 | `src/controls.js` | The controls, each a function that knows nothing of the app: icon button, section, setting row, check and choice rows, segmented switch, color panel, layer list |
 | `src/commands.js` | The command registry: reads `commands.json`, filters by stage, turns keys into events and labels, finds clashes |
 | `src/tokens.js` | Reads the spec's two files and turns `tokens.json` into CSS custom properties |
+| `src/picker/` | The color picker reference's `picker.js` and `colour.js`, copied unchanged, so the shell is one folder |
 | `src/icons.js` | One SVG path per icon name in `tokens.json`: the paths of the spec's `icons.json`, which the conformance check compares |
 | `src/shell.css` | Every style, using only those custom properties for sizes and colors |
 | `src/demo-app.js` | The demo app |
 | `src/gallery.js` | The gallery page's code |
 
-The shell reads `tokens.json` and `commands.json` from `painting-app-ui/shell-spec/`, and the color panel uses the [color picker reference](../../painting-app-ui/colour-picker-reference/README.md). So **serve the `docs/` folder**, not this one:
+Here in the guide, the shell's pages read `tokens.json` and `commands.json` from `painting-app-ui/shell-spec/`. The color panel uses `src/picker/`, a copy of the [color picker reference](../../painting-app-ui/colour-picker-reference/README.md)'s code, which the conformance check compares with the original. So **serve the `docs/` folder**, not this one:
 
 ```
 cd docs
@@ -34,15 +35,20 @@ python -m http.server
 
 ## Using it for an app
 
-1. Copy `src/` (except `demo-app.js` and `gallery.js`), and the spec's two JSON files, into the app. Point `SPEC` in `tokens.js` at where the JSON files now are.
-2. Write the app as an object with the contract's calls: `snapshot`, `isEnabled`, `run`, `setValue`, `thumbnail`, `attachCanvas`, `keyHeld`, and optionally `submenu` and `notes`. `demo-app.js` shows each one in the smallest form.
-3. Start it: `await createShell({ root, app, stage })`. The shell calls `app.attachCanvas(host, shell)` once; keep `shell` to call `changed`, `notice`, `error`, `ask` and `pickFile`.
-4. Paint only on contacts the host owns: `if (!host.owns(e)) return` at the top of the canvas's `pointerdown`. That is how a tap that closes a menu never paints.
-5. Change nothing in `src/` to make the app fit. If the shell is wrong for the app, that is a bug in the shell or the spec: report it on #117.
+1. **Copy the shell into the app's repository as one folder,** `shell/`:
+   * `src/` without `demo-app.js` and `gallery.js`, into `shell/src/`. It includes `src/picker/`, the [color picker reference](../../painting-app-ui/colour-picker-reference/README.md)'s code, copied unchanged;
+   * the spec's three files, `tokens.json`, `commands.json` and `icons.json`, into `shell/spec/`, where `loadSpec()` looks for them by default.
+2. **Write the app** as an object with the contract's calls: `snapshot`, `isEnabled`, `run`, `setValue`, `thumbnail`, `attachCanvas`, `keyHeld`, and optionally `submenu` and `notes`. `demo-app.js` shows each one in the smallest form.
+3. **Start it:** `window.shell = await createShell({ root, app, stage })`, and `window.app = app`. Link `shell/src/shell.css`. The shell calls `app.attachCanvas(host, shell)` once; keep `shell` to call `changed`, `notice`, `error`, `ask` and `pickFile`.
+4. **Paint only on contacts the host owns:** `if (!host.owns(e)) return` at the top of the canvas's `pointerdown`. That is how a tap that closes a menu never paints.
+5. **Run the checks on the app**, as below, at the end of every stage.
+6. **Change nothing in `shell/`** to make the app fit. If the shell is wrong for the app, that is a bug in the shell or the spec: report it on #117.
 
 ## The checks
 
 `node conformance.mjs` needs [Playwright](https://playwright.dev) (`npm i playwright`). It serves `docs/` itself, opens the shell at 1240 × 800, runs C1 to C13 in the dark and light themes at display scales 1, 1.5 and 2, and prints what fails. `--stage 4A` checks another stage. `--faults` then loads the shell thirteen more times, each with one rule broken on purpose (`?fault=` in `index.html`), and shows that the right check catches it. `--shots DIR` saves a screenshot of each run.
+
+**On an app built behind the shell:** `node conformance.mjs --root <the app's repository> --page /stage-2b/ --tokens <the app's repository>/shell/spec/tokens.json --stage 2B`. The page must set `window.shell` and `window.app`, set `document.documentElement.dataset.ready` once it has started, and take `?theme=light` or `dark`. This was tried on a copy of the shell laid out as an app would lay it out, with the demo app as the app: all thirteen checks pass.
 
 Results, December 2026, headless Chromium:
 

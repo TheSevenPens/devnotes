@@ -8,29 +8,23 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using PenShell;
-using PenShell.Demo;
 
-[assembly: AvaloniaTestApplication(typeof(PenShell.Tests.TestApp))]
+namespace PenShell.Conformance;
 
-namespace PenShell.Tests;
-
-public sealed class TestApp
-{
-    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
-        .UseSkia()
-        .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
-        .WithInterFont();
-}
-
+/// <summary>
+/// A shell, with an app behind it, opened in a window of Avalonia's headless platform. The test
+/// project's Avalonia application must use Skia and the headless platform with
+/// UseHeadlessDrawing = false, so the checks can read the pixels drawn.
+/// </summary>
 public sealed class Opened
 {
-    public required Window Window; public required ShellView Shell; public required DemoApp App;
+    public required Window Window; public required ShellView Shell; public required IShellApp App;
 
-    public static Opened Open(string stage = "2B", string theme = "dark", IEnumerable<string>? faults = null, double width = 1240, double height = 800, Spec? spec = null)
+    public static Opened Open(Func<IShellApp> makeApp, string stage = "2B", string theme = "dark", IEnumerable<string>? faults = null, double width = 1240, double height = 800, Spec? spec = null)
     {
         var prefs = new Prefs(null);
         prefs.Set("shell.theme", theme);
-        var app = new DemoApp();
+        var app = makeApp();
         var shell = new ShellView(app, new ShellOptions { Stage = stage, Prefs = prefs, Faults = (faults ?? []).ToHashSet(), Spec = spec });
         var w = new Window { Width = width, Height = height, Content = shell };
         w.Show();
