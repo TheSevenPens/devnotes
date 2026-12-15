@@ -102,6 +102,7 @@
   * [Files and autosave](build-a-pen-windows-app/4-files-and-autosave.md)
   * [Testing](build-a-pen-windows-app/5-testing.md)
   * [Stages and the brief](build-a-pen-windows-app/stages.md)
+  * [The Avalonia shell](build-a-pen-windows-app/reference-shell/README.md)
 * [Processing pen data](processing-pen-data/README.md)
   * [Pressure curves](processing-pen-data/pressure-curves/README.md)
     * [Simple curves](processing-pen-data/pressure-curves/simple-curves.md)

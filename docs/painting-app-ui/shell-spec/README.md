@@ -10,7 +10,7 @@ description: The precise specification of a painting app's user interface, share
 
 The guide is about the hard parts of a painting app: pen input, the display, brushes, undo, performance. Agents kept spending much of their time on the user interface instead, and each built it differently. The first Windows build ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)) worked, but its controls were far larger than a desktop painting app's, because the wireframes said where things go and not how big they are, and the framework's defaults were made for touch.
 
-So the interface is now specified exactly, once, for every framework, and built **for** the agents: each framework gets a ready-made **shell** built to this page ([the web shell](../../build-a-pen-web-app/reference-shell/README.md) is the first). An agent builds what is behind it.
+So the interface is now specified exactly, once, for every framework, and built **for** the agents: each framework gets a ready-made **shell** built to this page ([the web shell](../../build-a-pen-web-app/reference-shell/README.md) and [the Avalonia shell](../../build-a-pen-windows-app/reference-shell/README.md) so far). An agent builds what is behind it.
 
 ## Words used on this page
 
@@ -295,6 +295,6 @@ Every shell is measured against this page by the same checks, at the reference w
 | Framework | Notes |
 | --- | --- |
 | **Web** (the first shell) | Units are CSS pixels. Tokens become CSS custom properties; surfaces use `position: fixed`; browser keys that cannot be taken (Ctrl+N, Ctrl+W, Ctrl+Tab in a normal tab) still have their menu items and buttons |
-| **Avalonia** | Units are DIPs. Fluent theme at compact density, with its slider sizes set from the tokens. The shell's own buttons use a plain template of their own, so the Fluent theme's button styles cannot paint over them. Surfaces are drawn in a layer over the whole window, not as popups: they stay inside the window, and a transparent layer under them catches the tap that closes them |
+| **Avalonia** ([the Avalonia shell](../../build-a-pen-windows-app/reference-shell/README.md)) | Units are DIPs. Fluent theme at compact density, with its slider sizes set from the tokens. The shell's own buttons use a plain template of their own, so the Fluent theme's button styles cannot paint over them. Surfaces are drawn in a layer over the whole window, not as popups: they stay inside the window, and a transparent layer under them catches the tap that closes them |
 | **WinUI 3** | Units are DIPs. The default control styles are larger than the tokens: set the sizes through resources ([devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117)) |
 | **GPUI and others** | Units are the framework's logical pixels. The spec is the same; how to meet it goes here when a shell is built |
