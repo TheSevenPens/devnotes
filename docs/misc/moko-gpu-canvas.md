@@ -58,6 +58,7 @@ Pixels are premultiplied. When an 8-bit tile goes to the GPU as 16-bit floats, a
 * A third buffer holds color, for brushes whose color changes from dab to dab.
 * A compose pass paints the color, by that coverage, over **the tile as it was before the stroke**, into the layer's tile texture.
 * The same shader handles dual brushes, textures, wet edges, alpha lock, hue jitter and 26 blend modes.
+* What a brush is made of, and its paint simulations, are in [Moko's brush engine](moko-brush-engine.md).
 * Ribbon brushes, brush preview thumbnails, and any stroke after a GPU error are painted on the CPU.
 * A tile painted on the GPU is read back to the CPU later, asynchronously, by workers.
 
