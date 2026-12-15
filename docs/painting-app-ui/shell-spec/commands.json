@@ -12,6 +12,7 @@
     { "id": "file.exportOnPaper", "label": "Export PNG on paper…", "menu": "File", "group": 3, "keys": [], "stage": "2B", "kind": "action", "when": "hasDocument" },
     { "id": "file.exportTransparent", "label": "Export PNG with transparency…", "menu": "File", "group": 3, "keys": [], "stage": "2B", "kind": "action", "when": "hasDocument" },
     { "id": "file.close", "label": "Close", "menu": "File", "group": 4, "keys": ["Ctrl+W"], "stage": "4A", "kind": "action", "when": "hasDocument" },
+    { "id": "file.quit", "label": "Quit", "menu": "File", "group": 5, "keys": ["Ctrl+Q"], "stage": "2A", "kind": "action", "note": "Run by the shell: asks first if any document has unsaved changes, then closes the app. A web page cannot close a tab it did not open, so the web shell says so instead"},
 
     { "id": "edit.undo", "label": "Undo", "menu": "Edit", "group": 1, "keys": ["Ctrl+Z"], "stage": "2A", "kind": "action", "when": "canUndo", "icon": "undo" },
     { "id": "edit.redo", "label": "Redo", "menu": "Edit", "group": 1, "keys": ["Ctrl+Shift+Z", "Ctrl+Y"], "stage": "2A", "kind": "action", "when": "canRedo", "icon": "redo" },

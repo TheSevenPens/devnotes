@@ -79,7 +79,7 @@ The stage 1 pen tester is a diagnostic page, not a painting app, and keeps its o
 There is **one** shell. A stage shows what its commands and sections need, and nothing moves when the next stage adds more:
 
 * a **command** appears from the `stage` given in commands.json;
-* a **menu** appears when it has at least one command at the current stage (so 2A has Edit, Layer, View and Help);
+* a **menu** appears when it has at least one command at the current stage (so 2A has File, with only Quit, then Edit, Layer, View and Help);
 * a **section** and each **control** in it appear from the stage the inventories below give.
 
 ## Menus and commands
@@ -88,7 +88,7 @@ The full command list is [commands.json](commands.json). The menus it gives, wit
 
 | Menu | Items, in order (a rule marks each separator) |
 | --- | --- |
-| File | New… (Ctrl+N) [4A] · Open… (Ctrl+O) [4B] · Open image… [4A] · Open recent [4B] ── Save (Ctrl+S) [4B] · Save as… (Ctrl+Shift+S) [4B] ── Import layer… [2B] · Export PNG on paper… [2B] · Export PNG with transparency… [2B] ── Close (Ctrl+W) [4A] |
+| File | New… (Ctrl+N) [4A] · Open… (Ctrl+O) [4B] · Open image… [4A] · Open recent [4B] ── Save (Ctrl+S) [4B] · Save as… (Ctrl+Shift+S) [4B] ── Import layer… [2B] · Export PNG on paper… [2B] · Export PNG with transparency… [2B] ── Close (Ctrl+W) [4A] ── Quit (Ctrl+Q) [2A] |
 | Edit | Undo (Ctrl+Z) [2A] · Redo (Ctrl+Shift+Z, Ctrl+Y) [2A] ── Cut (Ctrl+X) [3C] · Copy (Ctrl+C) [3C] · Paste as new layer (Ctrl+V) [3C] ── Clear (Backspace, Delete) [2B] · Transform (Ctrl+T) [3C] |
 | Layer | New layer [2A] · New vector layer [5A] · New group [3A] · New adjustment layer [3A] ── Duplicate [2B] · Rename… [2B] · Delete [2A] ── Merge down (Ctrl+E) [3A] ── Clip to layer below [3A] · Alpha lock [2B] · Hide or show [2A] · Lock or unlock [2B] · Isolated group [3A] · Reference layer [5A] ── Add layer mask [3A] · Disable or enable mask [3A] · Apply mask [3A] · Wrap in new group [3A] · Rasterize [5A] ── Clear layer [2B] |
 | Select | All (Ctrl+A) [3C] · None (Ctrl+D) [3C] · Reselect (Ctrl+Shift+D) [3C] · Invert (Ctrl+Shift+I) [3C] ── Grow… [3C] · Shrink… [3C] · Feather… [3C] ── Hide selection outline [3C] |

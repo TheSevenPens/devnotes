@@ -29,6 +29,23 @@ public class BehaviourTests
     }
 
     [AvaloniaFact]
+    public void QuitAsksBeforeLosingWork()
+    {
+        var o = Demo.Open(); int closed = 0;
+        o.Shell.CloseApp = () => closed++;
+        o.Shell.Run("file.quit"); o.Settle(2);
+        Assert.Equal(1, closed);                                              // nothing unsaved: quits at once
+        o.Drag(Mid(o), Mid(o) + new Point(60, 0));                           // now there is
+        o.Key(Key.Q, RawInputModifiers.Control); o.Settle(2);
+        Assert.Contains("dialog", o.Shell.OpenSurfaceKinds);
+        o.Tap(o.All<Button>(o.Window).First(b => (b.Content as string) == "Cancel")); o.Settle(2);
+        Assert.Equal(1, closed);                                              // Cancel keeps the app
+        o.Shell.Run("file.quit"); o.Settle(2);
+        o.Tap(o.All<Button>(o.Window).First(b => (b.Content as string) == "Quit without saving")); o.Settle(2);
+        Assert.Equal(2, closed);
+    }
+
+    [AvaloniaFact]
     public void PaintingUndoAndTheLayerThumbnail()
     {
         var o = Demo.Open();

@@ -6,6 +6,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -59,6 +60,7 @@ public sealed partial class ShellView : Grid, IShell
     {
         options ??= new();
         this.app = app;
+        CloseApp = () => { if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime d) d.Shutdown(); else (TopLevel.GetTopLevel(this) as Window)?.Close(); };
         faults = options.Faults;
         Spec = options.Spec ?? Spec.Load();
         Stage = options.Stage;
@@ -365,7 +367,22 @@ public sealed partial class ShellView : Grid, IShell
         ["help.notes"] = _ => _ = Dialog("Notes and known limitations", new TextBlock { Text = app.Notes(), TextWrapping = TextWrapping.Wrap, MaxWidth = 420 }, "Close"),
         ["brush.settings"] = _ => BrushFlyout(),
         ["layer.rename"] = _ => { if (snap.CurrentLayerId != null) layerList.BeginRename(snap.CurrentLayerId); },
+        ["file.quit"] = _ => _ = QuitAsync(),
     };
+
+    /// <summary>What Quit does once it may: shut the desktop app down, or close this window. Replaceable, for tests.</summary>
+    public Action CloseApp { get; set; }
+
+    async Task QuitAsync()
+    {
+        var unsaved = (app.Snapshot().Documents ?? []).Where(d => d.Dirty).ToList();   // fresh: the drawn one may lag a frame
+        if (unsaved.Count > 0)
+        {
+            var what = unsaved.Count == 1 ? $"{unsaved[0].Name} has unsaved changes." : $"{unsaved.Count} documents have unsaved changes.";
+            if (await Ask("Quit", what + " Quit and lose them?", "Cancel", "Quit without saving") != "Quit without saving") return;
+        }
+        CloseApp();
+    }
     Dictionary<string, Action<object?>>? shellRuns;
     public bool Handles(string id) => ShellRuns.ContainsKey(id);
 
