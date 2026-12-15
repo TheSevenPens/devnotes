@@ -19,6 +19,8 @@ The barrel buttons are where setups differ most, because **the driver decides wh
 | Wacom driver, **double-click** (the upper button's default) | `buttons` **1**, pressure **1** | draws | no |
 | Wacom driver, **click** | `buttons` **1**, pressure **1**, and apps **draw in the air** | draws | no |
 
+A Huion pen button set to **Right click**, with Windows Ink on, is worse: Chromium drops it, and the page sees **no event at all**. With Ink off the right press arrives normally. (Reported from a trace in Moko's code, October 2026, not measured here; [How Moko handles pen input](../misc/moko-pen-input.md#the-pen-side-button-under-windows-ink).)
+
 A button set to click or double-click arrives as the tip's bit (1) with full pressure (1) while the pen is in the air, so a page cannot tell it from the tip. The drawing reference, Kleki and Magma all treat that as contact and draw while hovering. See [the Wacom driver section](#wacom-ptk-470-with-wacoms-driver).
 
 ## Wacom PTH-660 with OpenTabletDriver, Chrome on Windows

@@ -62,6 +62,7 @@ Basic smoothing is the one every app needs. The other three are additions for pa
 | Krita | Tool Options, *Brush Smoothing* | *None*; *Basic* (draws a curve through the samples without moving them: interpolation, so no noticeable lag); *Weighted* (a moving average, with *Smooth pressure* inside it); *Stabilizer* (the pulled string, with *Delay*, and *Stabilize sensors* for pressure, speed and tilt); *Pixel* (pixel-perfect lines for pixel art: not smoothing at all) |
 | Clip Studio Paint | The brush's *Correction* settings | *Stabilization* 0 to 100; *Adjust by speed*; *Post correction* |
 | Rebelle | The brush's *Line smoothing* window | *No position smoothing*, *Moving average*, *Pulled string*; pressure smoothing separately |
+| Moko | The brush editor | *Smooth*; *Rope* with a rope length (a pulled string). Read from its 1.0 code, not checked in the app |
 
 ## Smoothing already inside the tablet
 
@@ -79,6 +80,8 @@ An app's smoothing adds to this. An app cannot remove it, and should not try to 
 Smoothing is not only for position. **Pressure smoothing** removes jumps in the pressure reading ([Pressure smoothing](https://docs.sevenpens.com/drawtab/guides/customizing/pressure-smoothing)).
 
 **Why it matters.** Almost all EMR pens (the kind Wacom, Huion and XP-Pen make, powered by the tablet) are hypersensitive at the light end. Near the **initial activation force** (the lightest press that registers), a tiny change in hand pressure swings the reading between 0 and 20%. That makes a bumpy stroke. A [pressure curve](pressure-curves/README.md) helps; **a pressure curve plus pressure smoothing helps more** than either alone.
+
+**Two pressure details from Moko** (read from its 1.0 code, not tested; [How Moko handles pen input](../misc/moko-pen-input.md#pressure)): it lowers the first dab's pressure when it is well above the next readings, so strokes do not start with a blob; and its pressure easing snaps straight to the pen when pressure falls, so smoothing never slows a lift. The second bears on shoelaces, below.
 
 **Keep it separate from position smoothing.** Pressure smoothing on its own adds no position lag. Rebelle lets the artist smooth pressure and position independently. Krita ties pressure smoothing to a position mode: *Smooth pressure* inside Weighted, and *Stabilize sensors* inside the Stabilizer ([Krita's manual](https://docs.krita.org/en/reference_manual/tools/freehand_brush.html)). Either way, to fix a pressure problem the artist must also take position lag they did not want. **Rebelle's model is the better one:** two separate settings.
 
