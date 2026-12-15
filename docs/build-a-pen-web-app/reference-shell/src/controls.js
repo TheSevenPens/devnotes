@@ -98,7 +98,8 @@ export function segmented({ label, options, value, onChange = noop, log = noop }
 }
 
 // The color section's contents: swatches and swap, hex, the wheel, R G B, favorites.
-export function colorPanel({ fg = '#141a24', bg = '#ffffff', favorites = Array(8).fill(null), plain = false, onColor = noop, onSwap = noop, onFavorites = noop, log = noop }) {
+// `single`: one color only (the paper's), with no background color and no swap.
+export function colorPanel({ fg = '#141a24', bg = '#ffffff', favorites = Array(8).fill(null), plain = false, single = false, onColor = noop, onSwap = noop, onFavorites = noop, log = noop }) {
   if (plain) {   // stage 2A: one plain color field
     const input = h('input', { type: 'color', 'aria-label': 'Color', value: fg });
     input.addEventListener('input', () => { log('color', input.value); onColor(input.value); });
@@ -136,7 +137,7 @@ export function colorPanel({ fg = '#141a24', bg = '#ffffff', favorites = Array(8
     }));
   };
   const el = h('div', {},
-    h('div', { class: 'color-head' }, h('div', { class: 'swatches' }, fgB, bgB), swap.el, hex),
+    h('div', { class: 'color-head' }, single ? h('div', { class: 'swatch-one' }, fgB) : h('div', { class: 'swatches' }, fgB, bgB), single ? '' : swap.el, hex),
     wheel,
     h('div', { class: 'rgb' }, rgbIn.map((x, i) => h('label', {}, 'RGB'[i], x))),
     h('div', { class: 'small-label' }, 'Favorites'), favRow);
@@ -151,7 +152,7 @@ export function colorPanel({ fg = '#141a24', bg = '#ffffff', favorites = Array(8
 
 // The layer list. Rows are rebuilt from the snapshot's layers; thumbnails are asked for only
 // when a layer's `changed` counter moves.
-export function layerList({ stage = '2B', onSelect = noop, onToggle = noop, onMenu = noop, onRename = noop, onMove = noop, getThumb = () => null, log = noop }) {
+export function layerList({ stage = '2B', onSelect = noop, onToggle = noop, onMenu = noop, onRename = noop, onMove = noop, onPaperColor = noop, getThumb = () => null, log = noop }) {
   const el = h('div', { class: 'layer-list', role: 'listbox', 'aria-label': 'Layers' });
   const thumbs = new Map();   // id -> { changed, canvas }
   const full = stage !== '2A';
@@ -179,6 +180,12 @@ export function layerList({ stage = '2B', onSelect = noop, onToggle = noop, onMe
     input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); });
     input.addEventListener('blur', () => finish(true));
   };
+  // The paper's swatch: double-click it to change the paper's color, as in Clip Studio Paint.
+  const paperSwatch = color => {
+    const b = h('button', { class: 'swatch', type: 'button', style: `background:${color}`, 'aria-label': `Paper color ${color}: double-click to change`, 'data-tip': 'Double-click to change the paper color' });
+    b.addEventListener('dblclick', e => { e.stopPropagation(); log('paper.color'); onPaperColor(b.getBoundingClientRect()); });
+    return b;
+  };
   const update = ({ layers: ls = [], currentLayerId, paper, thumbSize = { width: 40, height: 30 }, highlight } = {}) => {
     layers = ls;
     const rows = ls.map(L => {
@@ -204,7 +211,7 @@ export function layerList({ stage = '2B', onSelect = noop, onToggle = noop, onMe
     });
     if (paper) rows.push(h('div', { class: 'layer-row paper', 'data-layer': 'paper' },
       h('button', { class: 'tog', type: 'button', 'aria-pressed': String(paper.visible), 'aria-label': (paper.visible ? 'Hide' : 'Show') + ' paper', 'data-tip': paper.visible ? 'Hide' : 'Show', html: icon(paper.visible ? 'eye' : 'eyeOff', 14), onclick: () => { log('toggle', ['paper', 'visible']); onToggle('paper', 'visible'); } }),
-      h('span', { class: 'swatch', style: `background:${paper.color}` }), h('span', {}, 'Paper')));
+      paperSwatch(paper.color), h('span', {}, 'Paper')));
     el.replaceChildren(...rows);
   };
   // Dragging a row by its grip: show where it lands, drop on pointer up, Escape cancels.

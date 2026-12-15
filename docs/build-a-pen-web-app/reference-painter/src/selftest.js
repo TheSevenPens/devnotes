@@ -5,7 +5,7 @@ import { View, tiltToAzimuthAltitude } from './view.js';
 import { PainterApp } from './app.js';
 const PainterAppSteps = PainterApp.ZOOM_STEPS;
 import { PaintDocument, TILE } from './document.js';
-import { BrushEngine, BRUSHES, stampPencil } from './brushes.js';
+import { BrushEngine, BRUSHES, stampPencil, stampRound } from './brushes.js';
 import { applyCurve, Ema, PositionSmoother, SamplePipeline } from './pressure.js';
 
 export async function runSelfTest(app) {
@@ -262,6 +262,32 @@ export async function runSelfTest(app) {
     const after = composeAt(d, 50, 50), top = d.layers[1].px[(50 * 256 + 50) * 4 + 3];
     check('L2', 'the eraser removes paint, showing the layer below (not the paper color)',
       after.join() === '0,0,255' && live.join() === '0,0,255' && top === 0, `while erasing ${live}, after ${after}, top alpha ${top}`);
+  }
+  {
+    // The paper: hidden, transparent areas show the checkerboard; the eyedropper still sees paper.
+    const d = smallDoc();
+    fill(d.layers[1], d, 0, 0, 8, 8, [255, 0, 0, 255]);         // one opaque red square
+    d.paper = [255, 0, 255];                                      // a loud paper, as for finding missed pixels
+    const shown = composeAt(d, 20, 20);
+    d.paperVisible = false;
+    const light = composeAt(d, 20, 20), dark = composeAt(d, 12, 4), red = composeAt(d, 3, 3), picked = d.colorAt(20, 20);
+    check('LP1', 'the paper takes any color; hidden, the checkerboard shows through and paint does not change',
+      shown.join() === '255,0,255' && light.join() === '255,255,255' && dark.join() === '204,204,204' && red.join() === '255,0,0' && picked.join() === '255,0,255',
+      `paper ${shown}, hidden ${light} / ${dark}, paint ${red}, eyedropper ${picked}`);
+  }
+  {
+    // Anti-aliasing: None sets whole pixels only; the soft edge widens from Weak to Strong.
+    const inStroke = (w, h) => { const d = new PaintDocument(w, h); d.addLayer('A', { record: false }); d.beginStroke({ color: [0, 0, 0], opacity: 1 }); return d; };
+    const one = inStroke(16, 16); stampRound(one, 8.5, 8.5, 1, 'none');
+    const set = [...one.mask].map((v, i) => [v, i]).filter(([v]) => v > 0);
+    const partial = a => { const d = inStroke(64, 64); stampRound(d, 32.3, 31.7, 20, a); return [...d.mask].filter(v => v > 0 && v < 1).length; };
+    const n = ['none', 'weak', 'medium', 'strong'].map(partial);
+    const big = inStroke(32, 32); stampRound(big, 15.3, 16.8, 7, 'none');
+    const soft = [...big.mask].filter(v => v > 0 && v < 1).length;
+    check('AA1', 'anti-aliasing None: a 1 px dab on a pixel centre sets exactly that pixel, and a 7 px dab sets only whole pixels',
+      set.length === 1 && set[0][0] === 1 && set[0][1] === 8 * 16 + 8 && soft === 0, `${set.length} pixels set by the 1 px dab; ${soft} partly covered by the 7 px dab`);
+    check('AA2', 'anti-aliasing: no partly covered pixels at None, and more at each step from Weak to Strong',
+      n[0] === 0 && n[1] > 0 && n[2] > n[1] && n[3] > n[2], `partly covered: ${n.join(', ')}`);
   }
   {
     // Committing a stroke must not change what is on screen.

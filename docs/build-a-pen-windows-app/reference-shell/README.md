@@ -99,7 +99,7 @@ dotnet test
 | `BehaviourTests` | End to end: painting and undo, a hidden layer refusing paint with a notice, the eraser key tapped and held, Space panning, renaming from the layer menu, the brush panel's controls staying across tool changes, a disabled command giving its reason, the theme kept and shown in the menu. One test makes sure each check has something to look at, since a check that finds nothing passes |
 | `BenchTests` | [The benchmark](#the-benchmark) with the demo app: the fast stroke reaches the app as pen input and each stroke commits once; then five faults put back (a stroke that commits nothing, one that commits twice, a 40 ms stall inside the app's frame work every 20 frames, a 40 ms stall outside it three times a second, focus lost mid-stroke), each caught by the check that guards against it. One more runs every workload when `PEN_BENCH_OUT` names a result file |
 
-Results, December 2026, .NET 11.0.101, Avalonia 12.1.2, headless on Linux: **all 52 tests pass**. All thirteen faults are caught, each by its own check. `statusPushes` is also caught by C1, as on the web.
+Results, December 2026, .NET 11.0.101, Avalonia 12.1.2, headless on Linux: **all 53 tests pass**. All thirteen faults are caught, each by its own check. `statusPushes` is also caught by C1, as on the web.
 
 **Not covered headless:** display scales other than 100%, real pen input, the benchmark's timing (headless, it checks the runner, not speed), and the Win32 window itself (its borders, its own menus, WGL or ANGLE). The layout is in DIPs, so a scale changes only how it is drawn. Check those on Seven's PC, at its own scale: open the demo, draw, and look ([Testing](../5-testing.md)).
 

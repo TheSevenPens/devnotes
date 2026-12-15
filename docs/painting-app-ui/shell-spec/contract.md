@@ -43,6 +43,7 @@ A few commands are about the shell, not the document, so the shell runs them wit
 | `brush.promoted` | `{ path, on }`: show or hide a setting in the brush panel |
 | `layer.current` | a layer id |
 | `layer.visible`, `layer.locked`, `layer.alphaLocked` | the id of the layer to toggle (`paper` for the paper's visibility) |
+| `paper.color` | a hex color, from the paper color flyout (double-click the paper's swatch) |
 | `layer.name` | `{ id, name }` |
 | `layer.move` | `{ id, target, above }`: put layer `id` just above or below `target` |
 | `layer.opacity` | 0 to 1, with `begin`, `change` and `end` |

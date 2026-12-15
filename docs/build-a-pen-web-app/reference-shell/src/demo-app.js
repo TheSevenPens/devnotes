@@ -18,6 +18,13 @@ const SETTING = {
 };
 const DEFAULT_PROMOTED = { round: ['size', 'opacity'], airbrush: ['size', 'opacity', 'spray'], pencil: ['size', 'opacity'], eraser: ['size', 'opacity'] };
 
+// The transparency checkerboard, 8 x 8 document pixels, white and light grey.
+let checkerPattern = null;
+function checker(c) {
+  if (!checkerPattern) { const t = new OffscreenCanvas(16, 16), x = t.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 16, 16); x.fillStyle = '#cccccc'; x.fillRect(8, 0, 8, 8); x.fillRect(0, 8, 8, 8); checkerPattern = c.createPattern(t, 'repeat'); }
+  return checkerPattern;
+}
+
 export function createDemoApp() {
   let shell, host, view, vctx, nextId = 1;
   const layer = name => { const c = new OffscreenCanvas(W, H); return { id: 'L' + nextId++, name, visible: true, locked: false, alphaLocked: false, opacity: 1, blend: 'Normal', changed: 0, canvas: c, ctx: c.getContext('2d') }; };
@@ -48,6 +55,7 @@ export function createDemoApp() {
     c.fillStyle = host.surround(); c.fillRect(0, 0, view.width, view.height);
     c.setTransform(matrix()); c.imageSmoothingEnabled = s.view.zoom < 1;
     if (s.paper.visible) { c.fillStyle = s.paper.color; c.fillRect(0, 0, W, H); }
+    else { c.fillStyle = checker(c); c.fillRect(0, 0, W, H); }       // hidden paper: the transparency checkerboard
     for (const l of [...s.layers].reverse()) if (l.visible) { c.globalAlpha = l.opacity; c.drawImage(l.canvas, 0, 0); }
     c.globalAlpha = 1;
   }
@@ -216,6 +224,7 @@ export function createDemoApp() {
         case 'brush.paintOrErase': s.paintOrErase = v; return;
         case 'brush.promoted': { const set = new Set(s.promoted[b.id] ?? []), k = v.path.slice(6); v.on ? set.add(k) : set.delete(k); s.promoted = { ...s.promoted, [b.id]: [...set] }; prefs.set('demo.promoted', s.promoted); tell(['settings']); return; }
         case 'color.fg': s.fg = v; tell(['color']); return;
+        case 'paper.color': s.paper.color = v; tell(['layers']); redraw(); return;
         case 'color.favorites': s.favorites = v; prefs.set('demo.favorites', v); return;
         case 'layer.current': s.current = v; tell(['layers', 'status', 'commands']); return;
         case 'layer.visible': case 'layer.locked': case 'layer.alphaLocked': {

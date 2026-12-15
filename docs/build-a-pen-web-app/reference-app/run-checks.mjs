@@ -120,6 +120,28 @@ const E = page => ({
   check('R12', Math.abs(alpha - 128) <= 2, 'the transparent export of a stroke on a 50% layer is half transparent', `alpha ${alpha}`);
   await page.close();
 }
+{ // The paper: hidden shows the checkerboard; double-clicking its swatch changes its color
+  const page = await open();
+  await page.click('.layer-row.paper .tog'); await page.waitForTimeout(50);
+  const hidden = await page.evaluate(() => { const d = app.engine.doc, o = { data: new Uint8ClampedArray(40), width: 10 }; d.compose({ x0: 0, y0: 0, x1: 10, y1: 1 }, o); return { visible: d.paperVisible, px: [o.data[0], o.data[32]] }; });
+  await page.click('.layer-row.paper .tog'); await page.waitForTimeout(50);
+  await page.dblclick('.layer-row.paper .swatch'); await page.waitForTimeout(50);
+  const opened = await page.$('.paper-flyout') !== null;
+  if (opened) { await page.fill('.paper-flyout input[aria-label=Hex]', '#ff00ff'); await page.press('.paper-flyout input[aria-label=Hex]', 'Enter'); await page.waitForTimeout(50); }
+  const paper = await page.evaluate(() => app.engine.doc.paper.join());
+  check('R14', !hidden.visible && hidden.px.join() === '255,204' && opened && paper === '255,0,255', 'the paper hides to a checkerboard, and double-clicking its swatch changes its color',
+    `hidden: checkerboard ${hidden.px.join(' / ')}; flyout ${opened ? 'opened' : 'did not open'}; paper ${paper}`);
+  await page.close();
+}
+{ // Anti-aliasing None, chosen in the brush panel, paints whole pixels only
+  const page = await open();
+  await page.selectOption('.dock.left .row select[aria-label="Anti-alias"]', 'none');
+  await page.evaluate(() => app.setValue('brush.size', 9, 'end'));
+  await stroke(page, -60, -20, 60, 25);
+  const counts = await page.evaluate(() => { const d = app.engine.doc, L = d.layers[d.active].px; let full = 0, part = 0; for (let i = 3; i < L.length; i += 4) { if (L[i] === 255) full++; else if (L[i] > 0) part++; } return { full, part }; });
+  check('R15', counts.full > 0 && counts.part === 0, 'anti-aliasing None, chosen in the brush panel, paints only whole pixels', `${counts.full} whole, ${counts.part} partly covered`);
+  await page.close();
+}
 { // Stage 2A: the same app, the 2A window
   const page = await open('2A', 'light');
   const rows = await page.$$eval('.dock.left .section-body .row', r => r.length);

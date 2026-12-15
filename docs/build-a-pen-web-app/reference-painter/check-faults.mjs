@@ -89,6 +89,12 @@ const faults = [
     edits: [['this.#clearMaskTiles(s.tiles, { redisplay: false });', 'this.#clearMaskTiles(s.tiles);']] },
   { check: 'PF7', file: 'src/app.js', what: 'the whole view redrawn for every change of paint',
     edits: [['else if (d) this.#drawView(d);', 'else if (d) this.#drawView(null);']] },
+  { check: 'LP1', file: 'src/document.js', what: 'a hidden paper still drawn, with no checkerboard',
+    edits: [['const onPaper = this.paperVisible || forcePaper;', 'const onPaper = true;']] },
+  { check: 'AA1', file: 'src/brushes.js', what: 'anti-aliasing None treated as the default soft edge',
+    edits: [["export const ANTIALIAS = { none: 0,", "export const ANTIALIAS = { none: 1,"]] },
+  { check: 'AA2', file: 'src/brushes.js', what: 'every anti-aliasing level gives the same edge',
+    edits: [["e = ANTIALIAS[antialias] ?? 1", "e = 1"]] },
   { check: 'T4', file: 'src/app.js', what: 'export without bringing the document canvas up to date',
     edits: [['    this.doc.markAllDirty();\n    this.present();\n    return new Promise', '    return new Promise']] },
 ];

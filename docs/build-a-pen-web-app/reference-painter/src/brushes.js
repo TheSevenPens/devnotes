@@ -28,10 +28,10 @@ import { TILE } from './document.js';
 // the pen's eraser end uses while it touches.
 const curve = () => ({ low: 0, high: 1, bend: 0 });
 export const BRUSHES = {
-  round:    { kind: 'round', size: 16, opacity: 1, spacing: 0.1, minWidth: 1, taper: 0, endTaper: false, curve: curve() },
+  round:    { kind: 'round', size: 16, opacity: 1, antialias: 'medium', spacing: 0.1, minWidth: 1, taper: 0, endTaper: false, curve: curve() },
   airbrush: { kind: 'air', size: 80, opacity: 1, flow: 0.04, spacing: 0.15, rateHz: 60, timed: false, minWidth: 2, taper: 0, endTaper: false, curve: curve() },
   pencil:   { kind: 'pencil', size: 5, opacity: 0.85, spacing: 0.15, minWidth: 0.8, grain: 0.55, taper: 0, endTaper: false, curve: curve() },
-  eraser:   { kind: 'round', size: 40, opacity: 1, spacing: 0.1, minWidth: 1, taper: 0, endTaper: false, erase: true, curve: curve() },
+  eraser:   { kind: 'round', size: 40, opacity: 1, antialias: 'medium', spacing: 0.1, minWidth: 1, taper: 0, endTaper: false, erase: true, curve: curve() },
 };
 
 export class BrushEngine {
@@ -174,7 +174,7 @@ export class BrushEngine {
     const st = this.settings;
     if (st.kind === 'air') stampSoft(this.doc, d.x, d.y, dia, st.flow);
     else if (st.kind === 'pencil') stampPencil(this.doc, d.x, d.y, dia, d.azimuth, d.altitude, st.grain);
-    else stampRound(this.doc, d.x, d.y, dia);
+    else stampRound(this.doc, d.x, d.y, dia, st.antialias);
   }
 }
 
@@ -208,20 +208,27 @@ function lerpAngle(a, b, t) {
   return a + d * t;
 }
 
-// Hard round dab: coverage ramps over one pixel at the edge. Larger coverage wins.
-export function stampRound(doc, cx, cy, dia) {
-  const r = dia / 2, w = doc.width, m = doc.mask;
-  const x0 = Math.max(0, Math.floor(cx - r - 1)), x1 = Math.min(w, Math.ceil(cx + r + 1));
-  const y0 = Math.max(0, Math.floor(cy - r - 1)), y1 = Math.min(doc.height, Math.ceil(cy + r + 1));
-  // Coverage is 1 inside r - 0.5 and 0 outside r + 0.5; only the ring between needs the
-  // square root, so compare squared distances first.
-  const inner = r > 0.5 ? (r - 0.5) * (r - 0.5) : -1, outer = (r + 0.5) * (r + 0.5);
+// Anti-aliasing: how wide the soft edge of a round dab is, in pixels. 'none' is a hard
+// edge: a pixel is either covered (its centre is inside the circle) or not, so a 1 px
+// brush tapped on a pixel's centre sets exactly that one pixel. 'medium' is the guide's
+// default, a ramp one pixel wide.
+export const ANTIALIAS = { none: 0, weak: 0.5, medium: 1, strong: 2 };
+
+// Round dab: coverage ramps over the anti-aliasing width at the edge. Larger coverage wins.
+export function stampRound(doc, cx, cy, dia, antialias = 'medium') {
+  const r = dia / 2, w = doc.width, m = doc.mask, e = ANTIALIAS[antialias] ?? 1, h = e / 2;
+  const x0 = Math.max(0, Math.floor(cx - r - h - 1)), x1 = Math.min(w, Math.ceil(cx + r + h + 1));
+  const y0 = Math.max(0, Math.floor(cy - r - h - 1)), y1 = Math.min(doc.height, Math.ceil(cy + r + h + 1));
+  // Coverage is 1 inside r - e/2 and 0 outside r + e/2; only the ring between needs the
+  // square root, so compare squared distances first. With no edge (e = 0), a pixel is
+  // covered when its centre is within r.
+  const inner = r > h ? (r - h) * (r - h) : -1, outer = e === 0 ? r * r : (r + h) * (r + h);
   for (let y = y0; y < y1; y++) {
     const dy = y + 0.5 - cy;
     for (let x = x0; x < x1; x++) {
       const dx = x + 0.5 - cx, d2 = dx * dx + dy * dy;
-      if (d2 >= outer) continue;
-      const c = d2 <= inner ? 1 : clamp01(r + 0.5 - Math.sqrt(d2));
+      if (e === 0 ? d2 > outer : d2 >= outer) continue;
+      const c = e === 0 || d2 <= inner ? 1 : clamp01((r + h - Math.sqrt(d2)) / e);
       const i = y * w + x;
       if (c > m[i]) m[i] = c;
     }

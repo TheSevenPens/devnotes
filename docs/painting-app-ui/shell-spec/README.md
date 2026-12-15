@@ -204,7 +204,7 @@ The title says what the options are for: **Brush options** for the brush and era
 | Mask thumbnail | 30 × 30, beside the layer's | 3A |
 | Name, and below it the blend mode and opacity | the rest; the name in `body`, the second line in `small`, `textMuted` | 2A (name and opacity) |
 
-Groups add a fold triangle and indent their children by 12 units; clipped layers are indented by 12 with a marker; markers (Reference, vector) sit after the name. The selected row has the `selected` background and an `accent` border, with the border's space always reserved. The paper is the last row: a swatch and *Paper*, and only its visibility.
+Groups add a fold triangle and indent their children by 12 units; clipped layers are indented by 12 with a marker; markers (Reference, vector) sit after the name. The selected row has the `selected` background and an `accent` border, with the border's space always reserved. The paper is the last row: its visibility, a swatch and *Paper*. **Double-clicking the swatch opens the paper color flyout:** the color panel with one color (no background color, no swap), beside the swatch; its changes go to `setValue('paper.color', hex)`. Hidden, the app shows the transparency checkerboard inside the document's edges.
 
 **The layer menu** opens on a right-click, the pen's barrel button, or a long press of 500 ms on a row. It selects the row first. Its items are the Layer commands that apply to one layer, in commands.json's order and groups, from *Duplicate* on ([Layer management](../layer-management.md#the-layer-menu)).
 

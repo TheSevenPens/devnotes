@@ -32,10 +32,13 @@ export class Layer {
 }
 
 export class PaintDocument {
-  constructor(width, height, { paper = [255, 255, 255] } = {}) {
+  constructor(width, height, { paper = [255, 255, 255], paperVisible = true } = {}) {
     if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0)
       throw new Error(`Document size must be positive integers, got ${width}x${height}`);
     this.width = width; this.height = height; this.paper = paper;
+    // The paper is a color, not a layer of pixels. Hidden, the transparency checkerboard
+    // shows through instead, inside the document's edges.
+    this.paperVisible = paperVisible;
     this.tilesX = Math.ceil(width / TILE); this.tilesY = Math.ceil(height / TILE);
     this.layers = [];                    // bottom to top
     this.active = 0;
@@ -300,8 +303,11 @@ export class PaintDocument {
   // layer's opacity applies to it, exactly as it will after commit.
   // Writes opaque 8-bit RGBA for the rectangle into `out` (an ImageData-like
   // { data, width }), starting at (0, 0).
-  compose(r, out) {
+  // With the paper hidden, transparent areas show the checkerboard (8 x 8 document pixels,
+  // white and light grey), unless `forcePaper` asks for the paper anyway (the eyedropper).
+  compose(r, out, { forcePaper = false } = {}) {
     const w = this.width, [pr, pg, pb] = this.paper, s = this.stroke, m = this.mask;
+    const onPaper = this.paperVisible || forcePaper;
     const sc = s ? s.color.map(v => v * 255) : null;
     const d = out.data, ow = out.width;
     const layers = this.layers.filter(l => l.visible && l.opacity > 0);
@@ -316,7 +322,8 @@ export class PaintDocument {
       let o = (y - r.y0) * ow * 4;
       for (let x = r.x0; x < r.x1; x++, o += 4) {
         const i = y * w + x, j = i * 4;
-        let R = pr, G = pg, B = pb;
+        // Composite onto nothing, keeping the coverage A; the background goes under at the end.
+        let R = 0, G = 0, B = 0, A = 0;
         for (let l = 0; l < n; l++) {
           const p = px[l];
           let la = p[j + 3];
@@ -331,8 +338,11 @@ export class PaintDocument {
           }
           if (la === 0) continue;
           const op = ops[l], k = 1 - la * op / 255;
-          R = lr * op + R * k; G = lg * op + G * k; B = lb * op + B * k;
+          R = lr * op + R * k; G = lg * op + G * k; B = lb * op + B * k; A = la * op / 255 + A * k;
         }
+        const u = 1 - A;
+        if (onPaper) { R += pr * u; G += pg * u; B += pb * u; }
+        else { const c = ((x >> 3) + (y >> 3)) & 1 ? 204 : 255; R += c * u; G += c * u; B += c * u; }
         d[o] = R; d[o + 1] = G; d[o + 2] = B; d[o + 3] = 255;
       }
     }
@@ -343,7 +353,7 @@ export class PaintDocument {
     x = Math.floor(x); y = Math.floor(y);
     if (x < 0 || y < 0 || x >= this.width || y >= this.height) return null;
     const out = { data: new Uint8ClampedArray(4), width: 1 };
-    this.compose({ x0: x, y0: y, x1: x + 1, y1: y + 1 }, out);
+    this.compose({ x0: x, y0: y, x1: x + 1, y1: y + 1 }, out, { forcePaper: true });
     return [out.data[0], out.data[1], out.data[2]];
   }
 }

@@ -48,12 +48,12 @@ The painter reference had no duplicate, move, lock or alpha lock, and 2B needs a
 * `moveLayer`, a new kind of undo step;
 * `locked` and `alphaLocked` on each layer.
 
-With alpha lock on, a stroke recolors existing paint and adds none. The live stroke shows that on screen, exactly as the commit stores it. The painter's own 34 self-test checks, at display scales 1 and 2, and its 40 fault proofs still pass.
+With alpha lock on, a stroke recolors existing paint and adds none. The live stroke shows that on screen, exactly as the commit stores it. The painter's own 37 self-test checks, at display scales 1 and 2.25, and its 43 fault proofs pass.
 
 ## Checks
 
 * **The shell's checks:** `node ../reference-shell/conformance.mjs --page /build-a-pen-web-app/reference-app/`, and again with `--stage 2A`. All thirteen pass in both themes at display scales 1, 1.5 and 2.
-* **The app's own:** `node run-checks.mjs [--shots DIR]`, with a mouse as the pen. All thirteen pass:
+* **The app's own:** `node run-checks.mjs [--shots DIR]`, with a mouse as the pen. All fifteen pass:
 
 | Check | What it tests |
 | --- | --- |
@@ -64,6 +64,8 @@ With alpha lock on, a stroke recolors existing paint and adds none. The live str
 | R11 | E tapped, tapped again, and held while drawing |
 | R12 | The transparent export of a stroke on a 50% layer is half transparent |
 | R13 | At 2A every brush setting is a row in the brush panel |
+| R14 | The paper hides to a checkerboard, and double-clicking its swatch changes its color |
+| R15 | Anti-aliasing None, chosen in the brush panel, paints only whole pixels |
 
 **Running the shell's checks on this app found a shell bug.** After a tap that closed a menu, the web shell swallowed the next click for one turn of the event loop, including a click made in code. A test, or an app, that opened a menu straight after was ignored. The shell now swallows only the real click that ends the used-up contact.
 

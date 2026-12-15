@@ -1,3 +1,5 @@
+using Avalonia.VisualTree;
+using Avalonia.Automation;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -26,6 +28,22 @@ public class BehaviourTests
         Assert.True(o.All<TextBox>(o.Shell.Main).Count(b => b.Classes.Contains("num")) >= 4);
         o.Shell.OpenMenu("Edit"); o.Settle(1);
         Assert.Contains("menu", o.Shell.OpenSurfaceKinds);
+    }
+
+    [AvaloniaFact]
+    public void PaperHidesAndTakesAColor()
+    {
+        var o = Demo.Open();
+        o.Shell.OpenPaperColor(); o.Settle(2);
+        var fly = o.Shell.PaperFlyoutControl;
+        Assert.NotNull(fly);
+        Assert.Contains("flyout", o.Shell.OpenSurfaceKinds);
+        var hex = fly!.GetVisualDescendants().OfType<TextBox>().First(t => AutomationProperties.GetName(t) == "Hex color");
+        hex.Focus(); hex.Text = "#ff00ff"; o.Key(Key.Enter); o.Settle(2);
+        Assert.Equal("#ff00ff", o.App.Snapshot().Paper!.Color);                  // the paper took the color
+        o.Shell.CloseAll(); o.Settle(1);
+        o.App.SetValue("layer.visible", "paper", Phase.End); o.Settle(2);
+        Assert.False(o.App.Snapshot().Paper!.Visible);                          // and can be hidden
     }
 
     [AvaloniaFact]

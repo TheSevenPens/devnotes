@@ -135,6 +135,7 @@ Opens on demand and starts closed; closing it (✕, Escape, or a click or pen ta
 | Bend, Reset | A slider for the curve's middle; Reset makes this brush's curve straight again |
 | Smoothing | Position and pressure, separately ([Pressure and smoothing](../painter/3-pressure-and-smoothing.md)) |
 | Taper, minimum width | As in Part 2 |
+| Anti-aliasing | Round and Eraser: *None*, *Weak*, *Medium* (the default) or *Strong*. *None* paints whole pixels only, so a 1 px brush places one exact pixel ([Anti-aliasing](../painter/4-brushes-and-tools.md#anti-aliasing)). Shown in the brush panel by default |
 | Hardness | Round and Eraser: from a hard edge to a soft one. A softer edge keeps the centre's full coverage and the brush's nominal size ([Hardness](../painter/4-brushes-and-tools.md#hardness)) |
 | Flow, rate, spray while held still | Airbrush only. *Spray while held still* is off by default: the airbrush paints as it moves, as artists expect; on, it builds up while the pen is still ([The airbrush needs a clock](../painter/4-brushes-and-tools.md#the-airbrush-needs-a-clock)) |
 | Grain | Pencil only |
@@ -158,6 +159,7 @@ Topmost layer first. Three layers to start with ("Layer 1" to "Layer 3"), the mi
 | Lock | Painting, erasing and clearing do nothing on a locked layer, add no undo step, and say why. Visibility and unlocking still work |
 | Alpha lock | Paint changes color only where the layer already has paint, keeping every pixel's alpha, including soft edges |
 | Opacity | Slider and number. One drag is one undo step |
+| Paper | The last row: its visibility and its color. **Hidden, the checkerboard shows** inside the document's edges, never the grey around it. **Double-clicking its swatch** opens a color picker for the paper ([The paper](../../painting-app-ui/layer-management.md#the-paper)). Exporting *on paper* uses the paper even while it is hidden on screen |
 | Thumbnails | Update after painting, erasing, clearing, undo, duplicate and import, for the layers that changed only, and without slowing the stroke |
 | Right-click a layer | **The layer menu:** Rename…, Duplicate, Hide or Show, Lock or Unlock, Alpha Lock, Clear Layer, Delete. The layer under the pen is selected first. Later stages add to it ([The layer menu](../../painting-app-ui/layer-management.md#the-layer-menu)) |
 
