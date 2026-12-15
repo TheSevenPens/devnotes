@@ -55,6 +55,8 @@ Checked in December 2026, from the [WebGPU implementation status](https://github
 
 So most artists on Windows and Mac have it, but not all: an app that needs WebGPU must still work without it.
 
+**Which GPU a page gets.** A page asks for the faster GPU with `requestAdapter({ powerPreference: "high-performance" })`, but Chromium on Windows does not honour it: WebGPU uses the GPU that Chromium's own GPU process runs on. Moko, an Electron painting app, found its strokes lagging on dual-GPU laptops that painted on the integrated GPU, so it starts Chromium with `--force-high-performance-gpu` and tells the artist once if it still ends up on the slower GPU. On a 2019 MacBook Pro with Intel and Radeon graphics, the window was drawn on Intel while WebGPU painted on the Radeon, and every frame crossed between them: 33.7 ms a frame without the switch, 16.7 ms with it (Moko's own measurement, quoted in its code; [Moko's GPU canvas](../misc/moko-gpu-canvas.md)). A web page cannot pass Chromium switches; an Electron app can.
+
 WebGPU needs a **secure context**: a page served over HTTPS or from `localhost`. In Chrome, a page opened from disk (`file://`) counts as one, and WebGPU works there (checked in Chromium 158). What stops this guide's pages opening from disk is JavaScript modules, not WebGPU.
 
 ## Where the GPU can help
@@ -89,6 +91,7 @@ So there are three ways to live with it:
 1. **Keep the GPU for what is shown, and the CPU for what is kept.** What is saved, exported, read by the eyedropper or checked byte for byte comes from the CPU. A one-step difference on screen is invisible.
 2. **Check GPU results with a tolerance**, as B2 does: at most one 8-bit step, in at most a tiny fraction of values. A real mistake changes far more, by far more: the benchmark's four known faults change 11% to 65% of values, by up to 121 steps.
 3. **Do the arithmetic in whole numbers on the GPU**, where exact results matter. Possible, but it gives up much of the GPU's speed and convenience.
+4. **Make the conversion exact, and keep the rest in floats.** Moko stores 8-bit documents' pixels on the GPU as 16-bit floats, and converts with whole-number arithmetic in WGSL: each 8-bit value becomes the 16-bit float nearest to value/255, and a 16-bit float that is exactly one of those 256 values converts back to the same 8-bit value. Pixels a brush did not touch come back unchanged, and the same conversion in JavaScript gives the same bytes, so CPU and GPU paths can be compared byte for byte where no new arithmetic was done ([Moko's GPU canvas](../misc/moko-gpu-canvas.md#color-depth-and-exact-8-bit-values)).
 
 ## How others do it
 
@@ -99,8 +102,22 @@ So there are three ways to live with it:
 | **pixiv Sketch** (web) | Brushes, drawn with WebGL point sprites and shaders, so thickness and shading can follow pressure ([web.dev](https://web.dev/case-studies/pixiv)) | Layer compositing (Canvas 2D, to be moved to WebGL later), bucket fill (asm.js) | Canvas 2D could not draw its brush textures |
 | **Figma** (web) | All rendering, moved from WebGL to WebGPU over about a year ([Figma](https://www.figma.com/blog/figma-rendering-powered-by-webgpu/)) | | Compute shaders and clearer error handling. WebGPU alone did not make it faster: some devices improved, others stayed the same. Falls back to WebGL during a session |
 | **Graphite** (web, in development) | Rendering its vector and node-graph output with Vello, a GPU renderer; in October 2026 its web build switched to running Vello on WebGL 2 rather than WebGPU ([pull request 4807](https://github.com/GraphiteEditor/Graphite/pull/4807)). A 2025 project moved per-pixel adjustments (invert, posterize) to GPU shaders, as fragment shaders so they also run on WebGL ([discussion 2658](https://github.com/GraphiteEditor/Graphite/discussions/2658)) | Raster brushes; a CPU path for everything when no GPU is available | Wide support first: the WebGL path runs where WebGPU does not |
+| **Moko** (Electron, Windows and Mac) | Brushes (dabs drawn per tile into stroke textures), layer compositing and the view, all through WebGPU; tiles live as GPU textures, read back to the CPU later ([Moko's GPU canvas](../misc/moko-gpu-canvas.md)) | A CPU renderer when WebGPU is missing or fails; CPU dabs for some brush types; undo pixels in RAM, spilling to disk | Read from version 1.0.0's code, not measured. The closest shipping example of this guide's web track |
 
-The pattern: **show on the GPU, keep the document where its code is simplest to get right**, and move a specific slow job to the GPU when a measurement shows it is the slow part. Nobody went GPU-only, and everyone kept a fallback.
+The pattern: **show on the GPU, keep the document where its code is simplest to get right**, and move a specific slow job to the GPU when a measurement shows it is the slow part. Nobody went GPU-only, and everyone kept a fallback. Moko moved the most, brushes included, and still kept one.
+
+## Budgeting GPU memory
+
+An app that keeps tiles on the GPU has to decide how much GPU memory it may use, and WebGPU does not say how much there is. Moko works it out in Electron's main process ([Moko's GPU canvas](../misc/moko-gpu-canvas.md#gpu-memory-and-undo-budgets)):
+
+* **Dedicated GPUs** (NVIDIA, AMD): it reads the card's memory from the Windows registry and takes a third of it, at most 6 GiB, as its cache budget, with a soft ceiling that leaves room for other programs and for Chromium's GPU process. A 24 GiB card gets 6 GiB, an 8 GiB card 2.7 GiB, a 4 GiB card 0.75 GiB.
+* **Integrated GPUs** (Intel, Apple, unknown): no card memory to read, so the budget comes out of system RAM, from the same headroom as the CPU's caches.
+* **Over the ceiling**, it frees in order: the GPU copy of recent undo pixels, then cached views, then it shrinks every tile budget a step at a time, and grows them back when there is room again.
+
+Two limits worth knowing even without a GPU:
+
+* **A Chromium page has at most 16 GiB of ArrayBuffers**, its workers included, on 64-bit desktop, however much RAM the machine has; past it the page crashes (Moko's code comment, citing Chromium's PartitionAlloc). Moko keeps its caches to about a third of that.
+* **Undo can spill to disk.** Moko keeps undo pixels in RAM and writes the oldest to a scratch file when RAM runs short, stopping 512 MiB before the disk is full. In a browser, the Origin Private File System is the nearest equivalent.
 
 ## Testing GPU code
 

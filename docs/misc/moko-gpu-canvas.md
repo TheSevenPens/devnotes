@@ -1,0 +1,95 @@
+---
+description: How Moko, an Electron painting app, keeps and paints its canvas on the GPU with WebGPU, read from its shipped code. Tile size and format, exact 8-bit values on a 16-bit float GPU, brush dabs, GPU memory budgets per graphics card, undo, and device loss.
+---
+
+# Moko's GPU canvas
+
+Moko is a painting app by Marc Brunet (Cubebrush), built on Electron. Its pen input is described in [How Moko handles pen input](moko-pen-input.md). This page is about the other half: how it stores and paints the canvas on the GPU, and how it decides how much GPU memory to use. It is the counterpoint to [Using the GPU](../build-a-pen-web-app/using-the-gpu.md), which keeps the guide's documents on the CPU for now.
+
+> **Read from version 1.0.0 only** (Windows x64, Electron 43.8.7), on 15 December 2026. **Take another pass at a later version.**
+>
+> **How sure each part is.** Main-process files ship as readable source with comments; statements from them are marked **code**. The page's code ships as a minified bundle; statements from it are marked **minified**, and could be off in small ways. Nothing here is **measured**; the only timings are Moko's own, quoted from its code comments.
+
+## In short
+
+* Brushes, layer compositing and the view all run on **WebGPU**. A CPU renderer takes over when WebGPU is missing or fails, and some brush types still paint on the CPU.
+* Tiles are **512 × 512 with a 4-pixel border and 4 mip levels**, in 16-bit floats (or 8-bit for 8-bit documents).
+* Documents are **8-bit or 16-bit**, never 32-bit. 32-bit floats are used only while a stroke is being painted.
+* 8-bit values survive the trip through 16-bit floats **exactly**.
+* The GPU memory budget comes from **the graphics card's own memory**, read from the Windows registry.
+
+## Setting up WebGPU
+
+**Minified.** Moko asks for the adapter with `powerPreference: "high-performance"`, and for the device with the optional features `timestamp-query` and `float32-blendable` when the adapter has them, the adapter's largest `maxTextureArrayLayers`, and buffers up to 512 MiB. The canvas is configured opaque, in sRGB. If any step fails it logs "WebGPU initialization failed; using CPU rendering" and carries on with a CPU renderer. The bundle creates about 53 shader modules: 73 fragment, 40 vertex and 16 compute entry points.
+
+**Code** (`gpu-preference.cjs`). Chromium on Windows ignores WebGPU's `powerPreference`: WebGPU uses the GPU that Chromium's GPU process runs on. So Moko starts Chromium with `--force-high-performance-gpu`, and shows a one-time notice if it still paints on an integrated GPU while a faster one is present. On a 2019 MacBook Pro with Intel and Radeon graphics, without the switch the window was drawn on Intel while WebGPU painted on the Radeon: 33.7 ms a frame against 16.7 ms with it.
+
+**Code** (`graphics-compat.cjs`). A Preferences setting adds Chromium switches at the next start: Safe adds `disable-gpu-rasterization` and `disable-direct-composition`; Software adds `disable-gpu`.
+
+## Tiles
+
+**Minified.**
+
+| What | Value |
+| --- | --- |
+| Tile | 512 × 512 pixels |
+| Border on each side | 4 pixels, so each texture is 520 × 520 |
+| Mip levels | 4 (520, 260, 130, 65) |
+| Format, 16-bit documents | `rgba16float`, 8 bytes a pixel |
+| Format, 8-bit documents | `rgba8unorm`, 4 bytes a pixel |
+| One 16-bit tile with its mips | about 2.9 MB |
+
+The border costs about 3% more texels. Brush shaders find the tile that owns a pixel with `floor(x / 512)` and read it 4 pixels in, the same rule as the CPU code. For zoomed-out views the renderer also keeps a pyramid of smaller copies and an overview, each with its own memory budget.
+
+Compare [Choosing tile sizes](../build-a-pen-web-app/tile-sizes.md), which recommends 64 for tracking changes and undo and 256 for display. Moko's GPU tile is bigger than either; how it tracks changed regions inside a tile was not found.
+
+## Color depth and exact 8-bit values
+
+**Minified.** A document is 8-bit (`rgba8unorm`) or 16-bit (`rgba16float`). While a stroke is painted, its coverage and color buffers are 32-bit floats when the GPU has `float32-blendable`, and 16-bit floats otherwise.
+
+Pixels are premultiplied. When an 8-bit tile goes to the GPU as 16-bit floats, a WGSL function computes, with whole numbers only, the 16-bit float nearest to value/255 (and another the one nearest to color × alpha / 65025). Coming back, a value that is exactly one of those 256 floats returns its original 8-bit value; anything else is rounded to nearest, or dithered with a per-pixel hashed threshold, depending on a policy setting, and the color is clamped to the alpha. The same conversion is written in JavaScript, with a 65,536-entry table, so the CPU and GPU paths give the same bytes. Pixels a brush did not touch come back unchanged.
+
+## Brush dabs
+
+**Minified.**
+
+* Dabs are drawn as instanced quads into per-tile stroke buffers.
+* Each stroke has two one-channel coverage buffers: **flow**, drawn with source-over, and **cap**, drawn with max. Coverage is the smaller of the two (or `1 − 2^−flow` for a build-up mode). This is the usual flow-and-opacity model: flow builds up within a stroke, opacity caps it.
+* A third buffer holds color, for brushes whose color changes from dab to dab.
+* A compose pass paints the color, by that coverage, over **the tile as it was before the stroke**, into the layer's tile texture.
+* The same shader handles dual brushes, textures, wet edges, alpha lock, hue jitter and 26 blend modes.
+* Ribbon brushes, brush preview thumbnails, and any stroke after a GPU error are painted on the CPU.
+* A tile painted on the GPU is read back to the CPU later, asynchronously, by workers.
+
+## GPU memory and undo budgets
+
+**Code** (`gpu-memory.cjs`, `resource-budget.cjs`). Electron's main process reads each display adapter's memory from the Windows registry (`HardwareInformation.qwMemorySize`, which unlike WMI's `AdapterRAM` is not capped at 4 GiB) and matches it to the WebGPU adapter by PCI vendor. It turns that, and the system's free memory, into a set of budgets the page asks for on startup and again every 30 seconds while idle.
+
+**Dedicated GPUs** (NVIDIA, AMD): the cache budget is a third of the card's memory, at most 6 GiB. A soft ceiling sits above it, leaving the larger of 1.5 GiB and a quarter of the card for other programs, plus 1.5 GiB for Chromium's GPU process. The budget is split: tiles 50%, the zoomed-out pyramid 20%, coarse levels and overview 20%, the GPU copy of recent undo pixels 10%.
+
+| Card | Budget | Ceiling |
+| --- | --- | --- |
+| 24 GiB | 6 GiB | 8 GiB |
+| 12 GiB | 4 GiB | 6 GiB |
+| 8 GiB | 2.67 GiB | 4.5 GiB |
+| 4 GiB | 0.75 GiB | 1 GiB |
+
+**Integrated and unknown GPUs** (Intel, Apple): no ceiling. The budgets come out of system memory: all caches together take the smallest of an eighth of RAM, 40% of free RAM and about 5.6 GiB, and the GPU's share of that is capped at 4 GiB.
+
+**Minified.** Moko counts every texture and buffer it creates. Four times a second, if the count is over the ceiling, it frees the GPU copy of undo pixels first, then cached views, then shrinks every tile budget by at least 10% a step (down to a sixteenth). It grows them back when usage falls below three quarters of the ceiling.
+
+**Code** (`history-scratch.cjs`). Undo pixels live in RAM and spill to a scratch file when RAM runs short, in blocks of up to 4 MiB, stopping 512 MiB before the disk is full. A floor tied to installed memory keeps 4 GB machines from refusing strokes; one large edit's undo is about 50 MB for a 2880 × 1620 layer.
+
+**Code.** Every ArrayBuffer in a Chromium page, its workers included, lives in one pool of at most 16 GiB on 64-bit desktop, whatever the installed RAM; past it the page crashes. Moko keeps its caches to 35% of that.
+
+An older NVIDIA-only budget (`gpu-budget.cjs`, from `nvidia-smi`) is still offered by the main process, but the page never asks for it.
+
+## Device loss
+
+**Minified.** A lost device or an uncaught GPU error starts a recovery: painting pauses, tiles are brought back to the CPU, a new device is created, the view is uploaded again, and painting resumes. **Code** (`gpu-process-restart.cjs`): the main process can also restart Chromium's GPU process, at most twice a session.
+
+## What it means for these notes
+
+* [Using the GPU](../build-a-pen-web-app/using-the-gpu.md) keeps the documents on the CPU and recommends trying compositing on the GPU first. Moko is a shipping app that moved everything, brushes included, and still kept a CPU fallback.
+* Its exact 8-bit conversion is a way to keep byte-for-byte checks with a GPU in the loop.
+* Its memory budgets are a worked answer to a question the guide has not had to ask yet: how much GPU memory an app may take.
