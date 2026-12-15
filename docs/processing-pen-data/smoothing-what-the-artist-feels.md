@@ -59,7 +59,7 @@ Many tablets and drivers smooth the position before the app ever sees it. Its pu
 
 * **It is small,** far less than an app's smoothing, and too little to cause the hooks and shoelaces described below.
 * **It feels "floaty":** a subtle extra lag, as if the pointer were drifting very slightly behind the pen.
-* **It differs little between brands.** Between the best and the worst pen display, the difference is perhaps 10 to 15%. Wacom has the least; Huion a little more, close to Wacom; XP-Pen a little more than Huion. No device has none at all, and none has a great deal.
+* **It differs little between brands.** Between the best and the worst pen display, the difference is perhaps 10 to 15%. Wacom has the least; Huion a little more, close to Wacom; XP-Pen a little more than Huion. No device has none at all, and none has a great deal: on every pen display, some lag between the tip and the pointer is always visible.
 * **Most people cannot tell it is there,** because they have never used a tablet without it. It takes many tablets to have something to compare with.
 
 An app's smoothing adds to this. An app cannot remove it, and should not try to measure the pen against a smoothing-free ideal it will never receive.
