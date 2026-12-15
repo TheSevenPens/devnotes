@@ -290,7 +290,8 @@ export async function createShell({ root = document.body, app, stage = '2B', spe
   const brushRow = h('div', { class: 'btn-row', style: 'margin-bottom: var(--gap)' });
   const paintErase = at('2B') ? segmented({ label: 'Paint or erase', options: [{ value: 'paint', icon: 'paint', label: 'Paint' }, { value: 'erase', icon: 'erase', label: 'Erase with this brush' }], value: 'paint', onChange: v => app.setValue('brush.paintOrErase', v, 'end') }) : null;
   const settingsBox = h('div');
-  options.body.append(brushRow, paintErase ? h('div', { style: 'margin-bottom: var(--gap)' }, paintErase.el) : '', settingsBox);
+  // Paint / erase sits at the panel's right edge, so it reads as an option of the brush, not as more brushes.
+  options.body.append(brushRow, paintErase ? h('div', { class: 'paint-erase', style: `margin-bottom: var(--gap); display: flex; justify-content: ${faults.has('paintEraseLeft') ? 'flex-start' : 'flex-end'}` }, paintErase.el) : '', settingsBox);
   const color = section({ id: 'color', title: 'Color', folded: prefs.get('shell.fold.color', false), onFold: f => prefs.set('shell.fold.color', f) });
   const colorUi = colorPanel({ plain: !at('2B'), onColor: hex => app.setValue('color.fg', hex, 'end'), onSwap: () => runCommand('color.swap'), onFavorites: f => app.setValue('color.favorites', f, 'end') });
   color.body.append(colorUi.el);
@@ -399,7 +400,12 @@ export async function createShell({ root = document.body, app, stage = '2B', spe
         zoomSel.replaceChildren(...levels.map(l => h('option', { value: String(l) }, l + '%'))); zoomSel.value = String(pct);
       }
     }
-    if (want('status')) fields.textContent = (snap.status ?? []).join(' · ');
+    if (want('status')) {
+      // The document's exact size always comes first, from the snapshot, so it is never left out.
+      const d = faults.has('noDocSize') ? null : snap.documentSize;
+      const size = d ? `${d.width} × ${d.height} px` : 'size not reported';
+      fields.textContent = [size, ...(snap.status ?? [])].join(' · ');
+    }
     if (want('progress')) {
       const p = snap.progress;
       progress.hidden = !p;

@@ -199,7 +199,8 @@ export function createDemoApp() {
         settings, color: { fg: s.fg, bg: s.bg, favorites: s.favorites },
         layers: s.layers.map(({ id, name, visible, locked, alphaLocked, opacity, blend, changed }) => ({ id, kind: 'paint', name, visible, locked, alphaLocked, opacity, blend, changed, depth: 0 })),
         currentLayerId: s.current, paper: { ...s.paper },
-        status: [`${Math.round(s.view.zoom * 1000) / 10}%`, `${s.view.angle}°`, ...(s.view.mirrorX || s.view.mirrorY ? ['mirrored'] : []), `${b.name} ${b.settings.size} px`, L?.name ?? '', `${W} × ${H}`],
+        status: [`${Math.round(s.view.zoom * 1000) / 10}%`, `${s.view.angle}°`, ...(s.view.mirrorX || s.view.mirrorY ? ['mirrored'] : []), `${b.name} ${b.settings.size} px`, L?.name ?? ''],
+        documentSize: { width: W, height: H },
       };
     },
     isEnabled(id) {

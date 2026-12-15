@@ -1,5 +1,5 @@
 ---
-description: The Avalonia shell - the painting app's window built to the shell spec in C# on .NET 11 and Avalonia 12, around a small demo app that keeps the contract; with a gallery of every control and the spec's conformance checks C1 to C13 as headless xUnit tests, with faults to show each check catches what it should.
+description: The Avalonia shell - the painting app's window built to the shell spec in C# on .NET 11 and Avalonia 12, around a small demo app that keeps the contract; with a gallery of every control and the spec's conformance checks C1 to C15 as headless xUnit tests, with faults to show each check catches what it should.
 ---
 
 # The Avalonia shell
@@ -31,7 +31,7 @@ An agent building the Windows app starts from it and builds what is behind it. B
 | `src/PenShell/Controls.cs`, `ColorPanel.cs`, `LayerList.cs` | The controls, each knowing nothing of the app: icon button, section, setting row, check and choice rows, segmented switch, the color picker (hue ring and triangle), the layer list |
 | `src/PenShell/Theme.cs` | One brush per color in `tokens.json`, whose colors change with the theme; the controls' styles; the icons |
 | `src/PenShell.Demo/` | The demo app and a program that opens it in a window |
-| `src/PenShell.Conformance/` | The checks C1 to C13, for this shell with any app behind it: `Opened.Open(() => new MyApp())`, then `Checks.Run(opened, "C1")` and so on. An app's own test project references it |
+| `src/PenShell.Conformance/` | The checks C1 to C15, for this shell with any app behind it: `Opened.Open(() => new MyApp())`, then `Checks.Run(opened, "C1")` and so on. An app's own test project references it |
 | `src/PenShell.Bench/` | [The benchmark](../../painting-app-ui/shell-spec/benchmark.md): the replay of the spec's recorded strokes into the canvas host, and the runner that plays the fixed workloads, measures them and writes the result file. The spec's `benchmark.json` and recordings are built in. An app references it ([below](#the-benchmark)) |
 | `src/PenShell.Gallery/` | Every control alone ([Galleries](../../painting-app-ui/shell-spec/README.md#galleries)) |
 | `tests/PenShell.Tests/` | The checks run with the demo app, the faults, the gallery checks, what an artist does end to end, and screenshots |
@@ -93,13 +93,13 @@ dotnet test
 
 | Tests | What they do |
 | --- | --- |
-| `ConformanceTests.AllPass` | All thirteen checks, C1 to C13, at stages 2A, 2B, 3C, 4B and 5B, in the dark and light themes |
+| `ConformanceTests.AllPass` | All fifteen checks, C1 to C15, at stages 2A, 2B, 3C, 4B and 5B, in the dark and light themes |
 | `ConformanceTests.FaultIsCaught` | Thirteen faults, each breaking one rule on purpose, each caught by its own check |
 | `GalleryTests` | Every control, at widths of 210, 240, 260, 320 and 380 units, in both themes, with usual data, data at its limits, and none: nothing drawn past its box, and no number cut. One more test shows that this check catches a control that is too wide |
 | `BehaviourTests` | End to end: painting and undo, a hidden layer refusing paint with a notice, the eraser key tapped and held, Space panning, renaming from the layer menu, the brush panel's controls staying across tool changes, a disabled command giving its reason, the theme kept and shown in the menu. One test makes sure each check has something to look at, since a check that finds nothing passes |
 | `BenchTests` | [The benchmark](#the-benchmark) with the demo app: the fast stroke reaches the app as pen input and each stroke commits once; then five faults put back (a stroke that commits nothing, one that commits twice, a 40 ms stall inside the app's frame work every 20 frames, a 40 ms stall outside it three times a second, focus lost mid-stroke), each caught by the check that guards against it. One more runs every workload when `PEN_BENCH_OUT` names a result file |
 
-Results, December 2026, .NET 11.0.101, Avalonia 12.1.2, headless on Linux: **all 52 tests pass**. All thirteen faults are caught, each by its own check. `statusPushes` is also caught by C1, as on the web.
+Results, December 2026, .NET 11.0.101, Avalonia 12.1.2, headless on Linux: **all 54 tests pass**. All fifteen faults are caught, each by its own check. `statusPushes` is also caught by C1, as on the web.
 
 **Not covered headless:** display scales other than 100%, real pen input, the benchmark's timing (headless, it checks the runner, not speed), and the Win32 window itself (its borders, its own menus, WGL or ANGLE). The layout is in DIPs, so a scale changes only how it is drawn. Check those on Seven's PC, at its own scale: open the demo, draw, and look ([Testing](../5-testing.md)).
 

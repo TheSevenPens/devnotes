@@ -18,7 +18,7 @@ From stage 2A, the app's window is **not** built by the agent. Each platform has
 | Platform | Shell | Its checks |
 | --- | --- | --- |
 | Web | [The web shell](../reference-shell/README.md): copy `src/` (not `demo-app.js` or `gallery.js`) into `shell/src/`, and the spec's three JSON files into `shell/spec/` | `conformance.mjs --root <the repository> --page /stage-2b/ --tokens <the repository>/shell/spec/tokens.json --stage 2B` |
-| Windows | [The Avalonia shell](../../build-a-pen-windows-app/reference-shell/README.md): reference `PenShell`, and `PenShell.Conformance` from the tests | `Checks.Run` on the app, for C1 to C13 |
+| Windows | [The Avalonia shell](../../build-a-pen-windows-app/reference-shell/README.md): reference `PenShell`, and `PenShell.Conformance` from the tests | `Checks.Run` on the app, for C1 to C15 |
 
 **The benchmark comes with the shell,** from stage 0 ([The benchmark](../../painting-app-ui/shell-spec/benchmark.md)): fixed recorded strokes, a replay that plays them into the canvas, and a runner that measures every workload the same way and writes one JSON result file. Do not build your own speed harness.
 
@@ -31,7 +31,7 @@ Your app adds two things to the contract for it: `revision` in the snapshot, and
 
 The rules:
 * **Do not change the shell's files.** If it is wrong for your app, or a check fails because of the shell, say so in the step's comment and on [devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117). The fix goes into the shell, for everyone.
-* **C1 to C13 pass at the end of every stage from 2A,** with your app behind the shell, in both themes. They are part of the stage's checks.
+* **C1 to C15 pass at the end of every stage from 2A,** with your app behind the shell, in both themes. They are part of the stage's checks.
 * **The shell is the one piece of the guide's code you use.** The rule below against using reference apps still holds for everything else, with one release: after an hour stuck on one problem, you may compare with the [reference painting app](../reference-app/README.md), and say so in the step's comment (the brief says how). A run whose brief asks for speed may instead be told to use the reference app from the start, as an accelerator.
 * **Stage 1 has no shell.** It is a single page with its own small layout, as its spec says.
 

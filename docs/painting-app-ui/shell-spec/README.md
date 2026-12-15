@@ -165,7 +165,7 @@ The title says what the options are for: **Brush options** for the brush and era
 | --- | --- | --- | --- |
 | header | *Settings…* | 2B | A text button at the right of the header; opens the brush settings flyout |
 | 1 | The brushes: Round, Airbrush, Pencil, Eraser | 2B | Icon buttons, as the tools. 3B adds Smudge and Blender |
-| 2 | Paint / erase | 2B | A two-part switch, 28 high, icons. Hidden for the Eraser |
+| 2 | Paint / erase | 2B | A two-part switch, 28 high, icons, **at the panel's right edge**. Its icons are the brush icons' size, so directly under them at the left it reads as more brushes; at the right it reads as an option of the current brush. Hidden for the Eraser |
 | 3… | The **promoted settings** | 2A (fixed) / 2B (promoted) | One setting row each (below). 2A shows the fixed list from the 2A spec; 2B shows each brush's promoted set: size and opacity by default, and *Spray while held still* for the Airbrush |
 
 **A setting row** is 28 high: the label (text `body`, `textMuted`, at the left, 64 wide), a slider filling the middle, and an editable number field 48 wide at the right, with the value's unit if it has one. The number is always visible and editable; test it with the widest value, sign included. A check box setting is the label and the box; a choice setting is the label and a drop-down 24 high.
@@ -212,7 +212,7 @@ Groups add a fold triangle and indent their children by 12 units; clipped layers
 
 | Order | Part | Stage | Notes |
 | --- | --- | --- | --- |
-| Left | Zoom · angle · mirrored · brush and size · current layer · document size · memory | 2A | One line of `small` text, `textMuted`, fields separated by ·; the app supplies them. Never wraps; cut with an ellipsis at the right if too long |
+| Left | **Document size**, then zoom · angle · mirrored · brush and size · current layer · memory | 2A | One line of `small` text, `textMuted`, fields separated by ·. The **document's exact size comes first**, as `4000 × 3000 px`, from the snapshot's `documentSize`, so it is always there: without it, a picture that looks wrong (pixelated edges, for example) has no visible explanation. The rest the app supplies. Never wraps; cut with an ellipsis at the right if too long |
 | Middle | Progress | 4B | *Saving shading.ora… 60%*, with a bar 80 wide; absent when nothing runs |
 | Right | Fit · 100% · − · zoom menu · + · ⟲ · angle field · ⟳ · ⇋ · ⇅ | 2A (zoom menu: 2B) | Buttons 24 high; the zoom menu a drop-down 64 wide with the levels 25, 33, 50, 67, 100, 150, 200, 300, 400, 800%; the angle field 48 wide; double-clicking it resets to 0° |
 
@@ -291,6 +291,8 @@ Every shell is measured against this page by the same checks, at the reference w
 | C11 | At the minimum window (960 × 600), every control can be reached by scrolling its dock, and nothing is cut off sideways |
 | C12 | Keys are ignored in text fields and work in sliders and buttons |
 | C13 | Switching tools and brushes, and changing a setting with the keys, updates the brush panel's controls in place: the same controls stay, with new values and ranges. Only a different set of settings builds new ones |
+| C14 | The status bar starts with the document's exact size, `W × H px`, equal to the snapshot's `documentSize` |
+| C15 | Paint / erase ends at the brush panel's right edge |
 
 ## Per framework
 

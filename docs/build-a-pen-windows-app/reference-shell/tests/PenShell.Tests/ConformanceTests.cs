@@ -27,7 +27,7 @@ public class ConformanceTests
     public static TheoryData<string, string> Faults() => new()
     {
         { "wideDock", "C1" }, { "noShortcut", "C2" }, { "noTip", "C3" }, { "tallRows", "C4" }, { "narrowField", "C5" }, { "statusPushes", "C6" },
-        { "menuOffscreen", "C7" }, { "tapThrough", "C8" }, { "clash", "C9" }, { "themeLeak", "C10" }, { "minCut", "C11" }, { "keysInFields", "C12" }, { "rebuildRows", "C13" },
+        { "menuOffscreen", "C7" }, { "tapThrough", "C8" }, { "clash", "C9" }, { "themeLeak", "C10" }, { "minCut", "C11" }, { "keysInFields", "C12" }, { "rebuildRows", "C13" }, { "noDocSize", "C14" }, { "paintEraseLeft", "C15" },
     };
 
     /// <summary>Each rule broken on purpose is caught by its own check.</summary>
