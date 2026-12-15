@@ -30,14 +30,15 @@ A painting app needs more than that, and each addition breaks an assumption Part
 
 ## The reference app and its checks
 
-The [painter reference](../reference-painter/README.md) implements every page. Its self-test has 33 checks that run in the page, one that checks the real screen (V9, from a screenshot), and a separate run with trusted pen input:
+The [painter reference](../reference-painter/README.md) implements every page. Its self-test has 44 checks that run in the page, one that checks the real screen (V9, from a screenshot), and a separate run with trusted pen input:
 
 | Checks | Page |
 | --- | --- |
 | V1–V13 | [The view](1-view.md#checks) |
 | L1–L7 | [Layers, eraser and undo](2-layers-and-undo.md#checks) |
-| Q1–Q6 | [Pressure and smoothing](3-pressure-and-smoothing.md#checks) |
+| Q1–Q6, and the smoothing chapter's SF1–SF8 | [Pressure and smoothing](3-pressure-and-smoothing.md#checks) |
 | T1–T6 | [Brushes and tools](4-brushes-and-tools.md#checks) |
+| LP1, AA1, AA2 | The paper hidden to a checkerboard ([The paper](../../painting-app-ui/layer-management.md#the-paper)); anti-aliasing None and its levels ([Brushes and tools](4-brushes-and-tools.md#anti-aliasing)) |
 | PF6, PF7 | Speed, reported on the pages they belong to; what is checked is what was redrawn and marked for redisplay, and the times are reported |
 | PF8 | Every brush at its largest size, run separately with `run-stress.mjs` ([Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size)) |
 

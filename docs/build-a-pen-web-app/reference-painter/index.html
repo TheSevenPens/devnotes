@@ -55,9 +55,11 @@
   <label>Bend <input type="range" id="bend" min="-1" max="1" step="0.05"></label>
   <div class="row"><button id="resetCurve">Reset curve</button></div>
 
-  <h3>Smoothing</h3>
-  <label>Position <input type="range" id="posSmooth" min="0" max="0.95" step="0.05"></label>
-  <label>Pressure <input type="range" id="pSmooth" min="0" max="0.95" step="0.05"></label>
+  <h3>Smoothing (this brush)</h3>
+  <label>Smoothing <select id="smoothMode"><option value="none">None</option><option value="basic">Basic</option><option value="string">Pulled string</option></select></label>
+  <label title="More smoothing, more lag">Amount <input type="range" id="smoothAmount" min="0" max="100" step="1"></label>
+  <label>Pressure smoothing <select id="pSmoothMode"><option value="none">None</option><option value="basic">Basic</option></select></label>
+  <label title="More smoothing, more lag in the pressure">Amount <input type="range" id="pSmoothAmount" min="0" max="100" step="1"></label>
 
   <h3>View</h3>
   <div class="row"><button id="zoomOut" title="Zoom out (Ctrl+−)">−</button><button id="z100" title="100% (Ctrl+1)">100%</button><button id="zoomIn" title="Zoom in (Ctrl+=)">+</button><button id="fit" title="Fit (Ctrl+0)">Fit</button></div>
@@ -94,6 +96,8 @@
     $('erase').checked = app.eraseMode;
     $('erase').disabled = app.brushName === 'eraser';
     $('bend').value = st.curve.bend;
+    $('smoothMode').value = st.smoothing.mode; $('smoothAmount').value = st.smoothing.amount;
+    $('pSmoothMode').value = st.pressureSmoothing.mode; $('pSmoothAmount').value = st.pressureSmoothing.amount;
     lastCurve = '';
   }
   for (const b of document.querySelectorAll('[data-b]')) b.onclick = () => { app.selectBrush(b.dataset.b); syncBrush(); };
@@ -135,10 +139,13 @@
     box.addEventListener('pointercancel', stop);
     box.addEventListener('lostpointercapture', stop);
   }
-  $('posSmooth').value = app.pipeline.position.strength;
-  $('pSmooth').value = app.pipeline.pressure.strength;
-  $('posSmooth').oninput = () => { app.pipeline.position.strength = Number($('posSmooth').value); };
-  $('pSmooth').oninput = () => { app.pipeline.pressure.strength = Number($('pSmooth').value); };
+  // Smoothing belongs to the brush, like its curve: each control changes the current brush's.
+  const setSmoothing = () => app.setBrush({
+    smoothing: { mode: $('smoothMode').value, amount: Number($('smoothAmount').value) },
+    pressureSmoothing: { mode: $('pSmoothMode').value, amount: Number($('pSmoothAmount').value) },
+  });
+  for (const k of ['smoothMode', 'pSmoothMode']) $(k).onchange = setSmoothing;
+  for (const k of ['smoothAmount', 'pSmoothAmount']) $(k).oninput = setSmoothing;
 
   $('undo').onclick = () => app.doc.undo();
   $('redo').onclick = () => app.doc.redo();
@@ -227,7 +234,8 @@
     $('flipBadge').textContent = flips ? `View mirrored: ${flips}` : '';
     $('rotate').value = Math.round(((v.angle * 180 / Math.PI + 540) % 360) - 180);
     $('status').textContent = `zoom ${(v.zoom * 100).toFixed(v.zoom < 0.1 ? 1 : 0)}%  rotate ${(v.angle * 180 / Math.PI).toFixed(0)}°${flips ? '  mirrored ' + flips : ''}\n` +
-      `${v.smoothing() ? 'smooth' : 'nearest'} filtering\ndocument ${d.width} × ${d.height}\nundo ${(d.undoBytes / 1048576).toFixed(1)} MB`;
+      `${v.smoothing() ? 'smooth' : 'nearest'} filtering\ndocument ${d.width} × ${d.height}\nundo ${(d.undoBytes / 1048576).toFixed(1)} MB\n` +
+      (app.lag.n ? `lag ${app.lag.now === null ? '' : `${app.lag.now.toFixed(0)} px now, `}avg ${app.lag.avg.toFixed(1)}, max ${app.lag.max.toFixed(1)} px; speed ${app.lag.speed.toFixed(0)} px/s` : '');
     drawGraphs();
   };
 

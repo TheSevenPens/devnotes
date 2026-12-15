@@ -2,7 +2,7 @@
 //
 //   pen events --(Layer 6 input, Layer 3 mapping)--> view pixels
 //              --(View.screenToDoc)----------------> document pixels
-//              --(SamplePipeline: smoothing, curve)-> brush samples
+//              --(SamplePipeline: smoothing, curve)-> brush samples (each brush's own smoothing)
 //              --(BrushEngine)---------------------> stroke mask --> PaintDocument
 //
 //   PaintDocument.compose(dirty) --putImageData--> document canvas (off screen, full size)
@@ -16,7 +16,7 @@ import { PenInput } from '../../reference/src/input.js';
 import { View, tiltToAzimuthAltitude } from './view.js';
 import { PaintDocument } from './document.js';
 import { BrushEngine, BRUSHES } from './brushes.js';
-import { SamplePipeline } from './pressure.js';
+import { SamplePipeline, spreadBursts, applyCurve, stringLength } from './pressure.js';
 
 export const isEraser = s => s.pointerType === 'pen' && (s.buttons & 32) !== 0;
 
@@ -28,13 +28,18 @@ export class PainterApp {
     this.brushName = 'round';
     this.brushSettings = structuredClone(BRUSHES);
     this.brush = new BrushEngine(this.doc, this.brushSettings.round);
-    this.pipeline = new SamplePipeline({ curve: this.brushSettings.round.curve, positionSmoothing: 0.5, pressureSmoothing: 0.5 });
+    this.pipeline = new SamplePipeline();        // given the brush's curve and smoothing at each stroke
+    this.burstBefore = null;                      // arrival time of the last contact sample, ms
     this.color = [0.1, 0.1, 0.15];
     this.queue = []; this.history = [];          // history: recent samples for the pressure graph
     this.tool = 'paint';                          // 'paint' | 'pan' | 'pick', chosen per stroke
     this.keys = new Set();
     this.eraseMode = false;                       // erase with every input, not only the eraser end
     this.onChange = null;                         // UI refresh hook, called at most once per frame
+    // The live lag readout, in screen (view) pixels: the distance between the pen and where
+    // the line is being drawn, while the pen touches. The stroke's average and largest are
+    // kept after the pen lifts, so the catch-up does not reset them before anyone looks.
+    this.lag = { now: null, avg: 0, max: 0, speed: 0, n: 0 };
 
     // Off-screen canvas holding the composited document, 8-bit, at document size.
     this.docCanvas = document.createElement('canvas');
@@ -156,6 +161,7 @@ export class PainterApp {
   // ---- per frame -----------------------------------------------------------------
   frame(now = performance.now()) {
     let hover = null;
+    this.#stampTimes(this.queue);
     for (const s of this.queue) this.#handle(s), hover = s;
     this.queue.length = 0;
     this.stroke?.tick(now);
@@ -163,6 +169,26 @@ export class PainterApp {
     if (hover !== null || this.overlayDirty) this.#drawOutline(hover ?? this.lastHover);
     if (hover) this.lastHover = hover;
     this.onChange?.();
+  }
+
+  // Give each contact sample `time`, its arrival time in milliseconds, with bursts spread
+  // evenly over the time since the previous burst (pressure.js, spreadBursts). A frame's
+  // queue holds whole bursts, because a burst arrives as one event. A sample that already
+  // has a time (from a test or a replay) keeps it.
+  #stampTimes(samples) {
+    let run = [];
+    const flush = () => {
+      const times = spreadBursts(run.map(s => s.t / 1000), this.burstBefore);
+      run.forEach((s, i) => { s.time ??= times[i]; });
+      if (run.length) this.burstBefore = run[run.length - 1].t / 1000;
+      run = [];
+    };
+    for (const s of samples) {
+      if (s.t === undefined || !'dmu'.includes(s.phase)) continue;
+      if (s.phase === 'd') { flush(); this.burstBefore = null; }
+      run.push(s);
+    }
+    flush();
   }
 
   #handle(s) {
@@ -187,39 +213,74 @@ export class PainterApp {
     if (p === 'd') {
       const { engine, settings, erase } = this.#strokeEngine(s);
       this.stroke = engine;
-      this.pipeline.curve = settings.curve;          // this brush's own pressure curve
-      this.pipeline.begin();
+      this.strokeStyle = { color: this.color, erase };
+      this.strokeBegun = false;                       // the brush begins at the first point drawn
+      // This brush's own pressure curve and smoothing.
+      this.pipeline.curve = settings.curve;
+      this.pipeline.smoothing = settings.smoothing;
+      this.pipeline.pressureSmoothing = settings.pressureSmoothing;
+      this.pipeline.begin({ zoom: this.view.zoom });
+      this.lag = { now: null, avg: 0, max: 0, speed: 0, n: 0 };
+      this.recent = [];
       this.history.push({ start: true });
-      engine.begin(this.#process(s), { color: this.color, erase });
+      this.#draw(this.#process(s));
     } else if (!this.stroke) {
       return;
     } else if (p === 'm') {
-      this.stroke.add(this.#process(s));
+      this.#draw(this.#process(s));
     } else if (p === 'u') {
       if (this.tool === 'paint') {
         // The release sample is a contact point only if it still has pressure (Layer 6).
-        if (s.pressure > 0) this.stroke.add(this.#process(s));
-        for (const c of this.pipeline.catchUp()) this.stroke.add(c);
-        this.stroke.end();
+        if (s.pressure > 0) this.#draw(this.#process(s));
+        this.#draw(this.pipeline.catchUp());          // always on: the line reaches the pen
+        if (this.strokeBegun) this.stroke.end();
       }
+      this.lag.now = null;
       this.stroke = null;
       this.tool = 'paint';
     } else if (p === 'c') {
-      this.stroke.cancel(); this.stroke = null; this.tool = 'paint';
+      if (this.strokeBegun) this.stroke.cancel();
+      this.stroke = null; this.tool = 'paint'; this.lag.now = null;
     }
   }
 
-  // One raw sample -> the sample the brush draws: tilt turned into document space,
+  // Hand points from the pipeline to the brush. The brush begins at the first one: with a
+  // pulled string that is when the string first goes taut, or the catch-up of a tap.
+  #draw(points) {
+    for (const pt of points) {
+      if (this.strokeBegun) this.stroke.add(pt);
+      else { this.stroke.begin(pt, this.strokeStyle); this.strokeBegun = true; }
+    }
+  }
+
+  // One raw sample -> the points the brush draws: tilt turned into document space,
   // then pressure smoothing, the curve and position smoothing.
   #process(s) {
     const { azimuth, altitude } = tiltToAzimuthAltitude(s.tiltX ?? 0, s.tiltY ?? 0);
     const t = { ...s, azimuth: this.view.screenAngleToDoc(azimuth), altitude };
+    t.time ??= (s.t ?? 0) / 1000;
     // A mouse reports 0.5 whenever a button is down: that is "no pressure", so draw at full.
     if (s.pointerType === 'mouse') t.pressure = 1;
     const out = this.pipeline.push(t);
-    this.history.push({ raw: out.rawPressure, smoothed: out.smoothedPressure, out: out.pressure });
-    if (this.history.length > 600) this.history.splice(0, this.history.length - 600);
+    if (this.pipeline.lastContact === t) {
+      const pr = this.pipeline.pressure;
+      this.history.push({ raw: t.pressure, smoothed: pr, out: applyCurve(pr, this.pipeline.curve) });
+      if (this.history.length > 600) this.history.splice(0, this.history.length - 600);
+      this.#measureLag(t);
+    }
     return out;
+  }
+
+  // The lag readout, in screen pixels: from the pen to the head of the line. The pen's
+  // speed is measured over the last 45 ms, so uneven timestamps do not make it jump.
+  #measureLag(t) {
+    const z = this.view.zoom, h = this.pipeline.head, L = this.lag;
+    L.now = Math.hypot(t.x - h.x, t.y - h.y) * z;
+    L.n++; L.avg += (L.now - L.avg) / L.n; L.max = Math.max(L.max, L.now);
+    this.recent.push(t);
+    while (this.recent.length > 2 && t.time - this.recent[1].time >= 45) this.recent.shift();
+    const a = this.recent[0], dt = t.time - a.time;
+    L.speed = dt > 0 ? Math.hypot(t.x - a.x, t.y - a.y) * z / dt * 1000 : L.speed;
   }
 
   // ---- presenting ----------------------------------------------------------------
@@ -272,6 +333,16 @@ export class PainterApp {
     const ctx = this.overCtx;
     ctx.clearRect(0, 0, this.overlay.width, this.overlay.height);
     if (!s || s.phase === 'x' || s.phase === 'c' || s.vx === undefined || this.tool === 'pan') return;
+    // The pulled string, while drawing with it: a line from the weight to the pen tip, and
+    // the circle of slack around the weight. Over the picture, never into it.
+    const sm = this.pipeline.smoothing;
+    if (this.stroke && sm.mode === 'string' && this.pipeline.head) {
+      const w = this.view.docToScreen(this.pipeline.head.x, this.pipeline.head.y), lw = Math.max(1, devicePixelRatio);
+      ctx.beginPath(); ctx.arc(w.x, w.y, Math.max(1, stringLength(sm.amount)), 0, 2 * Math.PI);
+      ctx.moveTo(w.x, w.y); ctx.lineTo(s.vx, s.vy);
+      ctx.lineWidth = lw; ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.stroke();
+      ctx.lineWidth = lw / 2; ctx.strokeStyle = 'rgba(200,0,120,0.9)'; ctx.stroke();
+    }
     const st = this.settings;
     const d = Math.max(st.minWidth, st.size) * this.view.zoom;
     ctx.beginPath();

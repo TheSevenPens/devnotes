@@ -1,5 +1,5 @@
 // The reference app's own checks, in headless Chromium, with a mouse as the pen:
-// what the app adds behind the shell, end to end. The shell's checks C1 to C13 run with
+// what the app adds behind the shell, end to end. The shell's checks C1 to C15 run with
 //   node ../reference-shell/conformance.mjs --page /build-a-pen-web-app/reference-app/
 //   node run-checks.mjs [--shots DIR]
 import { chromium } from 'playwright';
@@ -140,6 +140,41 @@ const E = page => ({
   await stroke(page, -60, -20, 60, 25);
   const counts = await page.evaluate(() => { const d = app.engine.doc, L = d.layers[d.active].px; let full = 0, part = 0; for (let i = 3; i < L.length; i += 4) { if (L[i] === 255) full++; else if (L[i] > 0) part++; } return { full, part }; });
   check('R15', counts.full > 0 && counts.part === 0, 'anti-aliasing None, chosen in the brush panel, paints only whole pixels', `${counts.full} whole, ${counts.part} partly covered`);
+  await page.close();
+}
+{ // Smoothing belongs to each brush: its rows in the brush panel follow the brush
+  const page = await open('2A', 'light');
+  const rows = async () => page.evaluate(() => {
+    const row = l => document.querySelector(`.dock.left .row select[aria-label="${l}"], .dock.left .row input[type=number][aria-label="${l} value"]`)?.value;
+    return [row('Smoothing'), row('Amount'), row('P. smooth'), row('P. amount')].join(' ');
+  });
+  const choices = await page.$$eval('.dock.left .row select[aria-label="Smoothing"] option', o => o.map(e => e.textContent).join(', '));
+  await page.selectOption('.dock.left .row select[aria-label="Smoothing"]', 'string');
+  await page.fill('.dock.left .row input[aria-label="Amount value"]', '40'); await page.press('.dock.left .row input[aria-label="Amount value"]', 'Enter');
+  await page.waitForTimeout(50);
+  const round = await rows();
+  await page.evaluate(() => { app.setValue('brush.current', 'pencil', 'end'); shell.renderNow(); });
+  const pencil = await rows();
+  await page.evaluate(() => { app.setValue('brush.current', 'round', 'end'); shell.renderNow(); });
+  const back = await rows();
+  const engine = await page.evaluate(() => JSON.stringify([app.engine.brushSettings.round.smoothing, app.engine.brushSettings.pencil.smoothing]));
+  check('R16', choices === 'None, Basic, Pulled string' && round === 'string 40 basic 30' && pencil === 'basic 15 basic 30' && back === round,
+    'smoothing is per brush: None, Basic or Pulled string with an Amount, and pressure smoothing, in the brush panel; switching brushes brings each brush\'s back',
+    `choices ${choices}; Round ${round}; Pencil ${pencil}; Round again ${back}; engine ${engine}`);
+  await page.close();
+}
+{ // The lag readout: live while drawing, and the stroke's average and largest kept after the lift
+  const page = await open();
+  const b = await box(page), cx = b.x + b.w / 2, cy = b.y + b.h / 2, status = () => page.$eval('.statusbar .fields', e => e.textContent);
+  await page.mouse.move(cx - 200, cy); await page.mouse.down();
+  for (let i = 1; i <= 20; i++) { await page.mouse.move(cx - 200 + 20 * i, cy); await page.waitForTimeout(8); }
+  await page.waitForTimeout(50);
+  const live = await status();
+  await page.mouse.up(); await page.waitForTimeout(100);
+  const after = await status(), stats = await page.evaluate(() => app.engine.lag);
+  check('R17', /lag \d+ px/.test(live) && /lag avg [\d.]+ px, max [\d.]+ px/.test(after) && stats.max > 0,
+    'the status bar shows the lag while drawing, and keeps the stroke\'s average and largest after the pen lifts',
+    `while drawing: "${live.match(/lag[^·|]*/)?.[0] ?? 'none'}"; after: "${after.match(/lag avg[^·|]*/)?.[0] ?? 'none'}"`);
   await page.close();
 }
 { // Stage 2A: the same app, the 2A window
