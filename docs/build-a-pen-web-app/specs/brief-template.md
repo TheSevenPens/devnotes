@@ -11,6 +11,14 @@ This is the brief given to an AI agent for an agent-build run: one GitHub issue 
 1. Fill in the table below. Everything that changes from run to run is in it, and nowhere else.
 2. In *This run*, keep one of the two paragraphs (fresh, or continuing) and delete the other.
 3. Copy everything from the line *Brief starts here* to the end into a new issue. Replace each `{{NAME}}` with its value from the table.
+4. **If the run needs a new repository, give Seven the commands to make it,** filled in, with the brief. Agents usually cannot create repositories on Seven's account, and making one by hand is slow. With the [GitHub CLI](https://cli.github.com) signed in:
+
+   ```
+   gh repo create {{APP_REPO}} --public --add-readme
+   gh api -X POST repos/{{APP_REPO}}/pages -f "source[branch]=main" -f "source[path]=/"
+   ```
+
+   The second line turns on GitHub Pages, for a run whose app is a web page; it then serves what is on `main`.
 
 | Placeholder | What it is | Example |
 | --- | --- | --- |

@@ -4,7 +4,7 @@ description: Stroke smoothing from the artist's side - why strokes are not smoot
 
 # Smoothing: what the artist feels
 
-> **A pilot chapter** ([devnotes #128](https://github.com/TheSevenPens/devnotes/issues/128)). It is written to be taught from: an agent should be able to explain smoothing from it, build a test app from it, or judge an app's smoothing from it. Its knowledge comes from Seven's experience with about 130 drawing tablets and pen displays, his [drawing tablet docs](https://docs.sevenpens.com/drawtab/guides/drawing/drawing-smooth-strokes), and the apps' own documentation and code. Where something is believed rather than measured, the page says so.
+> **A pilot chapter** ([devnotes #128](https://github.com/TheSevenPens/devnotes/issues/128)). It is written to be taught from: an agent should be able to explain smoothing from it, build a test app from it, or judge an app's smoothing from it. Its knowledge comes from Seven's experience with about 130 drawing tablets and pen displays, his [drawing tablet docs](https://docs.sevenpens.com/drawtab/guides/drawing/drawing-smooth-strokes), and the apps' own documentation and code. Each claim says whether it is measured, known, observed or only believed.
 
 [Position smoothing](position-smoothing.md) explains the techniques: the moving averages, Krita's four modes, curve fitting. This page explains what those techniques are *for*, and how they feel to the person holding the pen. Read it first.
 
@@ -28,15 +28,17 @@ Smoothing is one remedy among several. Artists also zoom in, rotate the canvas t
 
 ## The cost: lag
 
-**Smoothing works by holding the line back,** so all smoothing adds lag. Every app's ordinary smoothing produces good, clean strokes; what differs is how much lag it costs, and how the artist feels it.
+**Smoothing works by holding the line back,** so live smoothing adds lag. Every app's ordinary smoothing produces good, clean strokes; what differs is how much lag it costs, and how the artist feels it.
 
-**Lag is a distance, not a time.** A delay of 50 ms at a slow speed is a gap of a few pixels; at a fast speed, the same 50 ms is a long gap. So:
+**For ordinary smoothing, lag is a time that becomes a distance.** Ordinary smoothing (Basic, below) holds the line back by a roughly fixed *time*. The gap the artist sees is that time multiplied by the pen's speed. A delay of 50 ms at a slow speed is a gap of a few pixels; at a fast speed, the same 50 ms is a long gap. So:
 
-* **Slow strokes hide lag.** Someone inking slowly and carefully may not notice it at all. Slow strokes are also where smoothing helps most, so this is where to spend it.
+* **Slow strokes tend to hide lag.** Someone inking slowly and carefully may not notice it. Slow strokes are also where smoothing helps most, so this is where to spend it. It is a tendency, not a promise: a very strong setting is still noticeable at slow speeds.
 * **Fast strokes show it,** because the pen travels further in the same time.
 * **Very short, fast strokes hide it again.** A flick that lasts 0.2 seconds is over before the gap can be seen.
 * **Handwriting shows it worst.** Writing is fast, with sudden changes of direction: the line cuts corners, so a capital A gets a rounded top, and small parts of letters can go missing.
 * **Sometimes the lag is wanted.** An artist who turns smoothing up for a long, perfectly smooth curve accepts the lag as the price.
+
+**Not every kind of smoothing lags the same way.** A pulled string (below) trails by its fixed length once it is taut, at any speed. Correction after the stroke has no lag while drawing at all; it changes the line after the pen lifts. Prediction hides part of the lag by drawing ahead.
 
 **Lag is more visible on a pen display than on a pen tablet.** On a pen display (a screen you draw on directly), the pen tip and the drawn line are on the same glass, so the gap is right there to see. On a pen tablet (a pad without a screen), the tip is on the pad and the line is on the monitor, so the same lag is much less noticeable. Seven would like to test this one day: ask people who dislike lag to cover their pen display with a sheet of paper, use it like a pen tablet, and see whether the lag still bothers them.
 
@@ -46,12 +48,20 @@ Smoothing is one remedy among several. Artists also zoom in, rotate the canvas t
 
 | Kind | What it does | How it feels |
 | --- | --- | --- |
-| **Filtering** (moving averages such as the EMA) | Each new sample is pulled part of the way towards the ones before it | Clean lines in every app that does it; the lag is always felt. The common kind |
+| **Basic smoothing** (a moving average) | Each new sample is pulled part of the way towards the ones before it | Clean lines in every app that does it; the lag is always felt. The common kind |
 | **Prediction** (Procreate) | The app guesses a little way ahead along the pen's path and draws there | Seems more responsive than it is: it hides part of the lag |
-| **Correction after the stroke** (Procreate, Clip Studio Paint) | The stroke is drawn as it comes, then redrawn smoother once the pen lifts | No lag while drawing, but the artist does not see the final line until after lifting; a sharp corner can be taken for a curve and rounded |
-| **The pulled string** (Krita's Stabilizer with its delay, Lazy Nezumi) | The pen drags a weight on a string; the line is drawn where the weight goes, and nothing is drawn until the string is pulled tight. The app draws the string or a circle, so the artist sees the connection | Very steady lines for slow, deliberate inking. Some artists love it; to others, Seven included, it feels disconnected from the pen |
+| **Correction after the stroke** (Procreate, Clip Studio Paint's *Post correction*) | The stroke is drawn as it comes, then redrawn smoother once the pen lifts | No lag while drawing, but the artist does not see the final line until after lifting; a sharp corner can be taken for a curve and rounded |
+| **The pulled string** (Krita's Stabilizer with its delay, Rebelle, Lazy Nezumi) | The pen drags a weight on a string; the line is drawn where the weight goes, and nothing is drawn until the string is pulled tight. The app draws the string or a circle, so the artist sees the connection | Very steady lines for slow, deliberate inking. Some artists love it; to others, Seven included, it feels disconnected from the pen |
 
-Filtering is the one every app needs. The other three are additions for particular kinds of drawing. [Position smoothing](position-smoothing.md) covers how each is built.
+Basic smoothing is the one every app needs. The other three are additions for particular kinds of drawing. [Position smoothing](position-smoothing.md) covers how each is built.
+
+**What the apps call them** (checked in December 2026):
+
+| App | Where | Its options |
+| --- | --- | --- |
+| Krita | Tool Options, *Brush Smoothing* | *None*; *Basic* (draws a curve through the samples without moving them: interpolation, so no noticeable lag); *Weighted* (a moving average, with *Smooth pressure* inside it); *Stabilizer* (the pulled string, with *Delay*); *Pixel* (pixel-perfect lines for pixel art: not smoothing at all) |
+| Clip Studio Paint | The brush's *Correction* settings | *Stabilization* 0 to 100; *Adjust by speed*; *Post correction* |
+| Rebelle | The brush's *Line smoothing* window | *No position smoothing*, *Moving average*, *Pulled string*; pressure smoothing separately |
 
 ## Smoothing already inside the tablet
 
@@ -81,84 +91,155 @@ Smoothing is not only for position. **Pressure smoothing** removes jumps in the 
 
 So each brush keeps its own smoothing, as it keeps its own size and pressure curve ([Each brush keeps its own settings](../build-a-pen-web-app/painter/4-brushes-and-tools.md#each-brush-keeps-its-own-settings)).
 
+**Defaults by the brush's job.** No single amount suits every brush. An amount that removes a slow line's wobble rounds the corners of fast handwriting. So:
+
+* **A sketching or writing brush:** little smoothing, about 10 to 15 on the scale below, so fast corners stay sharp (SF8).
+* **An inking brush for slow lines:** more, about 50 to 60, or a pulled string, so slow wobble goes (SF2).
+
+These are starting points on this guide's scale. Apps' scales differ: Seven's reviews found Clip Studio Paint's Stabilization at about 50, or Krita's Weighted at a distance of 130 to 200, removes most tablets' diagonal wobble, but those numbers do not translate to another app's.
+
 ## Adjusting smoothing by speed
 
 Since slow strokes need smoothing and fast ones show its lag, it is tempting to make smoothing change with speed automatically.
 
 * **Krita's Weighted mode already does this,** without saying so: its smoothing window shrinks as the pen moves faster ([Position smoothing](position-smoothing.md), section *Weighted smoothing*).
-* **Clip Studio Paint offers it as a choice,** *Adjust by speed*: more stabilization when drawing slowly, or when drawing quickly. What it changes, and by how much, is not documented. Seven has sometimes found it gives a better result.
+* **Clip Studio Paint offers it as a choice,** *Adjust by speed*, with two modes ([its manual](https://help.clip-studio.com/en-us/manual_en/810_subtools/C.htm)). *Increase stabilization when drawing slowly* smooths small shakes at slow speeds, and does nothing when Stabilization is 30 or higher. *Reduce stabilization when drawing quickly* eases off in fast strokes to cut the lag. By how much is not documented. Seven has sometimes found it gives a better result.
 
-**Recommendation for now: give the artist explicit control,** and do not add an automatic change the artist cannot see or understand. If an app adjusts by speed, it should say so, and say how. Testing what Clip Studio Paint does is [devnotes #137](https://github.com/TheSevenPens/devnotes/issues/137).
+**Recommendation for now: give the artist explicit control,** and do not add an automatic change the artist cannot see or understand. If an app adjusts by speed, it should say so, and say how.
 
 ## The artifacts smoothing causes
 
 Two flaws show up at the ends of fast strokes. Both start with the hand; smoothing is believed to make them worse.
 
-**Hooks at the start** ([Hooks at start of strokes](https://docs.sevenpens.com/drawtab/troubleshoot/tsg-strokes-hooks-at-start)). In a quick flick, the pen lands while still travelling in the direction it came from, then turns. A stroke heading northeast, flicked down from above, first moves a little south. The first few samples point the wrong way, and the line starts with a hook. *Believed, not proven:* smoothing exaggerates it.
+**Hooks at the start** ([Hooks at start of strokes](https://docs.sevenpens.com/drawtab/troubleshoot/tsg-strokes-hooks-at-start)). In a quick flick, the pen lands while still travelling in the direction it came from, then turns. A stroke heading northeast, flicked down from above, first moves a little south. The first few samples point the wrong way, and the line starts with a hook. *Believed, not proven:* smoothing exaggerates it. How the hook visibly changes with more smoothing (longer, wider, or deeper) has not been described yet.
 
 **Shoelaces at the end** ([Shoelaces at end of strokes](https://docs.sevenpens.com/drawtab/troubleshoot/tsg-shoelaces-at-end-of-strokes)). A stroke that ends in a fast flick covers a long distance with only a few samples. On some pens, pressure is updated at half the rate of position (100 times a second while position comes 200 times), so as the pen lifts, the pressure falls in visible steps, and the end of the line trails off in a long, thin "shoelace". *Believed, not proven:* lag is involved too, because people have fixed shoelaces by changing their smoothing. The exact mechanism is not known.
 
 **Technique improves both:** a more careful landing, and ending a line slowly rather than flicking away.
 
-## The end of the stroke
+## The end of the stroke: always catch up
 
-With smoothing on, the drawn line is still behind the pen when the pen stops or lifts. Apps differ in what happens then: some let the line catch up to the pen, some leave it where the smoothing had reached. [Pressure and smoothing](../build-a-pen-web-app/painter/3-pressure-and-smoothing.md#the-catch-up-at-the-end-of-a-stroke) describes the catch-up the guide builds. What Krita, Clip Studio Paint and Rebelle each do, and which feels better for which kind of drawing, is being tested in [devnotes #137](https://github.com/TheSevenPens/devnotes/issues/137); this section will say when that is known.
+With smoothing on, the drawn line is still behind the pen when the pen stops or lifts. **Krita, Clip Studio Paint and Rebelle all bring the line up to the pen, in every mode, and none has a setting to turn that off** (Seven, by hand, December 2026; [devnotes #137](https://github.com/TheSevenPens/devnotes/issues/137)). So:
 
-## What to call it, and how to show it
+* **Catch-up is always on, with no setting.** When the pen lifts, the line is drawn straight on to where the pen last was.
+* **"Where the pen last was" means the last sample with the pen touching:** pressure above 0. The position reported as the pen leaves, with zero pressure, is not part of the stroke. Using it is the usual cause of a stray tail.
+* **A sample the pen never sent cannot be recovered.** If the pen lifts between two reports, the line ends at the last report that arrived.
+* **The pressure along the catch-up** is the smoothed pressure at the moment the pen lifted.
 
-**Smoothing or stabilization?** Artists use the two words interchangeably, about half and half. A useful distinction, used in these pages:
+Krita's Stabilizer has a *Finish line* option, but it is not a catch-up switch: it draws the samples still waiting in the stabilizer's queue at pen-up. The line also creeps up to a pen held still, because the Stabilizer keeps sampling on a timer. [Pressure and smoothing](../build-a-pen-web-app/painter/3-pressure-and-smoothing.md#the-catch-up-at-the-end-of-a-stroke) builds the catch-up.
 
-* **Smoothing** is filtering the samples, as a moving average does.
-* **Stabilization** is broader: smoothing, plus techniques like the pulled string, and on-screen aids that show or control it.
+## The controls
 
-**The scale.** A strength from 0 (none) to 100 (the most), as Clip Studio Paint has, is easy to understand. Krita's *distance* is not: Krita's own manual describes it loosely, and in its code it is a window along the stroke, measured in pixels, that shrinks with speed ([Position smoothing](position-smoothing.md), section *Weighted smoothing*). An artist adjusting it has no way to know that. If an app shows a technical unit, it should also say what a larger number does: "more smoothing, more lag".
+What the artist sees, for each brush. The words come from artists, not from the algorithms: no artist knows "filtering" or "EMA", and "filtering" can even be read as the app throwing away pen data.
 
-**How much is enough.** From Seven's tablet reviews: to remove most tablets' diagonal wobble, Krita's Weighted smoothing at a distance of 130 to 200, or Clip Studio Paint's Stabilization at about 50. Some tablets need only 100 in Krita. These are a starting point for an app's defaults, not a rule.
+| Control | Choices | Notes |
+| --- | --- | --- |
+| **Smoothing** | **None**, **Basic**, **Pulled string** | *None* is a mode of its own, not Basic at 0. The artist must be able to see at a glance that no smoothing is done: judging a tablet's raw behavior depends on it |
+| **Amount** | 0 to 100 | Under the mode it belongs to, so it reads *Smoothing: Basic · Amount: 30*. Not "Position", "Strength" or "Distance" |
+| **Pressure smoothing** | **None**, **Basic** | Its own group, with its own *Amount* |
+
+* **Technical details go elsewhere:** a tooltip or an "about this mode" panel may show the time constant or the algorithm's name. Never as the label.
+* **There is no catch-up setting** ([above](#the-end-of-the-stroke-always-catch-up)).
+* **What a larger amount does** should be said where it is set: "more smoothing, more lag".
+
+**Smoothing or stabilization?** Artists use the two words interchangeably, about half and half, and apps disagree: Clip Studio Paint calls its plain smoothing *Stabilization*; Krita calls a pulled string *Stabilizer*. A useful distinction, used in these pages: **smoothing** is averaging the samples; **stabilization** is broader, smoothing plus techniques like the pulled string and the on-screen aids that show them. In an app, use whichever the person's other apps use, and keep the mode names above.
+
+## How it is built
+
+The scale and the algorithms this guide uses. Another app may choose differently; what matters is that the choice is written down, so two builds can be compared.
+
+**Basic smoothing is based on time, not on samples.** Each new sample moves the smoothed position part of the way towards it:
+
+```
+k = 1 - exp(-dt / tau)          dt: milliseconds since the last sample
+smoothed = smoothed + (sample - smoothed) * k
+tau = 160 ms * (amount / 100) ^ 1.6     amount 0 to 100: tau 0 to 160 ms
+```
+
+**The scale is curved** so that most of it is spent where artists choose: amount 15 is 8 ms, 50 is 53 ms, 100 is 160 ms. On a straight scale (1.5 ms per point, say), the useful sketching settings would be squeezed into the first few steps, and a sketching default of 15 would already round a fast capital A by 11 px.
+
+With `tau` in milliseconds, the same amount smooths the same way whether the pen sends 100 or 200 samples a second. A smoother that moves a fixed fraction per *sample* (as [Pressure and smoothing](../build-a-pen-web-app/painter/3-pressure-and-smoothing.md#smoothing-the-exponential-moving-average) first builds it) smooths half as long on a 200 Hz pen as on a 100 Hz one. Amount 0 makes `k` 1: the sample is used as it is.
+
+**Time comes from when each sample arrived,** in milliseconds. Two traps, both met in the pilot on real recordings:
+
+* **Stroke Corpus's `at` is a packet counter on some tablets, not a time.** Use `arrived`.
+* **Samples often arrive in bursts with the same time.** Wintab, for example, delivers about eight at once. With `dt` 0, `k` is 0, the smoother freezes for the whole burst, and a 240 Hz stroke turns into a 30 Hz staircase. Spread a burst's samples evenly over the time since the previous burst.
+
+**The pulled string** keeps a weight; the brush draws where the weight goes:
+
+```
+L = 0.5 * amount                 screen pixels, 0 to 50
+d = distance(pen, weight)
+if d > L:  move weight towards pen by (d - L), drawing from the old weight to the new
+else:      draw nothing
+```
+
+* **Measure the string in screen pixels,** so it feels the same at every zoom.
+* **The weight starts where the pen lands,** and nothing is drawn until the string is taut. A tap still leaves a dot, from the catch-up.
+* **Show the string:** a line from the weight to the pen tip, and the circle of slack around the weight. It is drawn over the picture, never into it.
+* Each point drawn takes the smoothed pressure of the sample that pulled it.
+
+**Pressure smoothing** is the same Basic smoother on the pressure value, with `tau = 120 ms * (amount / 100) ^ 1.6` (0 to 120 ms), before the pressure curve. Its own *None* passes pressure through untouched.
+
+## A smoothing test bench
+
+A small app for comparing smoothing settings, like the one in [the smoothing pilot](../build-a-pen-web-app/specs/smoothing-pilot-brief.md), needs a few rules of its own. Without them, two benches give different pictures for reasons that have nothing to do with smoothing:
+
+* **No zoom.** Lag is measured in pixels, and a fixed view keeps those pixels meaningful. Zoom belongs in a painting app.
+* **One document pixel per screen pixel.** The document is the canvas area in device pixels unless the bench says otherwise; never enlarged. An enlarged document turns every edge into visible blocks, which looks like a smoothing fault and is not one.
+* **The document's exact size is shown,** first in the status bar, as the shell does (`1000 × 750 px`). A smaller document is allowed only as a stated choice, for looking at single pixels.
+* **The paper can be hidden, and recolored** ([Layer management](../painting-app-ui/layer-management.md#the-paper)): a dark or loud paper color shows strokes that vanish on white.
+* **The live readouts:** lag is the distance between the pen and where the line is being drawn, in screen pixels, while the pen touches; the pen's speed is measured over the last 40 to 50 ms, so uneven timestamps do not make it jump. **Keep the stroke's average and largest lag on screen after the pen lifts,** or the catch-up resets the readout before the artist can look at it.
+* **Replay** shows the recorded path and the smoothed path together.
 
 ## Testing smoothing with a real pen
 
 Numbers can show lag, but a person with a pen judges it. Two tests, both from Seven's practice:
 
-1. **The desktop test.** With no app open, move the pen around an empty desktop and watch how far the mouse pointer trails the tip. This shows the lag from the tablet, its driver and the operating system, before any app adds its own. It works best on a pen display, where tip and pointer are on the same glass. Repeat in the app, with its smoothing off, then at its usual setting: the difference is what the app adds.
-2. **The writing test.** Write your name, or a sentence, quickly. Too much smoothing rounds sharp corners (the top of a capital A) and drops small parts of letters. It is the quickest way to feel smoothing's lag.
+1. **The desktop test.** With no app open, move the pen around an empty desktop and watch how far the mouse pointer trails the tip. This shows the lag from the tablet, its driver and the operating system, before any app adds its own. It works best on a pen display, where tip and pointer are on the same glass. Repeat in the app, with its smoothing set to None, then at its usual setting: the difference is what the app adds.
+2. **The writing test.** Write your name, or a sentence, quickly. Too much smoothing rounds sharp corners (the top of a capital A) and drops small parts of letters. It is the quickest way to feel smoothing's lag, and the test that sets a sketching brush's default.
 
-And three more, for the artifacts above:
+And three more, for the artifacts and the inking brush:
 
-3. **Slow diagonal lines** at a few angles: the wobble should be gone at the brush's usual setting.
+3. **Slow diagonal lines** at a few angles: the wobble should be gone at the inking brush's usual setting.
 4. **Quick flicks,** one after another: look for hooks at the starts.
 5. **Lines ending in a flick:** look for shoelaces at the ends.
 
-Do each with smoothing off and on, so the difference is the app's.
+Do each with smoothing set to None and then on, so the difference is the app's. Write down the tablet, its driver, the app or browser, the display's scale and refresh rate, the brush and its settings, the test and the verdict, so two people's "feels good" can be compared.
 
 ## Checks an app's code can run
 
-A person judges the feel; these checks show the code does what it says. Run them on recorded strokes ([Recorded strokes](../build-a-pen-web-app/4-recordings.md)), with no pen.
+A person judges the feel; these checks show the code does what it says. They are the same in every build, so two builds are held to the same bar. Synthetic strokes are sampled at 200 Hz with even timing unless a check says otherwise; amounts are on the scale above.
 
 | Check | What it shows | Fails when |
 | --- | --- | --- |
-| SF1 | With smoothing at 0, the drawn path is the pen's path, sample for sample | Smoothing that is never fully off |
-| SF2 | A slow, wobbly recorded line comes out within a set distance of its average path, and the wobble's size goes down as the strength goes up | Smoothing that does nothing, or does the reverse |
-| SF3 | The lag, in pixels, of a straight line drawn at a steady speed, at three speeds and three strengths: it grows with both, as a table | Lag measured in time only, which hides that it grows with speed |
-| SF4 | The same motion recorded at 100 and at 200 samples a second gives the same smoothed path, within a set tolerance; or, if the smoother works per sample, the page says so and the test shows by how much they differ | A smoother whose strength silently changes with the pen's report rate |
-| SF5 | Pressure smoothing on, position smoothing off: every drawn position equals the pen's | Pressure smoothing that drags position smoothing in with it |
-| SF6 | Each brush keeps its own two smoothing settings across a brush switch | Smoothing as one app-wide setting |
-| SF7 | A stroke whose last sample is dropped (the pen lifted between two reports) still ends at the pen's last known position, as the app's catch-up rule says | A stroke that ends short of where the pen lifted |
-| SF8 | A sharp corner (a capital A's peak) drawn quickly stays within a set distance of the corner at the default strength | Default smoothing that rounds every corner |
+| SF1 | In mode **None**, a Stroke Corpus recording is drawn exactly through the pen's samples, 0 px off. In Basic and Pulled string at amount 0, the same | Smoothing that is never fully off |
+| SF2 | A slow diagonal at 80 px/s with a ±3 px, 12 Hz wobble: at Basic 50, after the first 0.5 s, no point is more than 1.0 px from the straight line; and the wobble (root mean square) goes down at every step of 0, 20, 50, 80, 100 | Smoothing that does nothing, or does the reverse |
+| SF3 | A straight line at a steady 100, 400 and 1200 px/s, at Basic 20, 50 and 80: the lag in the middle of the stroke is speed × `tau`, within 5%, as a table. With a Pulled string, the lag is `L` at every speed, within 0.5 px | Lag measured in time only; a string whose lag grows with speed |
+| SF4 | A 360 × 200 px figure eight drawn in 1 s, sampled at 100 Hz and at 200 Hz: at Basic 50 the two smoothed paths stay within 1.0 px. The same stroke delivered in bursts of eight samples with one time each stays within 1.0 px of the evenly timed one | A smoother whose strength changes with the pen's report rate; a staircase from bursts |
+| SF5 | Pressure smoothing Basic 80, position smoothing None: every drawn position equals the pen's, 0 px off, and the pressure's total variation falls by at least 30% | Pressure smoothing that drags position smoothing in with it |
+| SF6 | Two brushes, each with its own mode and amount for position and for pressure: switching between them brings each brush's four values back | Smoothing as one app-wide setting |
+| SF7 | A stroke at 1000 px/s, Basic 80, whose last sample has pressure 0 at a different place: the line ends exactly (within 0.01 px) at the last sample with pressure above 0 | No catch-up (the line ends short); catch-up to the zero-pressure position (a stray tail) |
+| SF8 | A capital A's peak, 40 px wide and 60 px tall, drawn in 160 ms, at the sketching brush's default: the line passes within 6 px of the peak | A default that rounds every corner |
 
-For each check, put back the fault it guards against and show the check fails, as every page in these notes does.
+For each check, put back the fault it guards against and show the check fails, as every page in these notes does. A passing check proves the arithmetic; a replay proves the app is wired to it; a person with a pen judges the feel. Report each separately.
 
-## What is known, and what is believed
+## What is measured, known, observed and believed
 
 | Statement | Status |
 | --- | --- |
-| All smoothing adds lag, and lag grows with speed | Known: it follows from how smoothing works |
-| Lag is easier to see on a pen display than on a pen tablet | Known from experience; the paper-sheet experiment would measure it |
-| Pen displays have more lag than pen tablets | Believed: Wacom confirms noise compensation, not its cost |
-| Tablet and driver smoothing differ by about 10 to 15% between brands; Wacom least | Seven's comparison of many devices; not measured with instruments |
-| Pressure and position smoothing should be separate settings | Recommended, from the EMR pen's hypersensitivity at the light end |
-| Smoothing makes hooks and shoelaces worse | Believed, from experience; the mechanism is not known |
-| Whether an app should catch the line up to the pen | Open: [devnotes #137](https://github.com/TheSevenPens/devnotes/issues/137) |
-| What Clip Studio Paint's Adjust by speed does | Open: [devnotes #137](https://github.com/TheSevenPens/devnotes/issues/137) |
+| Ordinary smoothing's lag grows with speed; a taut string's does not | **Known:** it follows from how each works (checked by SF3) |
+| Lag is easier to see on a pen display than on a pen tablet | **Observed** by Seven; the paper-sheet experiment would measure it |
+| Pen displays have more lag than pen tablets | **Believed:** Wacom confirms noise compensation, not its cost |
+| Tablet and driver smoothing differ by about 10 to 15% between brands; Wacom least | **Observed** by Seven across many devices; not measured with instruments |
+| Near the initial activation force, a small change in hand pressure swings the reading by up to 20% | **Observed** by Seven on EMR pens |
+| Some pens update pressure at half the rate of position | **Observed** by Seven |
+| Pressure and position smoothing should be separate settings | **Recommended,** from the light-end sensitivity above |
+| Smoothing makes hooks and shoelaces worse | **Believed,** from experience; the mechanism is not known |
+| Krita, Clip Studio Paint and Rebelle always catch up, with no setting to stop it | **Observed** by Seven, by hand, December 2026 |
+| What Clip Studio Paint's *Adjust by speed* does | **Documented** in its manual; by how much is open ([devnotes #137](https://github.com/TheSevenPens/devnotes/issues/137)) |
+
+**No statement in this chapter is yet measured with instruments.** The first would be the paper-sheet experiment, or a recording of a pen held still on several displays.
 
 ## See also
 
