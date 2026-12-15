@@ -1,5 +1,7 @@
 # Developer Notes
 
+Start with the [Vision](vision.md): what the dev notes are, who they are for, and how they are meant to be used.
+
 Notes on building drawing applications and creative technology on Windows. Covers pen input APIs, UI frameworks, rendering approaches, and observations from building pen-enabled apps across multiple languages and frameworks.
 
 ## Topics

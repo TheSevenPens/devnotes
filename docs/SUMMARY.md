@@ -2,6 +2,7 @@
 
 * [Developer Notes](README.md)
   * [Pen input APIs](readme/pen-input-apis.md)
+* [Vision](vision.md)
 * [Pen input on Windows](pen-input-on-windows/README.md)
   * [The pen input pipeline](pen-input-on-windows/pipeline/README.md)
     * [Stage 1: Source](pen-input-on-windows/pipeline/1-source.md)
