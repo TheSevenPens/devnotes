@@ -150,6 +150,11 @@ The run ends after step 14, the review. Stop there.
 
 ### Before you start
 
+**Work locally, on {{MACHINE}}, not in a cloud sandbox.** The app needs a real screen, a pen tablet and Windows, so a cloud task cannot do this run. Before anything else:
+- clone the app repository into a folder of its own: `git clone https://github.com/{{APP_REPO}}`, and say in your first comment where it is;
+- clone the guide next to it, read-only, for the shell, the specs, the fixtures and the stroke recordings: `git clone https://github.com/TheSevenPens/devnotes`. Never commit to it;
+- do all the work in the app repository's folder, build and run there, and **commit and push to its `main` branch at the end of every step**, so the repository on GitHub always matches the step's comment here. No pull requests, no other branches.
+
 1. **Read the Windows track's [overview](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app)**, then [The solution](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app/0-the-solution) and [Stages and the brief](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app/stages), then the specs' [overview](https://docs.sevenpens.com/devnotes/the-stages/specs) and each stage's spec as you reach it. If this issue, the Windows track and a spec disagree, the Windows track wins over the spec on anything about the platform, and the spec wins on what to build; if something is unclear, decide, and say so in that step's comment.
 2. **Note the guide commit you start from** and record it in `LAUNCHER.md`, as on the web. Note WinPenKit's commit too (the submodule records it).
 3. **Keep a reading log**: which pages you read, in what order, and which you skipped.
