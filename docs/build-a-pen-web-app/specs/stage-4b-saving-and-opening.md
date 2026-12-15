@@ -45,6 +45,7 @@ Work that survives. An artist saves a painting, closes the browser, comes back t
 * **Saving never freezes painting:** encoding in a worker, and only layers that changed since the last save or snapshot.
 * **Autosave is not saving:** snapshots in the browser's storage, after a pause or once a minute, never mid-stroke, written under a new key before the old is deleted; they never mark a document saved, and are deleted when it is saved or closed without saving.
 * **Damaged files are refused,** never opened in part.
+* **A file changed by someone else is not overwritten without asking.** Before replacing a file, check that it has not changed since it was opened or last saved (its modification time); if it has, ask.
 
 ## Left out
 
@@ -65,9 +66,10 @@ As well as [stage 4's](stage-4-documents.md#known-limitations):
    * **Other apps' view:** the saved file read with the app's extensions ignored gives clipped and masked layers within 1/255 of the app's picture; `mergedimage.png` matches exactly.
    * **Other apps' files:** hand-made OpenRaster files (top-first order, offsets including negative, a pass-through group, a blend mode the app lacks, a grey PNG) open as page 15 says, with the warnings.
    * **A later version's layer:** a file with a layer of an unknown `pw:type` and its own data files opens with the layer locked; renaming it, painting on another layer and saving keeps its data byte for byte. The same file with that layer's picture changed by another app opens with both: the layer unchanged, and the other app's picture as a hidden pixel layer above it (OR9).
-   * **Saving while painting:** a stroke drawn during a slow save (slowed on purpose for the test) is not in the file, and the document is still unsaved after it.
+   * **Saving while painting:** a stroke drawn during a slow save (slowed on purpose for the test) is not in the file, and the document is still unsaved after it. Undo that stroke: the document is saved again, because it is back at the step where the save began.
    * **Only what changed:** saving after painting one layer of a ten-layer document encodes one layer (count it).
-   * **Crashes:** the page is closed by the test in the middle of a snapshot; on reopening, the previous snapshot is offered and opens. Storage made full on purpose: the snapshot fails, the old one is kept, the artist is told once.
+   * **Crashes:** the page is closed by the test in the middle of a snapshot; on reopening, the previous snapshot is offered and opens. The page is closed in the middle of a Save that replaces an existing file: the file on disk is either the old one or the new one, never a mix, and a painted pixel read from it is right. On Windows, kill the process for real, from a separate test process.
+   * **Changed elsewhere:** change the saved file on disk from the test, then Save: the app asks before replacing it. Storage made full on purpose: the snapshot fails, the old one is kept, the artist is told once.
    * **Without file handles:** with `showSaveFilePicker` removed for the test, Save downloads a file identical to the one written with handles.
 3. **Speed:** saving a 4000 × 3000 document of ten layers does not stop a stroke drawn meanwhile (frame times during the save, as in PF5); saving it again after one stroke takes a fraction of the first save's time.
 4. **Other apps, once, by hand or with their command lines if installed:** a saved file opens in Krita (or GIMP, or MyPaint) showing the layers; report what it shows and what it does not. If none is available, say so.

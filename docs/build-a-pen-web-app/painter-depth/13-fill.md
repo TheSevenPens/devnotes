@@ -13,6 +13,8 @@ The **fill bucket** fills the area around a tapped point with color. Artists use
 1. **Find the area:** every pixel connected to the tapped one that matches it, within a **tolerance** (how different a pixel can be and still be filled; the same comparison as the magic wand, page 11).
 2. **Fill it** with the color, on the current layer, through the selection if there is one (check FL4).
 
+**The selection limits the writing, not the finding.** Step 1 ignores the selection: the area spreads wherever the reference matches. Step 2 multiplies what is written by the selection. So with two selected islands joined by an unselected corridor of the same color, one tap fills both islands and leaves the corridor. The other choice, letting the selection stop the spread, is also reasonable; this guide picks one so that tests can say which, and the reference does this.
+
 **Which picture to look at** matters for flats: the lineart is usually on its own layer, and the color goes on a layer under it. So the area is found on a **reference**: the current layer, or **all visible layers**. With all visible layers, the bucket finds the regions the lineart encloses, and fills them on the flats layer.
 
 ### Without recursion

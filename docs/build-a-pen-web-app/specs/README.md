@@ -133,6 +133,16 @@ The app shows them too: the launcher's entry for each stage lists them, and each
 
 For each stage (2A and 2B count as stages), one comment on the brief's issue: what was built, what was checked and how, the speed numbers, and feedback on the guide. Then a final comment. Report script-made, trusted (DevTools Protocol), injected, recorded and real-pen results separately; say which is which.
 
+### How the combined tests are written
+
+Each spec lists *tests that combine features*. The Windows track's run through every stage ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)) found the same five weaknesses in such tests, whatever the feature. Write every combined test to avoid them:
+
+* **Find controls by name, not by position.** Two tests took the last slider in the brush panel to be Hardness, and broke when a slider was added below it. Look a setting up by its name or id.
+* **Check a sequence, not only the end.** A picture checked once, at the end, cannot show a stale cache or a preview that changed the layer. Where a feature has a preview, check with expected pixels after each step of: preview, cancel, a second edit, undo.
+* **Compare every partial redraw with a full one.** When an edit redraws only part of the picture (the tiles a stroke touched, one segment of a vector stroke, the span an eraser cut), redraw the whole layer from scratch afterwards and compare, pixel for pixel. Do it again after undo and after redo. This is called an **oracle**: a slow, simple way to get the right answer, kept only to check the fast one.
+* **Check the data and the pixels separately.** Pixels can match while the data is wrong: a vector stroke stored a little off its line, a layer in the right place in the picture but the wrong place in the tree. Check the stroke's points, the tree or the history on their own, then the pixels.
+* **Prove the work was done.** A check that something stayed the same passes when nothing happened. Check first that the action took place (a history step added, tiles changed), then what it did. For speed tests, [Performance](../performance.md#keeping-speed-tests-honest) says how.
+
 ### Checks in any test harness
 
 The guide's reference checks run on Node and Playwright, but nothing requires them. What a check needs is the browser behaviour underneath, which any harness that drives Chrome through the DevTools Protocol can reach (one Gemini run used .NET and raw DevTools Protocol, with no Node on the machine):
