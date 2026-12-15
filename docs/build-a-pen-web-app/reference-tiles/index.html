@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tile sizes</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 24px; max-width: 1100px; }
+  pre { background: #f3f4f6; padding: 12px; overflow: auto; font-size: 12px; }
+  button { font: inherit; padding: 4px 12px; }
+</style>
+</head>
+<body>
+<!-- Serve the build-a-pen-web-app folder (it reads ../reference/strokes/), then open
+     reference-tiles/index.html. ?auto runs at once; ?quick shortens the timings. -->
+<h1>Tile sizes</h1>
+<p>Counts what each tile size touches for four strokes and four brush sizes, then times what one tile costs to copy and upload on this machine, and prices a frame of copies at each size. It takes about a minute. Post the Markdown on <a href="https://github.com/TheSevenPens/devnotes/issues/117">devnotes #117</a>, with the machine, its GPU and the display scale.</p>
+<p><button id="go">Run</button> <button id="copy">Copy the Markdown</button></p>
+<pre id="log"></pre>
+<pre id="out"></pre>
+<script type="module">
+import { run } from './src/app.js';
+const go = () => { document.getElementById('go').disabled = true; run().catch(e => { document.getElementById('log').textContent += 'Failed: ' + e.message; window.__report = { error: e.message }; }); };
+document.getElementById('go').onclick = go;
+document.getElementById('copy').onclick = () => navigator.clipboard.writeText(document.getElementById('out').textContent);
+if (new URLSearchParams(location.search).has('auto')) go();
+</script>
+</body>
+</html>
