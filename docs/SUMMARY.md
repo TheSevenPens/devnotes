@@ -14,6 +14,7 @@
     * [Editing a curve](processing-pen-data/pressure-curves/editing-a-curve.md)
     * [Checks](processing-pen-data/pressure-curves/checks.md)
   * [Pressure Quantization](processing-pen-data/pressure-quantization.md)
+  * [Smoothing: what the artist feels](processing-pen-data/smoothing-what-the-artist-feels.md)
   * [Position Smoothing](processing-pen-data/position-smoothing.md)
 
 ## Building a painting app
