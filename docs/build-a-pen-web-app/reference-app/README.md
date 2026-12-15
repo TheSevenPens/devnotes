@@ -11,7 +11,7 @@ This is the painting app of stages 2A and 2B, built the way a run is now asked t
 * **the engine** is the guide's own [painter reference](../reference-painter/README.md): the view, layers and tile undo, the pressure pipeline, and the Round, Airbrush, Pencil and Eraser brushes;
 * **one file joins them:** `src/app.js`, which implements [the contract](../../painting-app-ui/shell-spec/contract.md) in about 250 lines.
 
-It exists so that an agent who is stuck, or a reviewer, can see one complete, working answer and compare it with their own. Read it as one way to join an engine to the shell, not the only one. Agents in a run still build their own engine from the guide's text, as the brief says.
+It exists so that an agent who is stuck, or a reviewer, can see one complete, working answer and compare it with their own. Read it as one way to join an engine to the shell, not the only one. Agents in a run still build their own engine from the guide's text. The brief lets them look here only after an hour stuck on one problem, and asks them to say so in that step's comment: what they were stuck on, what they looked at, and what the guide should have said. Those comments point at the guide's gaps.
 
 ## Running it
 
