@@ -133,7 +133,9 @@ The guide teaches how to build pen-aware painting apps, and it is written for AI
 
 ### This run
 
-A **fresh run**: stages 0, 1, 2A and 2B, in order, in the app repository, which is empty except for what Seven put there. Do not reuse any web app's code, your own included: the point is to build from the guide's text.
+A **fresh run**: stages 0, 1, 2A and 2B, in order, then final qualification, in the app repository, which is empty except for what Seven put there. Do not reuse any web app's code, your own included: the point is to build from the guide's text.
+
+**The goal: a complete app, meeting every criterion, with high performance, in about two hours of work.** The last Windows run took most of a day and did not finish ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)). A run that meets this goal becomes the basis for the Windows reference painting app ([devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117#issuecomment-7732603468)). Two hours is a target, not a limit: keep going if you pass it, and say where the time went. **Speed is never traded for time.** Every speed limit stays as the guide gives it; a run that is fast to build but fails the speed gate has not met the goal.
 
 ### Before you start
 
@@ -147,7 +149,21 @@ A **fresh run**: stages 0, 1, 2A and 2B, in order, in the app repository, which 
 
 **Start from the guide's text, not from what you already know.** When it does not cover something, or you believe it is wrong, note that and carry on. Note too where your own knowledge of .NET, Avalonia or Windows pulled you towards a different answer from the guide's.
 
-Build the steps below in order, and get each working, with its checks passing, before the next. **Report as you go: one comment here per numbered step**: what you built; what you checked and how; the speed numbers; the time spent building and verifying, separately; and that step's feedback on the guide.
+**Order and checks.** Follow [Implementation order and testing](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/implementation-order). In short:
+- documents from 2A: the app keeps several documents, and shows one;
+- the engine before the window: new engine work is built and tested from recorded samples first;
+- checks by what changed: quick tests after each change, a stage's own checks and **one** speed trial at its end;
+- the full **speed gate** (five trials in a row and the sustained minute) only at the end of stage 0, at the end of 2A, after a change to how frames are drawn or presented, and in final qualification;
+- **an hour at most** on any speed problem: then save the failing log, open an issue in the app repository with the steps to reproduce it, and carry on.
+
+Build the steps below in order, and get each working, with its checks passing, before the next. **Report as you go: one comment here per numbered step**: what you built; what you checked and how; the speed numbers; that step's feedback on the guide; and **the time**, as five numbers:
+- **building:** writing the step's code;
+- **running checks:** waiting for tests, replays and speed trials;
+- **investigating:** finding the cause of a failure;
+- **rework:** changing what an earlier step built;
+- **elapsed:** from the step's start to its comment.
+
+End each comment with the **running total** of elapsed time since the run began, against the two-hour goal. Without these numbers, the next run cannot be compared with this one.
 
 **Seven's PC is shared with Seven.** Never change its display settings, or any other Windows setting, for a test. Run injected pen input only with `--inject`, after saying so in the terminal, and stop if another window comes to the front ([Testing](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/5-testing#pen-input-without-a-person)). Install nothing system-wide beyond the .NET 11 SDK; target .NET 11 (`net11.0-windows`); NuGet packages are fine. If a step needs something more, ask here.
 
@@ -160,9 +176,9 @@ Build the steps below in order, and get each working, with its checks passing, b
 **Stage 1: pen tester.**
 
 1. **Pen data.** `src/Pen.App.Stage1` on stage 0's foundations. Layer 0: the readouts, the input API selector, nothing drawn. The app starts every way the stages page lists.
-2. **A surface and a sharp display.** The core's surface, tile bitmaps, one device pixel per pixel, the pen landing exactly under the tip; WS1 to WS5. Start the speed log.
+2. **A surface and a sharp display.** The core's surface, tile bitmaps, one device pixel per pixel, the pen landing exactly under the tip; WS1 to WS5. Add stage 1's rows to the speed log, below stage 0's baseline.
 3. **Strokes and contact.** The pressure brushes, from recordings first (`--replay`), then live input with both APIs; WI1 to WI6.
-4. **The rest of stage 1.** Every stage 1 check, the faults put back, the launcher, the tag `stage-1-done`.
+4. **The rest of stage 1.** Every stage 1 check, the faults put back, one speed trial, the launcher, the tag `stage-1-done`.
 
 **Stage 2A: painter engine.**
 
@@ -178,13 +194,11 @@ Build the steps below in order, and get each working, with its checks passing, b
 11. **Brush settings and the rest of the app.**
 12. **Finishing 2B.** C1 to C13, the combined tests, one speed trial including PF8 for every brush, the earlier checks again, the tag `stage-2b-done`.
 
-**13. Final qualification**, as [Implementation order and testing](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/implementation-order#final-qualification) describes: every stage's checks and fault proofs, and the speed gate for every stage's app, once. Report the time it took.
+**13. Final qualification**, as [Implementation order and testing](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/implementation-order#final-qualification) describes: every stage's checks and fault proofs, recorded replay and injected pen input, and the speed gate for every stage's app, once, in a Release build. Report the time it took, and the run's total against the two-hour goal.
 
 **14. The review**, as the web brief template's *The review* describes, with its eight headings, plus one more: **9. The Windows track** — what the web guide's pages got wrong or left out for a desktop app; what you needed from WinPenKit's documentation that the track should say itself; and which parts of the core were truly platform-free in practice.
 
-**Order and checks.** Follow [Implementation order and testing](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/implementation-order): documents from 2A, the engine before the window, checks by what changed, and an hour at most on a speed problem before you log it and move on.
-
-**Tags and the real pen.** Tag each stage when its automated checks pass, and carry on. Seven runs the real-pen checks for every stage at the end, from the checklist in each stage's report ([Testing](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/5-testing#what-only-a-real-pen-shows)); until then, show each stage's real-pen status as *pending*.
+**Tags and the real pen.** Tag each stage when its own checks pass, and carry on. A tag means "ready for final qualification", not "qualified": show each stage's qualification as *pending* in `LAUNCHER.md` until step 13 has run. Seven runs the real-pen checks for every stage at the end, from the checklist in each stage's report ([Testing](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/5-testing#what-only-a-real-pen-shows)); until then, show each stage's real-pen status as *pending*.
 
 ### Your environment
 
@@ -201,7 +215,8 @@ You are on {{MACHINE}}. You can open windows and read the screen, so the app's `
 1. **Automated checks**: the web references' checks ported by ID, each shown to fail with its fault put back; the Windows checks (WA, WS, V, WI, WP and, later, WF); the app's `--selftest` and `--replay` passing at the machine's scale; the display arithmetic at all seven scales.
 2. **Each spec's *How it is checked* section**, as changed by the stages page.
 3. **The guide's evaluation checklist**, item by item, where it applies; say which items do not apply on Windows and why.
-4. **Speed:** the performance log for every stage, in a Release build, with the display's scale and refresh rate.
-5. **`run-checks.ps1`** runs everything and exits 0, from a fresh clone (with `git submodule update --init`).
-6. **The review**: how specific it is, and how useful for improving the guide.
-7. **A real pen:** Seven, at the end. Say what you could not verify.
+4. **Speed:** the performance log, in a Release build, with the display's scale and refresh rate: stage 0's baseline first, one trial for each later stage, and the speed gate at the end of stage 0, at the end of 2A and in final qualification. Every limit as the guide gives it.
+5. **Time:** the total against the two-hour goal, and how it split between building, running checks, investigating and rework.
+6. **`run-checks.ps1`** runs everything and exits 0, from a fresh clone (with `git submodule update --init`).
+7. **The review**: how specific it is, and how useful for improving the guide.
+8. **A real pen:** Seven, at the end. Say what you could not verify.
