@@ -122,7 +122,9 @@ Reading only the `pointermove` event itself drops most of the pen's samples. Fas
 
 `getPredictedEvents()` returns where the browser expects the pen to go. Use those only for the overlay (for example, drawing the outline ahead), never for paint, and remove them when the stroke ends or is cancelled: a prediction must not outlive its stroke. Test it with predictions that are deliberately **wrong**, far off the line: a prediction close to the real path can be painted by mistake and still look right (check I14, after Chromium's own tests of predicted events, devnotes #107). Script-made events can carry both lists: pass `coalescedEvents` and `predictedEvents` (arrays of `PointerEvent`s) when constructing the event, in a secure context (`https:` or `localhost`).
 
-Chromium also has `pointerrawupdate`, fired for every report without waiting for a frame. It needs a secure context. The reference does not use it.
+Chromium also has `pointerrawupdate`, fired for every report without waiting for a frame. It needs a secure context. The reference does not use it. Moko, an Electron painting app, uses it for pens where latency matters and keeps `pointermove` for the mouse ([How Moko handles pen input](../misc/moko-pen-input.md#the-page-pointer-events)).
+
+**Coalesced events do not recover everything on Windows.** Samples Windows packs into one pointer message, or merges while the browser's UI thread is busy, never reach the page at all. A browser page cannot get them back; an Electron app can, with native code, as Moko does.
 
 ## Values
 
@@ -142,7 +144,7 @@ Tablets sense thousands of pressure levels, commonly 8192. A web page gets fewer
 
 Measured on 12 December 2026 with the page below.
 
-* **Windows:** browsers receive pen input through `WM_POINTER`, whose pressure is a whole number from 0 to 1024. Chromium divides it by 1024 ([pen_event_processor.cc](https://chromium.googlesource.com/chromium/src.git/+/f9c550d54b09ac3acee08b876568eb9b6442ec5b/ui/views/win/pen_event_processor.cc), at an older revision). So a page sees at most **1025 values**, in steps of 1/1024, whatever the tablet senses. The value arrives as a fraction, so the page never sees the whole number. Measured: steps of exactly 1/1024 in Chrome, with Wacom's driver and with OpenTabletDriver. Wintab carries the full resolution, but browsers do not use Wintab.
+* **Windows:** browsers receive pen input through `WM_POINTER`, whose pressure is a whole number from 0 to 1024. Chromium divides it by 1024 ([pen_event_processor.cc](https://chromium.googlesource.com/chromium/src.git/+/f9c550d54b09ac3acee08b876568eb9b6442ec5b/ui/views/win/pen_event_processor.cc), at an older revision). So a page sees at most **1025 values**, in steps of 1/1024, whatever the tablet senses. The value arrives as a fraction, so the page never sees the whole number. Measured: steps of exactly 1/1024 in Chrome, with Wacom's driver and with OpenTabletDriver. Wintab carries the full resolution, but browsers do not use Wintab. An Electron app can: Moko reads Wintab in a helper process and matches its packets to Chromium's events by time ([How Moko handles pen input](../misc/moko-pen-input.md#wintab-in-an-electron-app)).
 * **macOS, Chrome and Firefox:** steps of **1/255**, so at most **256 values**, a quarter of what Windows gives. Measured with Wacom's driver. Two browser engines giving the same steps suggests the reduction happens in macOS or the driver rather than in either browser; that has not been confirmed.
 * **macOS, Safari:** **no pen pressure at all.** Safari reported the tablet pen as `pointerType` **mouse**, with pressure **0.5** while pressing and 0 otherwise: the stand-in value for a device without pressure. Kleki in Safari showed the same single level, so it is not just this page. It may work in other setups or with special handling; that has not been confirmed, and is being investigated separately.
 * **Other systems and browsers:** not measured.

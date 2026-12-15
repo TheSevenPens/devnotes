@@ -40,6 +40,8 @@ The Wintab specification gives each context a packet queue and a `TPS_QUEUE_ERR`
 
 When the UI thread falls behind, Windows merges several `WM_POINTERUPDATE` messages into one. The message carries the newest position, and the earlier ones are lost unless you call `GetPointerPenInfoHistory`. The symptom described in earlier notes is a stroke made of straight segments between widely spaced points, more visible in apps with heavy render loops (Electron was the example given) than in apps with a light message pump such as raw Win32 and GDI. That comparison was not measured.
 
+Moko, an Electron painting app, confirms the symptom in its shipped code, and recovers the samples twice over: a native add-on calls `GetPointerPenInfoHistory` on the pointer messages of Chromium's child window, and a helper process polls `GetMouseMovePointsEx` for moves Windows merged while Electron's UI thread was busy ("a stroke drew a straight chord over them"). Reported from its code, not measured; see [How Moko handles pen input](../../misc/moko-pen-input.md#recovering-samples-chromium-loses).
+
 ```cpp
 if (msg == WM_POINTERUPDATE) {
     POINTER_PEN_INFO history[64];

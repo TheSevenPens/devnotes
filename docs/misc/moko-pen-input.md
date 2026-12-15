@@ -1,0 +1,112 @@
+---
+description: How Moko, an Electron painting app, handles pen and tablet input on Windows and macOS, read from its shipped code. What it repairs in Chromium's pen events, how it adds WinTab, and what that teaches.
+---
+
+# How Moko handles pen input
+
+Moko is a painting app by Marc Brunet (Cubebrush). It is an Electron app: a web page that paints with WebGPU, inside Chromium, with a few native helpers. That makes it the closest shipping example of what these notes' web track builds, and its code works around several problems the notes describe.
+
+> **Read from version 1.0.0 only.** Moko 1.0.0 (Electron 43.8.7, Chromium 150) was released on 14 December 2026, and read the next day. Everything here comes from its installed code, not from running it with a tablet. **Take another pass at a later version:** a 1.0 changes quickly, and several of its workarounds are dated weeks before release.
+>
+> **How sure each part is.** The main-process files ship as readable source with long comments; statements from them are marked **code**. The page's own code ships as a minified bundle; statements from it are marked **minified**, and could be off in small ways. Nothing here is **measured**.
+
+## In short
+
+* **Moko treats Chromium's pointer events as a lossy view of the pen** and repairs it in three places with native code: samples Windows packs into one pointer message, moves Windows merges while Electron's UI thread is busy, and a pen button Chromium drops.
+* **WinTab works in a web-tech app** when a separate process reads it and the page fuses its packets with Chromium's events by time.
+* **Electron's main thread is the input thread.** Moko never starts a process or does slow work on it.
+* **Every repair writes a short, private log line,** so a user's tablet problem can be diagnosed from one log file.
+
+## The layers
+
+| Layer | Runs in | What it fixes | On by default |
+| --- | --- | --- | --- |
+| Pointer events (Windows Ink, macOS) | The page | Baseline pen, mouse and touch input | Yes |
+| Pen history (`GetPointerPenInfoHistory`) | Main process, a native add-on (`pen-history.node`) | Pen samples Windows packs into one `WM_POINTERUPDATE` | Yes, when the add-on loads |
+| Pointer history (`GetMouseMovePointsEx`) | A helper process | Moves Windows merges while Electron's UI thread is busy | Yes |
+| WinTab reader | A helper process, one per driver | Pressure and tilt with Windows Ink off | No: *WinTab (experimental)* in Preferences |
+| Side-button relay | Main process | A driver's "Right click" that Chromium drops under Windows Ink | Yes |
+
+Every native piece reaches the page the same way: the main process validates each message, then forwards it over Electron's IPC. The page owns all the merging, so the main window and every floating document window share one input pipeline. **(code)**
+
+## The page: pointer events
+
+* **Coalesced events, queued and painted on the frame.** Each `pointermove` is unpacked with `getCoalescedEvents()`, every sub-sample is queued with its own `timeStamp`, and a per-frame tick paints the queue. **(minified)** This is what [Live input](../build-a-pen-web-app/6-live-input.md#coalesced-events) recommends.
+* **`pointerrawupdate` where latency matters.** Drags in some tools, and pen input in floating document windows, listen to `pointerrawupdate` for pens and fall back to `pointermove` for the mouse. **(minified)**
+* **Each sample records its precision:** the size of one input step in document units at the current zoom and device pixel ratio, so later stages can tell real movement from rounding. **(minified)**
+* **The eraser end is a tip.** Contact is `buttons & 33` (tip bit 1 or eraser bit 32), and an eraser `pointerdown` with `button` 5 is rewritten to `button` 0, so the rest of the app sees an ordinary press. **(minified)**
+* **Popup windows have their own clock.** Floating documents are popup windows of the same page, each with its own `performance.timeOrigin`. Moko rewrites every pointer event's `timeStamp` from a popup, and its coalesced and predicted events, onto the main window's clock. **(minified)**
+
+## Recovering samples Chromium loses
+
+Samples are lost in two different places, so Moko has two mechanisms. **(code)**
+
+**Samples packed into one pointer message.** Windows can pack several pen samples into one `WM_POINTERUPDATE`; only `GetPointerPenInfoHistory` returns them all, and Chromium does not call it ([Timing](../pen-input-on-windows/pipeline/3-timing.md#wm_pointer-coalescing)). A small native add-on does. One catch: Electron's `win.hookWindowMessage` sees only the top-level window, but pointer messages go to Chromium's child window, `Chrome_RenderWidgetHostHWND`. The add-on finds those children and forwards their pointer messages to the hook. It returns up to 4,096 history entries per message; the page aligns the native clock with its own by the smallest observed delay, checks sequence numbers, and adds the samples it never received.
+
+**Moves merged while the UI thread is busy.** The source comment states it: "While Electron's browser UI thread (this process's main thread) is busy, Windows merges the mouse and pen moves that queue for Moko's windows, and a stroke drew a straight chord over them." A long-lived helper process polls `GetMouseMovePointsEx` on its own thread and streams the moves during a stroke. The page fills the gaps in its stroke with moves it never received, but only through a screen-to-canvas mapping it has checked: during each stroke it keeps up to 16 observed samples and requires each to appear in the helper's history within about 1 px and 48 ms.
+
+## WinTab in an Electron app
+
+WinTab is opt-in, labelled *WinTab (experimental)*, and the hint tells the user to turn Windows Ink off in the driver. With Ink off Chromium sees the pen as a mouse. Moko keeps those mouse events for position and timing, and takes pressure, tilt, twist and the eraser from WinTab. **(code, and minified for the merging)**
+
+* **WinTab is never loaded into Electron.** A helper process loads `Wintab32.dll`, reads packets with `WTPacketsGet`, and prints them as JSON lines: up to 64 packets of 11 integers each (status, time, serial, cursor, buttons, x, y, pressure, azimuth, altitude, twist). A malformed line stops the reader; a reader that exits is restarted twice before the mode reports failure.
+* **Two readers, one per driver:** System32's `Wintab32.dll`, and Huion's own 64-bit copy, which must pass a path pattern, a SHA-256 hash and a signature check before it loads.
+* **One context per window.** Some drivers, Huion's among them, feed only the context of the window in front, so each floating window has its own readers. When focus moves, the new window starts reading first and the old one stops 100 ms later.
+* **Fusing by time.** For each mouse event, Moko uses the latest packet only if it arrived within 50 ms, then the packet nearest the event's `timeStamp`.
+* **Sub-pixel positions.** Moko learns the offset between the two streams and uses WinTab's finer position when it agrees with the mouse event within 0.75 device pixels.
+
+## The pen side button under Windows Ink
+
+The longest file in this area (38 KB) exists for one bug, measured on Marc's own pen in a trace dated 17 October 2026 **(code)**:
+
+* A pen button set to **Right click** in the Huion driver, with **Windows Ink on**: the OS cursor does not follow a hovering pen over a Moko window, so the click lands at the stale mouse position, and **Chromium drops it: no DOM event at all.**
+* With Ink off, the pen is a mouse and Chromium delivers the right press normally.
+* All that reaches Moko is a `WM_RBUTTONUP` at the top-level window hook; the matching down goes to Chromium's child window and shows only as a `WM_PARENTNOTIFY`.
+
+Moko places the press at the last pen hover point and offers it to the page, which accepts it only right after pen hover, with no contact or touch. An accepted press is injected as an ordinary right click. The same relay rebuilds Alt plus side-button drag (brush size), and tells a hand press from Windows' press-and-hold click: the click Windows makes has its down and up together, while a hand press is held 45 ms or more.
+
+## Pressure
+
+* **First-dab pressure** (Moko's #1301). When pressure drives size, the press's pressure is compared with the next samples; if the first dab is more than 0.04 above the pen's reading, the lower value is used, so a stroke does not start with a blob. **(minified)**
+* **Easing with a fast release.** Pressure is eased part of the way towards each new reading, but when the eased value runs more than 0.04 above the pen it snaps to the pen and follows it exactly while pressure keeps falling. Small jitters are smoothed; lifts stay crisp. **(minified)** Compare [Pressure smoothing is separate](../processing-pen-data/smoothing-what-the-artist-feels.md#pressure-smoothing-is-separate).
+* **Stabilizers:** *Smooth*, and *Rope* with a rope length, a pulled string. **(minified)**
+
+## macOS
+
+* **Tablets that arrive as a mouse.** If a mouse-type press has a pressure other than 0 or 0.5, or any tilt, twist or tangential pressure, Moko treats it as a tablet and keeps those values. **(minified)** tldraw uses a similar test ([Other pen-aware web apps](../build-a-pen-web-app/related-projects.md)). Worth comparing with what the [Mac probe](../build-a-pen-mac-app/probe.md) finds.
+* **Trackpad rotation.** Chromium gives pages no rotate gesture, so the main process forwards Electron's macOS `rotate-gesture` event. **(code)**
+
+## Electron and Chromium settings
+
+**(code)**
+
+* **No process starts on the main thread** (Moko's #925). Node's `spawn` blocks until Windows' `CreateProcess` returns; on one test machine an antivirus held each new helper about 26 s, so the page never loaded. Every helper now starts on a worker thread, and the helpers start before they are needed, never during a stroke.
+* **Occlusion detection off.** Chromium's `CalculateNativeWinOcclusion` "misfires on some setups and throttles a visibly-focused window's rAF to ~1fps", so Moko disables it.
+* **The fast GPU** (Moko's #846). WebGPU's `powerPreference` is ignored on Windows, so Moko asks Chromium for the high-performance GPU with a command-line switch.
+* **GPU recovery.** After a GPU reset Chromium can block 3D APIs for the page until restart; Moko turns that off so it can create a new WebGPU device.
+* **Frame pacing per monitor.** When the window sits on a secondary monitor whose refresh rate differs from the primary's by more than 5 Hz, the page paces frames to the window's own rate.
+* **Pen drag on the title bar.** A pen or touch drag on the custom title bar moves the window, because native window dragging does not always work with a pen.
+
+## Diagnostics
+
+Moko is built to explain its own input failures from a user's log, without asking the user to run tools. **(code)**
+
+* The page writes one-line records such as `[moko-tablet] v=4 ...`, `[moko-gapfill] v=1 ...` and `[moko-first-dab] v=1 ...`. The main process copies a line to `app.log` only if it matches a strict pattern for that version.
+* The records hold counts, rates, timings, pressures and named reasons (`driver-not-responsive`, `huion-not-fed`), **never stroke positions.**
+* Hard caps keep a long session from flooding the log: for example 120 tablet lines per window.
+* Every module takes its process starter, timers and clock as parameters, and a development build can replace the WinTab reader with a script that feeds synthetic packets.
+* Comments name issue numbers, test machines and dated traces of Marc's own hardware, so a later reader knows why each workaround exists.
+
+## What it teaches
+
+1. **Expect Chromium to lose pen samples in two places** on Windows: inside one pointer message, and while the UI thread is busy. `getCoalescedEvents()` fixes neither; the native history APIs can.
+2. **Electron's window hook sees only the top-level window.** Real input messages go to Chromium's child window.
+3. **Keep vendor drivers out of the app's process.** A crashing or hanging driver then costs a restart, not the app.
+4. **Fuse sources by time, then verify.** Position from one source, pressure from another, matched by timestamp, and a mapping trusted only after it has matched real samples.
+5. **The first and last samples need care:** the start-of-stroke pressure spike and a slow release are both visible.
+6. **Pen buttons are a weak spot.** Test them on several brands, with Windows Ink on and off.
+7. **Build diagnostics into the product:** small, private, rate-limited, with named reasons.
+
+## Sources
+
+The extracted files (14 main-process files, 7 reformatted excerpts of the page bundle, and strings from the two native helpers) are kept in the project's working files, not in this repository, since they are Moko's code.

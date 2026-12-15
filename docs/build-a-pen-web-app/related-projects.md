@@ -11,6 +11,7 @@ description: Other pen-aware web drawing apps and libraries worth reading, with 
 | [tldraw](https://github.com/tldraw/tldraw) | A whiteboard by the author of perfect-freehand. Its [draw shape](https://tldraw.dev/sdk-features/draw-shape) builds a stroke outline with a freehand algorithm: width follows pen pressure, or speed for a mouse | Open; check its licence before reuse |
 | [Excalidraw](https://github.com/excalidraw/excalidraw) | A whiteboard whose freehand tool uses perfect-freehand (a dependency of `@excalidraw/excalidraw` 0.18.1) | Open, MIT |
 | [Photopea](https://www.photopea.com) | A browser image editor with pen pressure | Closed |
+| Moko | An Electron painting app (WebGPU) with native helpers that recover lost pen samples and add WinTab. See [How Moko handles pen input](../misc/moko-pen-input.md) | Closed; read from its shipped code |
 
 [HTML pointer events](../misc/html-pointer-events.md) lists smaller examples and test tools.
 
