@@ -21,7 +21,8 @@ In this order. Each Part 2 page says which Part 1 pages it builds on:
 5. From [4. Brushes and tools](../painter/4-brushes-and-tools.md): the round brush, [Each brush keeps its own settings](../painter/4-brushes-and-tools.md#each-brush-keeps-its-own-settings), the eraser in [Three ways to erase](../painter/4-brushes-and-tools.md#three-ways-to-erase), and [Speed](../painter/4-brushes-and-tools.md#speed).
 6. [Performance](../performance.md), especially [Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size) and [Once per frame](../performance.md#part-2-draw-once-per-frame).
 7. [The app shell](../../painting-app-ui/app-shell.md): the layout you build now and every later stage fills in, and the keys artists expect.
-8. [Architecture](../architecture.md): the three layers (document model, interaction model, presentation). Put the first two in `shared/` from now on, keep keys and widgets in the presentation, and add check AR2 (no platform below the top layer) to your checks.
+8. [Implementation order and testing](implementation-order.md), especially [Documents from stage 2A](implementation-order.md#documents-from-stage-2a).
+9. [Architecture](../architecture.md): the three layers (document model, interaction model, presentation). Put the first two in `shared/` from now on, keep keys and widgets in the presentation, and add check AR2 (no platform below the top layer) to your checks.
 
 ## The screen
 
@@ -119,6 +120,10 @@ Topmost first. A document of **4000 × 3000** with three layers to start with ("
 | 🗑 | Delete the current layer; one undo step restores it exactly |
 | Opacity | Slider for the selected layer. One drag is one undo step |
 
+### Documents
+
+The app is built for several documents from the start, and shows one ([Documents from stage 2A](implementation-order.md#documents-from-stage-2a)). A **document manager** in `shared/` holds the documents and knows which is in front. Each document has its own size, layers, history, view and saved position; the brushes, colors and panels are the app's. Every command and control acts on the document in front, found when it runs. There are no tabs and no way to make a second document from the interface yet: that is 4A.
+
 ## Left for 2B
 
 The File menu, the shortcut registry and *Help → Keyboard shortcuts*, Backspace to clear, Airbrush, Pencil, the eyedropper, painting or erasing with any brush, hardness, the brush settings panel and its curve editor and preview, the color picker and favorites, reordering, renaming, duplicating, clearing and locking layers, alpha lock, thumbnails, import, export, Tab to hide the panels, the zoom menu, the unsaved-changes warning.
@@ -139,11 +144,12 @@ As well as stage 2's:
    * **Eraser through the view:** paint on two layers, then erase the top one through a rotated, mirrored view with the eraser end. The lower layer shows through, exactly where the pen was; the brush is Round again afterwards.
    * **History across edits:** paint on a layer, add a layer above, paint on it, change its opacity, hide the lower one, delete the top one. Undo and redo each step; compare pixels, layer order and selection each time.
    * **Brush independence:** set Round's curve to 10% and 80% with no bend, change the Eraser's, return to Round. At 5%, 45% and 80% pressure, a 32-pixel Round brush paints 0, 16 and 32 pixels wide. Check the pixels, not only the controls.
+   * **Two documents:** with the panels already built, the test makes a second document of an odd size (1001 × 777) through the document manager, and brings it to the front. Painting, changing a layer's opacity, adding and deleting a layer, and undo each act on the second document; the first is unchanged, pixel for pixel, in its layers and its history. Switching back shows the first exactly as it was, view included.
    * **Brush keys:** `]` five times from 20 px and five times from 100 px grows each by roughly the same proportion (both stay below the 300 px maximum, so the comparison is fair); from 3 px each press adds at least 1 px; from 300 px, `]` stays at 300 and `[` shrinks it; a quick tap of `E` leaves the Eraser chosen and `B` brings back the brush with its own settings; holding `E`, drawing a stroke, then releasing erases with that stroke and leaves the brush chosen.
    * **The shell's checks:** C1 to C13 of [the shell spec](../../painting-app-ui/shell-spec/README.md#conformance-checks) pass with your app behind the shell, in both themes: on the web with the shell's `conformance.mjs --root <your repository> --page /stage-2a/`, on Windows with `PenShell.Conformance` in your test project. They include the canvas holding still, menus inside the window, and a tap that closes a menu never painting.
 3. **Undo over a long session:** the [long-session test](../painter/2-layers-and-undo.md#a-long-session-test) at 4000 × 3000, promising at least the last 50 edits, and once more under a budget small enough to force dropping.
 4. **The [evaluation checklist](../checklist.md)**, the items that apply to what 2A builds, including M29 to M35, M37 to M39, M49 and M50.
-5. **Speed**, in the [performance log](../performance.md), on the 4000 × 3000 document at a 2.25 display scale: PF6 and PF7, the fast stroke at Fit and at 200% with each brush, and **PF8**, Round and the Eraser at 300 px. Report each second of PF8 separately, and the pen-up frame on its own.
+5. **Speed**, in the [performance log](../performance.md), on the 4000 × 3000 document at a 2.25 display scale: PF6 and PF7, the fast stroke at Fit and at 200% with each brush, and **PF8**, Round and the Eraser at 300 px. Report each second of PF8 separately, and the pen-up frame on its own. 2A is the first painter on the full document, so it also runs the **speed gate** once: five trials in a row and the sustained minute ([Which checks to run, when](implementation-order.md#which-checks-to-run-when)).
 6. **The page starts** from disk if your page can (see [Before anything else](../0-is-pen-data-arriving.md#before-anything-else-the-page-and-how-it-is-opened)), through the development server, and on GitHub Pages (E1 to E4), and the launcher's links work.
 7. **A real pen, at the end of the run:** RP1, RP2, RP4, RP5, RP7, RP8 and RP9 of Part 2's [real-pen test](../painter/4-brushes-and-tools.md#real-pen-test-required), with the Round brush and the Eraser. A person does this after 2B, not now: tag `stage-2a-done` when the automated checks pass, and show the real-pen status as pending on the launcher.
 

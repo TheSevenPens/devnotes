@@ -4,7 +4,7 @@ description: The spec for stage 1 of the agent-build exercise - a pen tester pag
 
 # Stage 1: pen tester
 
-**Folder:** `stage-1/` · **Guide:** [Part 1](../README.md), Layers 0 to 6 · **Repository layout:** [Stage specs](README.md)
+**Folder:** `stage-1/` · **Starts from:** your own `stage-0-done` tag, whose sample format, recordings, replay and frame loop it uses · **Guide:** [Part 1](../README.md), Layers 0 to 6 · **Repository layout:** [Stage specs](README.md)
 
 ## What it is for
 

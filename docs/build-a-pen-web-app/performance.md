@@ -235,7 +235,7 @@ From the test suites of MyPaint, Krita and Skia ([How painting apps test themsel
 
 From the Windows track's first run ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)), which apply here too:
 
-* **Five runs in a row, every one passing.** One passing run can hide a stall that comes one time in three. Keep all five results.
+* **Five runs in a row, every one passing.** One passing run can hide a stall that comes one time in three. Keep all five results. Together with the sustained minute below, this is the **speed gate**: run it at the end of stage 0 (the baseline) and of 2A, after any change to how frames are drawn or presented, and in [final qualification](specs/implementation-order.md#final-qualification). Every other stage ends with one trial ([Which checks to run, when](specs/implementation-order.md#which-checks-to-run-when)).
 * **A sustained minute,** drawing and hovering in turn, ten seconds each: some stalls only appear over time.
 * **Time how evenly frames arrive, apart from how long the work takes.** In stage 3A a frame whose work took 1.5 ms still reached the screen 38 ms after the one before. A pass on work time says nothing about smoothness.
 * **Keep the first stroke after a tool switch.** Rebuilding a panel's controls on every switch made that stroke late in every trial. Change the controls' values; do not rebuild them.

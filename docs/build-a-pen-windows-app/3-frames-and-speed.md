@@ -109,9 +109,9 @@ What to record, with `Stopwatch.GetTimestamp()`:
 * **Render time:** around the canvas's `Render`, separately. If app work is small and frames still drop, look here and at the bitmap uploads.
 * **Pen to drawn:** the pen's own clock cannot be compared with `Stopwatch` ([Live input](2-live-input.md#from-desktop-pixels-to-the-document)). Measure instead from when a point was **drained** to the end of the frame that drew it; that leaves out the wait in WinPenKit's queue, which is at most a frame. To see the whole path, from the pen to light on the screen, use outside tools: PresentMon or Windows Performance Analyzer for when frames reach the screen, and a high-speed camera for the rest, as the [Pen input on Windows](../pen-input-on-windows/pipeline/3-timing.md) pages discuss.
 
-**Repeat, and keep the failures.** One passing run can hide an intermittent late frame. Run each speed test **five times in a row** in Release, require every run to pass, and keep every result, the failed runs included. Repeat after any change to the shared UI or the drawing code.
+**Repeat, and keep the failures.** One passing run can hide an intermittent late frame. In the speed gate, run each speed test **five times in a row** in Release, require every run to pass, and keep every result, the failed runs included.
 
-**The speed gate, for every stage.** A stage is not done until it passes, and every earlier stage still passes:
+**The speed gate.** It runs at the end of stage 0 (the baseline) and of stage 2A, again after any change to how frames are drawn or presented, and for every stage's app in [final qualification](../build-a-pen-web-app/specs/implementation-order.md#final-qualification). Every other stage ends with one Release trial of its own speed checks ([Which checks to run, when](../build-a-pen-web-app/specs/implementation-order.md#which-checks-to-run-when)). The gate is:
 * five speed trials in a row (WP4), each within the limits, the first interval of each test included;
 * the sustained minute (WP5): drawing and hovering in turn, ten seconds each, with zero late frames, every stroke completed, and a clean last lift;
 * the same limits as before. Never raise a limit, or run again until a run happens to pass. If the gate fails, keep the failure, then trace the input, the drawing, the scheduling and the presenting separately (below) to find the cause.
