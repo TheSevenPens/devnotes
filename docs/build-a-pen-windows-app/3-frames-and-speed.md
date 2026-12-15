@@ -111,7 +111,7 @@ What to record, with `Stopwatch.GetTimestamp()`:
 
 **Repeat, and keep the failures.** One passing run can hide an intermittent late frame. In the speed gate, run each speed test **five times in a row** in Release, require every run to pass, and keep every result, the failed runs included.
 
-**The speed gate.** It runs at the end of stage 2A, again after any change to how frames are drawn or presented, and for every stage's app in [final qualification](../build-a-pen-web-app/specs/implementation-order.md#final-qualification). Every other stage ends with one Release trial of its own speed checks ([Which checks to run, when](../build-a-pen-web-app/specs/implementation-order.md#which-checks-to-run-when)). The gate is:
+**The speed gate.** It runs at the end of stage 0 (the baseline) and of stage 2A, again after any change to how frames are drawn or presented, and for every stage's app in [final qualification](../build-a-pen-web-app/specs/implementation-order.md#final-qualification). Every other stage ends with one Release trial of its own speed checks ([Which checks to run, when](../build-a-pen-web-app/specs/implementation-order.md#which-checks-to-run-when)). The gate is:
 * five speed trials in a row (WP4), each within the limits, the first interval of each test included;
 * the sustained minute (WP5): drawing and hovering in turn, ten seconds each, with zero late frames, every stroke completed, and a clean last lift;
 * the same limits as before. Never raise a limit, or run again until a run happens to pass. If the gate fails, keep the failure, then trace the input, the drawing, the scheduling and the presenting separately (below) to find the cause.

@@ -12,10 +12,13 @@ It comes from the Windows track's run through every stage ([devnotes #115](https
 * **Chasing rare late frames for too long.** One late frame among thousands is slow to reproduce, and its cause is often below the app.
 * **Rebuilding the interface after three apps already existed.** The ready-made shell now removes most of this ([The window is given](README.md#the-window-is-given)).
 
+The run's proposal also had a stage 0 before the pen tester. Its interface part is the shell now; its other parts are [Stage 0](stage-0-foundations.md): input recorded and replayed through a view, and the drawing path measured on a bare document, before any feature can hide where a late frame comes from.
+
 ## The order of the stages
 
 | Order | Stage | What it adds |
 | --- | --- | --- |
+| 0 | [Stage 0: foundations](stage-0-foundations.md) | Pen samples recorded and replayed through a view; the full document on screen, with a speed baseline |
 | 1 | [Stage 1: pen tester](stage-1-pen-tester.md) | The whole path from the pen to the screen, in one page |
 | 2 | [2A: painter engine](stage-2a-painter-engine.md) | The engine, **with documents from the start** (below) |
 | 3 | [2B: painting app](stage-2b-painting-app.md) | The full painting interface |
@@ -71,7 +74,7 @@ Checks are run according to what changed. The limits never change; only how ofte
 | When a test is added | Put back the fault it guards against, and see it fail |
 | After a change to input or painting | A recorded stroke replayed; trusted or injected pen input too if how input is routed or captured changed |
 | **At the end of each stage** | The stage's checks from its spec; the earlier stages' checks; **one** speed trial of the stage's own speed checks, in a Release build |
-| At the end of 2A, and after any change to how frames are drawn or presented | The **speed gate**: five trials in a row and the sustained minute ([Performance](../performance.md#keeping-speed-tests-honest)) |
+| At the end of stage 0 (the baseline) and of 2A, and after any change to how frames are drawn or presented | The **speed gate**: five trials in a row and the sustained minute ([Performance](../performance.md#keeping-speed-tests-honest)) |
 | A stall that can be reproduced but not explained | Tracing below the app (scheduling, the compositor, the GPU), separately from the timed runs |
 | **Final qualification** | Everything, once ([below](#final-qualification)) |
 

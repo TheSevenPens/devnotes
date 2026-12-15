@@ -133,7 +133,7 @@ The guide teaches how to build pen-aware painting apps, and it is written for AI
 
 ### This run
 
-A **fresh run**: stages 1, 2A and 2B, in order, in the app repository, which is empty except for what Seven put there. Do not reuse any web app's code, your own included: the point is to build from the guide's text.
+A **fresh run**: stages 0, 1, 2A and 2B, in order, in the app repository, which is empty except for what Seven put there. Do not reuse any web app's code, your own included: the point is to build from the guide's text.
 
 ### Before you start
 
@@ -151,9 +151,15 @@ Build the steps below in order, and get each working, with its checks passing, b
 
 **Seven's PC is shared with Seven.** Never change its display settings, or any other Windows setting, for a test. Run injected pen input only with `--inject`, after saying so in the terminal, and stop if another window comes to the front ([Testing](https://docs.sevenpens.com/devnotes/build-a-pen-windows-app/5-testing#pen-input-without-a-person)). Install nothing system-wide beyond the .NET 11 SDK; target .NET 11 (`net11.0-windows`); NuGet packages are fine. If a step needs something more, ask here.
 
+**Stage 0: foundations** ([spec](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/stage-0-foundations)).
+
+0A. **The solution, its checks, and input.** The repository in the Windows track's layout, WinPenKit as a submodule, `run-checks.ps1` (show it fails on a test made to fail), `LAUNCHER.md`, and `src/Pen.App.Stage0`. Then the sample format, live input through one API, the mapping through a view, recording, `--replay` and cancel.
+
+0B. **The rendering baseline.** The 4000 × 3000 document in tile bitmaps, shown through the view, the stand-in brush, small updates, the frame loop. The spec's checks, the speed gate with each graphics path, the baseline as the first row of the speed log, the tag `stage-0-done`.
+
 **Stage 1: pen tester.**
 
-1. **The solution and pen data.** The repository in the Windows track's layout, WinPenKit as a submodule, `run-checks.ps1`, `LAUNCHER.md`. Then Layer 0: the readouts, the input API selector, nothing drawn. The app starts every way the stages page lists.
+1. **Pen data.** `src/Pen.App.Stage1` on stage 0's foundations. Layer 0: the readouts, the input API selector, nothing drawn. The app starts every way the stages page lists.
 2. **A surface and a sharp display.** The core's surface, tile bitmaps, one device pixel per pixel, the pen landing exactly under the tip; WS1 to WS5. Start the speed log.
 3. **Strokes and contact.** The pressure brushes, from recordings first (`--replay`), then live input with both APIs; WI1 to WI6.
 4. **The rest of stage 1.** Every stage 1 check, the faults put back, the launcher, the tag `stage-1-done`.

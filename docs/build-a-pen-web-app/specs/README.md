@@ -28,6 +28,7 @@ The rules:
 
 | Spec | What gets built | Purpose |
 | --- | --- | --- |
+| [Stage 0: foundations](stage-0-foundations.md) | A test bench: pen samples recorded and replayed through a view, and the full document on screen | Measure the drawing path on a bare document, before any feature exists, as the baseline for every later stage |
 | [Stage 1: pen tester](stage-1-pen-tester.md) | A page that shows whether a pen works, and what it sends | Prove the pen kernel: input, contact, mapping and rendering, fast and reliable |
 | [Stage 2: painter](stage-2-painter.md), in two parts: | A small painting app | Use a real app to find what the guide is missing. Its feature list is large on purpose |
 | ↳ [2A: painter engine](stage-2a-painter-engine.md) | The engine on a 4000 × 3000 document, with plain controls | Prove the view, layers, undo and pressure before any app is built on them |
@@ -49,7 +50,7 @@ A brief (a GitHub issue) gives the background, links the specs, says how the wor
 
 ## How the stages build on each other
 
-**The order to build them in, and when to run which checks,** is on [Implementation order and testing](implementation-order.md). In short: documents from 2A, each stage's own checks and one speed trial at its end, and the full speed gate once at the end of 2A and again in final qualification.
+**The order to build them in, and when to run which checks,** is on [Implementation order and testing](implementation-order.md). In short: documents from 2A, each stage's own checks and one speed trial at its end, stage 0 first as the baseline, and the full speed gate at the end of stage 0 and 2A and again in final qualification.
 
 **Each stage continues from the agent's own previous stage.** 2A starts from the agent's stage 1 code at its `stage-1-done` tag, and 2B from 2A's `stage-2a-done`; each adds to what is there. The brief names the tag to start from. The rules:
 

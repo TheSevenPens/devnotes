@@ -41,8 +41,9 @@ The repositories, the guide's site and the recordings are named once, in the bri
 
 ## Background
 
-The guide teaches how to build pen-aware web apps, and it is written for AI agents as much as for people. Each time an agent builds from it, we learn where it falls short, and fix it. The specs describe three stages, each built on the one before:
+The guide teaches how to build pen-aware web apps, and it is written for AI agents as much as for people. Each time an agent builds from it, we learn where it falls short, and fix it. The specs describe three stages, each built on the one before, after a stage 0 that lays their foundations:
 
+- **Stage 0: foundations.** Not an app: pen samples in one format, recorded and replayed through a view, and the full 4000 × 3000 document on screen with a speed baseline, measured before any feature exists.
 - **Stage 1: a pen tester.** A page that shows whether a pen works and what it sends. It proves the pen kernel: input, contact, mapping, rendering, speed.
 - **Stage 2A: a painter engine.** A 4000 × 3000 document you can pan, zoom, rotate and flip, with layers, a real eraser, undo, and pressure processed the way artists expect. Plain controls.
 - **Stage 2B: a painting app.** The full app on that engine. Its feature list is **large on purpose**, to find what the guide is missing. Several features are not explained by the guide yet; building them anyway, and reporting what you had to work out, is part of the job.
@@ -71,13 +72,19 @@ Build the steps below in order, and get each working, with its checks passing, b
 
 **Report as you go: one comment here per numbered step**, not all at the end: what you built; what you checked and how; the speed numbers; the time spent building and the time spent verifying, separately; and the feedback on the guide from that step (see *Feedback on the guide* below). Short is fine. The full review comes in the last step.
 
+### Stage 0: foundations ([spec](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/stage-0-foundations))
+
+0A. **The repository, its checks, and input.** Set up the app repository in the specs' layout: the launcher, `stage-0/`, `shared/`, `test/`, and one command that runs every check; show it fails on a test made to fail. Then the sample format, live input, the mapping through a view, recording, replay and cancel.
+
+0B. **The rendering baseline.** The 4000 × 3000 document in tiles, shown through the view, the stand-in brush, small updates, the frame loop. Run the spec's checks and the speed gate, start the performance log with the baseline, and tag `stage-0-done`.
+
 ### Stage 1: pen tester ([spec](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/stage-1-pen-tester))
 
 Read [Using this guide with an AI agent](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/using-with-an-ai-agent) first, then Part 1 a layer at a time, as each step needs it.
 
-1. **The repository and pen data.** Set up the app repository in the spec's layout: the launcher, `stage-1/`, `shared/`, `test/`. Then Layer 0: readouts only, nothing drawn. Check the page starts every way it will be opened.
+1. **Pen data.** Add `stage-1/` to the repository and the launcher. Then Layer 0: readouts only, nothing drawn, on stage 0's sample format. Check the page starts every way it will be opened.
 2. **A surface and a sharp display.** Pixels you own, one device pixel per pixel, the pen landing exactly under the tip. Start the speed log.
-3. **Strokes and contact.** The pressure brushes, driven by recorded strokes first, then live input.
+3. **Strokes and contact.** The pressure brushes, driven by recorded strokes first (stage 0's replay), then live input.
 4. **The rest of stage 1.** The outline preview, the tilt and rotation brushes, the eraser color, the pressure graph. Run every stage 1 check, fill in the launcher, and tag `stage-1-done`.
 
 ### Stage 2A: painter engine ([spec](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/stage-2a-painter-engine))

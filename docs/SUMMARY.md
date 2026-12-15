@@ -70,6 +70,7 @@
     * [19. Editing vector strokes](build-a-pen-web-app/vectors/19-editing-vector-strokes.md)
   * [Stage specs](build-a-pen-web-app/specs/README.md)
     * [Implementation order and testing](build-a-pen-web-app/specs/implementation-order.md)
+    * [Stage 0: foundations](build-a-pen-web-app/specs/stage-0-foundations.md)
     * [Stage 1: pen tester](build-a-pen-web-app/specs/stage-1-pen-tester.md)
     * [Stage 2: painter](build-a-pen-web-app/specs/stage-2-painter.md)
       * [Stage 2A: painter engine](build-a-pen-web-app/specs/stage-2a-painter-engine.md)
