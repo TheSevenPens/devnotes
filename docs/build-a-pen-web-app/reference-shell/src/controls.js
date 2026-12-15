@@ -59,10 +59,14 @@ export function settingRow({ label, value, min = 0, max = 100, step = 1, unit = 
   range.addEventListener('input', () => { num.value = range.value; if (!dragging) send('begin', +range.value); dragging = true; send('change', +range.value); });
   range.addEventListener('change', () => { dragging = false; send('end', +range.value); });
   num.addEventListener('change', () => {
-    const v = Math.min(max, Math.max(min, +num.value || 0));
+    const v = Math.min(+range.max, Math.max(+range.min, +num.value || 0));
     num.value = v; range.value = v; send('begin', v); send('change', v); send('end', v);
   });
-  const update = v => { if (document.activeElement !== num) num.value = v; range.value = v; };
+  // A new value, and, when the brush changed, its range: the row stays, so nothing is rebuilt.
+  const update = (v, r = null) => {
+    if (r) for (const k of ['min', 'max', 'step']) if (r[k] != null) { range[k] = String(r[k]); num[k] = String(r[k]); }
+    if (document.activeElement !== num) num.value = v; range.value = v;
+  };
   update(value);
   return { el, update, inputs: [range, num] };
 }

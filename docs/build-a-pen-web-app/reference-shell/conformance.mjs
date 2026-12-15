@@ -1,4 +1,4 @@
-// The shell spec's conformance checks, C1 to C12 (painting-app-ui/shell-spec/README.md),
+// The shell spec's conformance checks, C1 to C13 (painting-app-ui/shell-spec/README.md),
 // run against this web shell in headless Chromium.
 //
 //   node conformance.mjs                 all checks, both themes, at scale 1, 1.5 and 2
@@ -202,7 +202,35 @@ const CHECKS = {
     await page.evaluate(() => document.activeElement.blur());
     return f;
   },
+  async C13(page) {   // the brush panel's controls stay when the tool or brush changes
+    const f = [];
+    const mark = () => page.evaluate(() => { const r = document.querySelector('.dock.left .section-body .row'); r.dataset.mark = '1'; return shell.rowsBuilt; });
+    const still = what => page.evaluate(w => document.querySelector('.dock.left .section-body .row')?.dataset.mark === '1' ? null : w, what);
+    const built = await mark();
+    for (const [what, keys] of [['switching to the eraser', 'e'], ['back to the brush', 'b'], ['a larger brush', ']']]) {
+      await page.keyboard.press(keys); await page.waitForTimeout(50);
+      const r = await still(what); if (r) f.push(`${r} rebuilt the rows`);
+    }
+    if (await page.evaluate(() => !!shell.registry.get('tool.eyedropper'))) {
+      await page.evaluate(() => { shell.run('tool.eyedropper'); shell.run('tool.brush'); }); await page.waitForTimeout(50);
+      const r = await still('the eyedropper and back'); if (r) f.push(`${r} rebuilt the rows`);
+    }
+    if (await page.evaluate(() => shell.rowsBuilt) !== built) f.push('rows were built again');
+    return f;
+  },
 };
+
+// The icons are drawn from the same paths as every other shell's.
+async function iconsMatchSpec(page) {
+  return page.evaluate(async () => {
+    const { icon, ICON_NAMES } = await import('./src/icons.js');
+    const spec = await (await fetch('../../painting-app-ui/shell-spec/icons.json')).json();
+    const f = [];
+    for (const [name, d] of Object.entries(spec.paths)) if (!icon(name).includes(`d="${d}"`)) f.push(`icon ${name} differs from icons.json`);
+    for (const n of ICON_NAMES) if (!(n in spec.paths)) f.push(`icon ${n} is not in icons.json`);
+    return f;
+  });
+}
 
 async function runAll(o) {
   const { page, ctx, errors } = await open(o), result = {};
@@ -210,6 +238,7 @@ async function runAll(o) {
     try { result[id] = await check(page); } catch (e) { result[id] = ['threw: ' + e.message.split('\n')[0]]; }
     await escape(page);
   }
+  result.icons = await iconsMatchSpec(page);
   if (errors.length) result.errors = errors;
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${STAGE}-${o.theme}-${o.scale}${o.fault ? '-' + o.fault : ''}.png`) }); }
   await ctx.close();
@@ -225,7 +254,7 @@ for (const theme of ['dark', 'light']) for (const scale of [1, 1.5, 2]) {
 }
 
 if (FAULTS) {
-  const EXPECT = { wideDock: 'C1', noShortcut: 'C2', noTip: 'C3', tallRows: 'C4', narrowField: 'C5', statusPushes: 'C6', menuOffscreen: 'C7', tapThrough: 'C8', clash: 'C9', themeLeak: 'C10', minCut: 'C11', keysInFields: 'C12' };
+  const EXPECT = { wideDock: 'C1', noShortcut: 'C2', noTip: 'C3', tallRows: 'C4', narrowField: 'C5', statusPushes: 'C6', menuOffscreen: 'C7', tapThrough: 'C8', clash: 'C9', themeLeak: 'C10', minCut: 'C11', keysInFields: 'C12', rebuildRows: 'C13' };
   console.log('\nfaults (each should be caught by its check):');
   for (const [fault, want] of Object.entries(EXPECT)) {
     const r = await runAll({ theme: fault === 'themeLeak' ? 'dark' : 'dark', scale: 1, fault });

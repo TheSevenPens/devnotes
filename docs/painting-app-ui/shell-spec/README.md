@@ -27,12 +27,13 @@ So the interface is now specified exactly, once, for every framework, and built 
 | **Unit** | A device-independent pixel: a CSS pixel on the web, a DIP in Avalonia and WinUI. Every size on this page is in units at 100% display scale |
 | **Token** | A named size or color in [tokens.json](tokens.json). Shells read sizes and colors from the tokens, never from their own constants |
 
-## The two files every shell reads
+## The three files every shell reads
 
 * **[tokens.json](tokens.json)**: every size, text size, color (dark and light) and icon name.
 * **[commands.json](commands.json)**: every command, with its menu, place in the menu, keys, the stage that adds it, and the condition that enables it.
+* **[icons.json](icons.json)**: one path per icon, on a 24-unit grid, drawn as a 1.8-unit line in the text color, so the icons look the same in every shell.
 
-A shell loads both as they are. A change to the interface is a change to these files first, then to each shell; the conformance checks (below) compare every shell with the files.
+A shell loads them as they are. A change to the interface is a change to these files first, then to each shell; the conformance checks (below) compare every shell with the files.
 
 ## The window
 
@@ -167,6 +168,8 @@ The title says what the options are for: **Brush options** for the brush and era
 
 **A setting row** is 28 high: the label (text `body`, `textMuted`, at the left, 64 wide), a slider filling the middle, and an editable number field 48 wide at the right, with the value's unit if it has one. The number is always visible and editable; test it with the widest value, sign included. A check box setting is the label and the box; a choice setting is the label and a drop-down 24 high.
 
+**Keep the rows when the tool changes.** Most brushes share settings (Size, Opacity). When the tool or brush changes, give the rows already shown the new brush's values and ranges, and build rows only for settings that were not shown before. Do not rebuild the panel on every switch: in the Windows track's first run, rebuilding ten controls on each switch made the first stroke after it late in every trial ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)). Check C13 tests it.
+
 ### Color
 
 | Order | Control | Stage | Notes |
@@ -285,12 +288,13 @@ Every shell is measured against this page by the same checks, at the reference w
 | C10 | The theme switch changes every token color and nothing in the canvas region |
 | C11 | At the minimum window (960 × 600), every control can be reached by scrolling its dock, and nothing is cut off sideways |
 | C12 | Keys are ignored in text fields and work in sliders and buttons |
+| C13 | Switching tools and brushes, and changing a setting with the keys, updates the brush panel's controls in place: the same controls stay, with new values and ranges. Only a different set of settings builds new ones |
 
 ## Per framework
 
 | Framework | Notes |
 | --- | --- |
 | **Web** (the first shell) | Units are CSS pixels. Tokens become CSS custom properties; surfaces use `position: fixed`; browser keys that cannot be taken (Ctrl+N, Ctrl+W, Ctrl+Tab in a normal tab) still have their menu items and buttons |
-| **Avalonia** | Units are DIPs. Fluent theme at compact density, then the tokens as resources. Surfaces as popups; check menu hit tests within the popup's own window |
+| **Avalonia** | Units are DIPs. Fluent theme at compact density, with its slider sizes set from the tokens. The shell's own buttons use a plain template of their own, so the Fluent theme's button styles cannot paint over them. Surfaces are drawn in a layer over the whole window, not as popups: they stay inside the window, and a transparent layer under them catches the tap that closes them |
 | **WinUI 3** | Units are DIPs. The default control styles are larger than the tokens: set the sizes through resources ([devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117)) |
 | **GPUI and others** | Units are the framework's logical pixels. The spec is the same; how to meet it goes here when a shell is built |

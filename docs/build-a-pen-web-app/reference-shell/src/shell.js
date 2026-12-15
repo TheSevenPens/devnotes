@@ -327,7 +327,11 @@ export async function createShell({ root = document.body, app, stage = '2B', spe
   }
 
   // ---- drawing the snapshot ----
-  const rows = new Map();   // the setting rows shown, by path, so typing and dragging are not disturbed
+  // The setting rows shown, by path. Changing tool or brush updates them in place; only a
+  // different set of settings rebuilds them (spec check C13). Rebuilding on every switch made
+  // the first stroke after it late, in the Windows track's first run.
+  const rows = new Map();
+  shell.rowsBuilt = 0;
   let promotedKey = '';
   function renderLayers() { list.update({ layers: snap.layers ?? [], currentLayerId: snap.currentLayerId, paper: snap.paper, thumbSize: T.controls.layerThumb, highlight }); }
   function render(parts) {
@@ -353,9 +357,9 @@ export async function createShell({ root = document.body, app, stage = '2B', spe
         paintErase.el.parentElement.style.visibility = (snap.brushes ?? []).find(b => b.id === snap.currentBrushId)?.erases ? 'hidden' : 'visible';
       }
       const shown = (snap.settings ?? []).filter(s => !at('2B') || s.promoted);
-      const key = shown.map(s => s.path + s.kind).join('|') + snap.currentBrushId;
-      if (key !== promotedKey) { promotedKey = key; rows.clear(); settingsBox.replaceChildren(...shown.map(st => { const c = settingControl(st); rows.set(st.path, c); return c.el; })); }
-      else for (const st of shown) rows.get(st.path)?.update(st.value);
+      const key = shown.map(s => s.path + s.kind).join('|') + (faults.has('rebuildRows') ? snap.currentBrushId + snap.tool : '');
+      if (key !== promotedKey) { promotedKey = key; rows.clear(); settingsBox.replaceChildren(...shown.map(st => { const c = settingControl(st); rows.set(st.path, c); shell.rowsBuilt++; return c.el; })); }
+      else for (const st of shown) rows.get(st.path)?.update(st.value, st);
       const fly = open.find(s => s.kind === 'flyout'); fly?.redraw?.();
     }
     if (want('color')) colorUi.update(snap.color ?? {});
