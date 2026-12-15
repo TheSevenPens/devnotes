@@ -67,6 +67,24 @@ With alpha lock on, a stroke recolors existing paint and adds none. The live str
 
 **Running the shell's checks on this app found a shell bug.** After a tap that closed a menu, the web shell swallowed the next click for one turn of the event loop, including a click made in code. A test, or an app, that opened a menu straight after was ignored. The shell now swallows only the real click that ends the used-up contact.
 
+## The benchmark
+
+The app reports what [the benchmark](../../painting-app-ui/shell-spec/benchmark.md) needs: `revision` in the snapshot (from the engine's history, which counts every step it adds), and `shell.frameWork(ms)` around the engine's frame. Run it from the shell's folder: `node ../reference-shell/bench.mjs --stage 2B`.
+
+[bench-results/](bench-results/) holds one run at 2A and one at 2B, from December 15, 2026, in headless Chromium **with no GPU** (software rendering, llvmpipe), at display scale 1, on the full 4000 × 3000 document. They are not hardware results: they show the runner working on a real app, not how fast the app is on a real machine. At 2B:
+
+| Workload | Result | What it showed |
+| --- | --- | --- |
+| `fast` | pass | Interval p95 16.8 ms, no late frame, app work p95 13.7 ms; every stroke committed once |
+| `slowLight` | pass | No late frame, app work p95 12.5 ms |
+| `loops` | pass | No late frame, app work p95 12.8 ms; four strokes, four commits |
+| `largestFit` | **fail** | 20 late frames, almost all caused by the app; pen-up up to 202 ms with the 500 px Pencil (limit 150) |
+| `largest200` | pass | No late frame, app work p95 up to 10.3 ms |
+| `afterSwitch` | pass | No late frame in the first 15 intervals after the switch |
+| `sustained` | **fail** | 3 late frames of 33 ms in a minute: 2 caused by the app, 1 below it; hovering committed nothing |
+
+At 2A the same pattern, with one late frame in `loops` as well. On the CPU, a 500 px brush over the whole document at Fit costs more than a frame. Whether it does on a real GPU is for a run on real hardware.
+
 ## Not yet here
 
 These are against the 2B spec. Each is shown disabled with the reason, or listed in Help → Notes:

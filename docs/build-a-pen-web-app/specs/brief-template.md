@@ -122,6 +122,8 @@ The last step, and a large one: see [The review](#the-review) below. Give it rea
 
 **Measure speed as you go**, as the guide's *Performance* page describes: from step 2 onwards, at a high display scale (2× to 3×), and from stage 2A on the full 4000 × 3000 document at Fit and at 200%, and with brushes at their largest size. Keep the performance log for each stage.
 
+**Use the supplied benchmark for every speed check.** It comes with the shell ([The benchmark](https://docs.sevenpens.com/devnotes/painting-app-ui/shell-spec/benchmark)): fixed recorded strokes, a replay, and a runner (`node shell/bench.mjs`) that measures every workload the same way. Do not build your own harness. Add `revision` to your snapshot and call `shell.frameWork(ms)` after each frame, so it can prove each stroke committed once and say why a frame was late. Commit every result file in `bench-results/` and link it in the step's comment.
+
 **Tags and the real pen.** Tag each stage when its automated checks pass, and start the next straight away: no person takes part during the run. Seven runs the real-pen tests for every stage at the end. Until then, show each stage's real-pen status as *pending* on the launcher, and do not call any stage done.
 
 ## Your environment

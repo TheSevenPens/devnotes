@@ -210,6 +210,8 @@ You are on {{MACHINE}}. You can open windows and read the screen, so the app's `
 
 **Recorded strokes:** read Stroke Corpus's `FORMAT.md` first. The recordings are CC BY 4.0: credit Stroke Corpus and TheSevenPens if you include any.
 
+**The benchmark.** Speed is measured with [the benchmark](https://docs.sevenpens.com/devnotes/painting-app-ui/shell-spec/benchmark): its fixed workloads and recorded strokes (in the guide's `painting-app-ui/shell-spec/strokes/`), its definitions of a late frame, app work and pen-up cost, its proof that each stroke committed once, and its JSON result file. If the Avalonia shell includes its runner when you start, use it and build no harness of your own. If it does not yet, replay the same recordings with the same rules, and write the same result file. Either way, add `Revision` to your snapshot and call `FrameWork(ms)` after each frame, and commit every result file in `bench-results/`.
+
 ### How it will be judged
 
 1. **Automated checks**: the web references' checks ported by ID, each shown to fail with its fault put back; the Windows checks (WA, WS, V, WI, WP and, later, WF); the app's `--selftest` and `--replay` passing at the machine's scale; the display arithmetic at all seven scales.

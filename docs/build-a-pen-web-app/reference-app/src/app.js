@@ -158,6 +158,9 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
       app.promoted = promoted;
       p.onChange = () => { const s = signature(); if (s !== last) { last = s; tell('view', 'status', 'color', 'layers', 'commands', 'documents', 'settings'); } };
       app.engine = p;   // for the checks
+      // The engine does its work once per frame: time it, and tell the shell (for the benchmark).
+      const engineFrame = p.frame.bind(p);
+      p.frame = now => { const t0 = performance.now(); engineFrame(now); shell.frameWork?.(performance.now() - t0); };
     },
     snapshot() {
       if (!p) return {};
@@ -171,7 +174,7 @@ export function createReferenceApp({ docWidth = 4000, docHeight = 3000 } = {}) {
       });
       const L = cur(), deg = Math.round(p.view.angle * 180 / Math.PI);
       return {
-        documents: [{ id: 'd1', name: 'Untitled', dirty: p.doc.undoStack.length > 0 }], currentDocumentId: 'd1',
+        documents: [{ id: 'd1', name: 'Untitled', dirty: p.doc.undoStack.length > 0 }], currentDocumentId: 'd1', revision: p.doc.revision,
         view: { zoom: p.view.zoom, angle: deg, mirrorX: p.view.flipped, mirrorY: p.view.flippedV },
         tool, brushes: Object.keys(BRUSHES).map(id => ({ id, name: NAMES[id], icon: ICONS[id], erases: !!BRUSHES[id].erase })), currentBrushId: name,
         paintOrErase: p.eraseMode ? 'erase' : 'paint', settings,

@@ -62,6 +62,7 @@
   * [The app shell](painting-app-ui/app-shell.md)
     * [The shell spec](painting-app-ui/shell-spec/README.md)
       * [The contract between the shell and the app](painting-app-ui/shell-spec/contract.md)
+      * [The benchmark](painting-app-ui/shell-spec/benchmark.md)
   * [Brush settings](painting-app-ui/brush-settings.md)
   * [Selection and transform tools](painting-app-ui/selection-and-transform-tools.md)
 

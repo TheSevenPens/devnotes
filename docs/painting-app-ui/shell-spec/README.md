@@ -35,6 +35,8 @@ So the interface is now specified exactly, once, for every framework, and built 
 
 A shell loads them as they are. A change to the interface is a change to these files first, then to each shell; the conformance checks (below) compare every shell with the files.
 
+**The benchmark** has its own spec page and files, supplied with every shell: [The benchmark](benchmark.md), with its workloads and limits in [benchmark.json](benchmark.json) and its recorded strokes in [strokes/](strokes/README.md). Apps add two small things to the contract for it: `revision` in the snapshot, and `frameWork(ms)` after each frame.
+
 ## The window
 
 ```
