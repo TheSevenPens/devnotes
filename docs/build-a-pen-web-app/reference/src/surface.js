@@ -68,6 +68,16 @@ export class Surface {
     p[i] = r * coverage; p[i + 1] = g * coverage; p[i + 2] = b * coverage; p[i + 3] = sa;
   }
 
+  // Move alpha toward this dab's own alpha (its cap), by coverage × rate, and never past
+  // it: Krita's "alpha darken" (Wash mode) and Moko's opacity envelope. Every dab in a
+  // stroke has one color, so color follows alpha. A pixel already above the cap is left alone.
+  washPixel(i, r, g, b, a, coverage, rate) {
+    const p = this.px, pa = p[i + 3];
+    if (!(a > pa)) return;
+    const na = pa + (a - pa) * coverage * rate, k = na / a;
+    p[i] = r * k; p[i + 1] = g * k; p[i + 2] = b * k; p[i + 3] = na;
+  }
+
   // Axis-aligned rectangle with exact fractional coverage on its edges.
   fillRect(x, y, w, h, color) {
     const [r, g, b, a] = premultiply(color);
@@ -85,7 +95,7 @@ export class Surface {
 
   // A line of the given width with round ends (a capsule). Coverage at each
   // pixel centre is 0.5 + halfWidth - distance, clamped to 0..1: a one-pixel ramp.
-  strokeSegment(x0, y0, x1, y1, width, color, mode = 'over') {
+  strokeSegment(x0, y0, x1, y1, width, color, mode = 'over', rate = 1) {
     const [r, g, b, a] = premultiply(color);
     const hw = width / 2;
     const bounds = new Rect(Math.min(x0, x1) - hw - 1, Math.min(y0, y1) - hw - 1,
@@ -101,15 +111,17 @@ export class Surface {
         const c = clamp01(hw + 0.5 - Math.sqrt(ex * ex + ey * ey));
         if (c <= 0) continue;
         const i = (py * this.width + px) * 4;
-        if (mode === 'max') this.maxPixel(i, r, g, b, a, c); else this.blendPixel(i, r, g, b, a, c);
+        if (mode === 'max') this.maxPixel(i, r, g, b, a, c);
+        else if (mode === 'wash') this.washPixel(i, r, g, b, a, c, rate);
+        else this.blendPixel(i, r, g, b, a, c);
       }
     }
     return bounds;
   }
 
   // A round dab is a zero-length capsule.
-  stampDab(x, y, diameter, color, mode = 'over') {
-    return this.strokeSegment(x, y, x, y, diameter, color, mode);
+  stampDab(x, y, diameter, color, mode = 'over', rate = 1) {
+    return this.strokeSegment(x, y, x, y, diameter, color, mode, rate);
   }
 
   // A circle outline, for the brush preview on the overlay layer.

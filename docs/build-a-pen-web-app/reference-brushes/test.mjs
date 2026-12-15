@@ -1,7 +1,7 @@
 // Checks for the brushes reference (Part 3, pages 8 to 10).   node test.mjs
 import { SmudgeBrush, makeLayer, put } from './src/smudge.js';
 import { curveAt, dabSettings, inputs, Speed, seeded, toDocument } from './src/dynamics.js';
-import { stampTip, chisel, wedge } from './src/tips.js';
+import { stampTip, chisel, wedge, grain } from './src/tips.js';
 import { Stabiliser } from './src/stabiliser.js';
 import { copies } from './src/symmetry.js';
 
@@ -100,6 +100,36 @@ const drag = (brush, layer, x0, x1, y, r, strength) => { brush.begin(layer, x0, 
   check('DY1', 'each pairing changes only its own setting, by its curve: sizes 0, 16, 32; opacity 0, 0.25, 0.5; flow and angle untouched',
     a.size === 0 && near(b.size, 16) && c.size === 32 && a.opacity === 0 && near(b.opacity, 0.25) && near(c.opacity, 0.5) && [a, b, c].every(d => d.flow === 1 && d.angle === 0),
     `sizes ${a.size}, ${b.size.toFixed(2)}, ${c.size}; opacity ${a.opacity}, ${b.opacity}, ${c.opacity}`);
+}
+{
+  // Two inputs on one setting are combined, then applied once: pressure 0.5 and tilt amount
+  // 0.5 both on size give a quarter of the size when multiplied, half with max, all with add.
+  const base = { size: 32, opacity: 1 };
+  const pairs = [{ input: 'pressure', setting: 'size', curve: {} }, { input: 'tiltAmount', setting: 'size', curve: {} }];
+  const inp = { pressure: 0.5, tiltAmount: 0.5 };
+  const mul = dabSettings(base, pairs, inp), max = dabSettings(base, pairs, inp, { combine: { size: 'max' } });
+  const add = dabSettings(base, pairs, inp, { combine: { size: 'add' } });
+  const tiltOnly = dabSettings(base, pairs, { pressure: 1, tiltAmount: 0.25 });
+  check('DY5', 'two inputs on one setting combine: pressure 0.5 and tilt 0.5 on size 32 give 8 multiplied, 16 with max, 32 with add; neither input is lost',
+    mul.size === 8 && max.size === 16 && add.size === 32 && tiltOnly.size === 8 && mul.opacity === 1,
+    `multiply ${mul.size}, max ${max.size}, add ${add.size}; full pressure with tilt 0.25: ${tiltOnly.size}`);
+}
+{
+  // A tip of one-texel grain (half on, 128 texels across) stamped at 1/8 of its size: read
+  // from level 0, each pixel lands on a speck or a gap, so coverage jumps between near 0 and
+  // near 1; read from the matching mip level, each pixel averages the 8 × 8 texels it covers
+  // and the dab is an even half. At full size the mip chain changes nothing.
+  const tip = grain(), w = 40, h = 40;
+  const stamp = (size, mip) => { const m = new Float32Array(w * h); stampTip(m, w, h, tip, 20, 20, size, 0, { mip }); return m; };
+  const inner = m => { const v = []; for (let y = 17; y < 23; y++) for (let x = 17; x < 23; x++) v.push(m[y * w + x]); return v; };
+  const stats = v => { const mean = v.reduce((a, b) => a + b, 0) / v.length; return { mean, sd: Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / v.length) }; };
+  const flat = stats(inner(stamp(16, false))), mipped = stats(inner(stamp(16, true)));
+  const fullSame = (() => { const W = 160, H = 160, a = new Float32Array(W * H), b = new Float32Array(W * H);
+    stampTip(a, W, H, tip, 80, 80, 128, 0.3, { mip: true }); stampTip(b, W, H, tip, 80, 80, 128, 0.3, { mip: false });
+    return a.every((x, i) => x === b[i]); })();
+  check('TP1', 'a grainy tip at 1/8 size, read from its mip level, is an even half; read from level 0 it breaks into specks; at full size mips change nothing',
+    Math.abs(mipped.mean - 0.5) < 0.06 && mipped.sd < 0.08 && flat.sd > 0.25 && fullSame,
+    `inside the dab: mip mean ${mipped.mean.toFixed(3)} sd ${mipped.sd.toFixed(3)}; level 0 mean ${flat.mean.toFixed(3)} sd ${flat.sd.toFixed(3)}; full size identical: ${fullSame}`);
 }
 {
   // Speed: 10 px every 10 ms is 1000 px/s, whether the samples come one per frame or in
