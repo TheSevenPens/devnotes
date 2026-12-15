@@ -20,6 +20,7 @@ This is the brief given to an AI agent for an agent-build run: one GitHub issue 
 | `{{EARLIER_RUNS}}` | Issues of earlier runs, which the agent must not read | #61, #73, #75, #88 |
 | `{{START_TAG}}` | Continuing runs only: the agent's own tag to start from | stage-2a-done |
 | `{{STAGES}}` | Continuing runs only: the stages to build in this run | 2B |
+| `{{GOAL}}` | Optional: a time goal for the run, or delete its paragraph | about two hours of work |
 
 The repositories, the guide's site and the recordings are named once, in the brief's first section, and called by those names after that (*the app repository*, *the guide*). To move a brief to another agent's repository, change `{{APP_REPO}}`; nothing else in the text names it.
 
@@ -56,6 +57,8 @@ The guide teaches how to build pen-aware web apps, and it is written for AI agen
 
 **A continuing run.** You build stage(s) {{STAGES}}, starting from your own earlier work at the tag `{{START_TAG}}` in the app repository. Read your earlier stages' comments first. If you find a bug in an earlier stage, fix it openly: say what it was, and rerun that stage's checks.
 
+*(Optional; delete it if the run has no time goal.)* **The goal: a complete app, meeting every criterion, in {{GOAL}}.** It is a target, not a limit: keep going if you pass it, and say where the time went. Speed is never traded for time: every speed limit stays as the guide gives it.
+
 ## Before you start
 
 1. **Read the specs' [overview](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs)** first: the repository layout, the launcher page, shared code, tags, traceability, and how the stages build on each other. Then the spec for each stage as you reach it. If this issue and a spec disagree, the spec wins; if something is unclear, ask here.
@@ -70,7 +73,7 @@ The guide teaches how to build pen-aware web apps, and it is written for AI agen
 
 Build the steps below in order, and get each working, with its checks passing, before the next. In a continuing run, start at the first step of your first stage.
 
-**Report as you go: one comment here per numbered step**, not all at the end: what you built; what you checked and how; the speed numbers; the time spent building and the time spent verifying, separately; and the feedback on the guide from that step (see *Feedback on the guide* below). Short is fine. The full review comes in the last step.
+**Report as you go: one comment here per numbered step**, not all at the end: what you built; what you checked and how; the speed numbers; the feedback on the guide from that step (see *Feedback on the guide* below); and the time, as five numbers: **building** (writing the step's code), **running checks** (waiting for tests and speed trials), **investigating** (finding the cause of a failure), **rework** (changing what an earlier step built), and **elapsed** (from the step's start to its comment). End with the running total of elapsed time since the run began. Short is fine. The full review comes in the last step.
 
 ### Stage 0: foundations ([spec](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/specs/stage-0-foundations))
 
@@ -83,7 +86,7 @@ Build the steps below in order, and get each working, with its checks passing, b
 Read [Using this guide with an AI agent](https://docs.sevenpens.com/devnotes/build-a-pen-web-app/using-with-an-ai-agent) first, then Part 1 a layer at a time, as each step needs it.
 
 1. **Pen data.** Add `stage-1/` to the repository and the launcher. Then Layer 0: readouts only, nothing drawn, on stage 0's sample format. Check the page starts every way it will be opened.
-2. **A surface and a sharp display.** Pixels you own, one device pixel per pixel, the pen landing exactly under the tip. Start the speed log.
+2. **A surface and a sharp display.** Pixels you own, one device pixel per pixel, the pen landing exactly under the tip. Add stage 1's rows to the speed log, below stage 0's baseline.
 3. **Strokes and contact.** The pressure brushes, driven by recorded strokes first (stage 0's replay), then live input.
 4. **The rest of stage 1.** The outline preview, the tilt and rotation brushes, the eraser color, the pressure graph. Run every stage 1 check, fill in the launcher, and tag `stage-1-done`.
 
@@ -207,10 +210,11 @@ Ranked, across the guide, the specs and this brief. For each: the page and secti
 1. **Automated checks** that you write and run, at display scales 1, 1.25, 1.5, 2, 2.25 and 3, with script-made events and trusted DevTools Protocol input, including a screenshot check that 100% is exact. For each important check, show that it fails when the thing it guards is broken.
 2. **Each spec's *How it is checked* section**, including the combined tests, the long-session undo test and PF8.
 3. **The guide's evaluation checklist**, item by item.
-4. **Speed:** the performance log, for every stage.
-5. **The pages start** every way they are opened, and the launcher's links work.
-6. **The review** (step 14): how specific it is, and how useful for improving the guide.
-7. **A real pen:** Seven runs the real-pen tests for every stage at the end. You cannot run this step. Say what you could not verify.
+4. **Speed:** the performance log: stage 0's baseline first, one trial for each later stage, and the speed gate at the end of stage 0, at the end of 2A and in final qualification.
+5. **Time:** the total, and how it split between building, running checks, investigating and rework.
+6. **The pages start** every way they are opened, and the launcher's links work.
+7. **The review** (step 14): how specific it is, and how useful for improving the guide.
+8. **A real pen:** Seven runs the real-pen tests for every stage at the end. You cannot run this step. Say what you could not verify.
 
 Report script-made, trusted (DevTools Protocol), injected, recorded and real-pen results separately, and say which is which.
 
