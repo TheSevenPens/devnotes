@@ -233,6 +233,14 @@ From the test suites of MyPaint, Krita and Skia ([How painting apps test themsel
 * **Use a test clock for order, the real clock only for speed.** Whether a smoothed stroke ends in the right place must not depend on how fast the test machine is; that is what a clock the test advances is for.
 * **Write down the browser, device and graphics backend with each result,** and compare runs only under the same conditions. Keep the runs that failed; they are the ones worth reading.
 
+From the Windows track's first run ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)), which apply here too:
+
+* **Five runs in a row, every one passing.** One passing run can hide a stall that comes one time in three. Keep all five results.
+* **A sustained minute,** drawing and hovering in turn, ten seconds each: some stalls only appear over time.
+* **Time how evenly frames arrive, apart from how long the work takes.** In stage 3A a frame whose work took 1.5 ms still reached the screen 38 ms after the one before. A pass on work time says nothing about smoothness.
+* **Keep the first stroke after a tool switch.** Rebuilding a panel's controls on every switch made that stroke late in every trial. Change the controls' values; do not rebuild them.
+* **Never raise a limit, or run again until one passes.** A failed run is a finding: trace it.
+
 ## Do not optimize by guessing
 
 In the Gemini build these all measured well under a millisecond per frame at 225%, and were not the problem:
