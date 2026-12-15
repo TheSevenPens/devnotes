@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The shell, as a library. It knows nothing of pixels, pens or files: the app does. -->
+  <PropertyGroup>
+    <RootNamespace>PenShell</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The shell spec's files, the same ones the web shell reads, built into the library. -->
+    <EmbeddedResource Include="../../../../painting-app-ui/shell-spec/tokens.json" LogicalName="tokens.json" />
+    <EmbeddedResource Include="../../../../painting-app-ui/shell-spec/commands.json" LogicalName="commands.json" />
+    <EmbeddedResource Include="../../../../painting-app-ui/shell-spec/icons.json" LogicalName="icons.json" />
+  </ItemGroup>
+</Project>
