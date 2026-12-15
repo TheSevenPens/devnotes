@@ -30,7 +30,7 @@ async function timeIt(once, budgetMs, settle = null) {
   return median(rounds);
 }
 
-export async function measure({ quick = false, log = () => {} } = {}) {
+export async function measure({ quick = false, power = null, log = () => {} } = {}) {
   const budget = quick ? 20 : 120, out = { cpu: {}, canvas: {}, webgpu: {} }, BIG = 4096;
   const layer = new Uint8ClampedArray(BIG * BIG * 4);
   for (let i = 0; i < layer.length; i++) layer[i] = (i * 2654435761) >>> 24;
@@ -64,7 +64,8 @@ export async function measure({ quick = false, log = () => {} } = {}) {
     log(`canvas drawImage ${T}: ${out.draw[T].toFixed(4)} ms`);
   }
 
-  const adapter = await navigator.gpu?.requestAdapter?.().catch(() => null);
+  // power: 'low-power' asks for the integrated GPU on a machine with two, without changing any Windows setting.
+  const adapter = await navigator.gpu?.requestAdapter?.(power ? { powerPreference: power } : undefined).catch(() => null);
   const device = adapter ? await adapter.requestDevice().catch(() => null) : null;
   if (device) {
     const tex = device.createTexture({ size: [BIG, BIG], format: 'rgba8unorm', usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING });
