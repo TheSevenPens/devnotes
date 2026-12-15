@@ -221,7 +221,7 @@ The pencil leaning 65° is still at or slightly over one frame here, so `run-str
 
 Part 2 keeps one rectangle around everything that changed in a frame, and recomposites it. With one brush, that rectangle is about the size of the brush's movement, and nothing is wasted. With symmetry, the copies are far apart, and the rectangle around them is mostly untouched canvas: twelve radial copies of a 24-pixel brush, 1,000 pixels from the centre, make a 2,000 × 2,000 rectangle, 4 million pixels recomposited every frame for a few thousand that changed. The Gemini build measured 185 ms a frame (207 ms with a 64-pixel brush).
 
-**Track changes by tile.** Mark each 64 × 64 tile a dab touches, recomposite only marked tiles, and merge neighbouring tiles in a row into strips so each copy to the canvas stays large enough to be efficient. The same twelve copies then took 11 to 12 ms a frame (18 to 20 ms at 64 pixels). Part 2's undo already keeps tiles; this uses the same grid for redisplay.
+**Track changes by tile** ([Choosing tile sizes](tile-sizes.md) says why 64). Mark each 64 × 64 tile a dab touches, recomposite only marked tiles, and merge neighbouring tiles in a row into strips so each copy to the canvas stays large enough to be efficient. The same twelve copies then took 11 to 12 ms a frame (18 to 20 ms at 64 pixels). Part 2's undo already keeps tiles; this uses the same grid for redisplay.
 
 ## Keeping speed tests honest
 
