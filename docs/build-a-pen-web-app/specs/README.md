@@ -23,7 +23,7 @@ From stage 2A, the app's window is **not** built by the agent. Each platform has
 The rules:
 * **Do not change the shell's files.** If it is wrong for your app, or a check fails because of the shell, say so in the step's comment and on [devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117). The fix goes into the shell, for everyone.
 * **C1 to C13 pass at the end of every stage from 2A,** with your app behind the shell, in both themes. They are part of the stage's checks.
-* **The shell is the one piece of the guide's code you use.** The rule below against using reference apps still holds for everything else, with one release: after an hour stuck on one problem, you may compare with the [reference painting app](../reference-app/README.md), and say so in the step's comment (the brief says how).
+* **The shell is the one piece of the guide's code you use.** The rule below against using reference apps still holds for everything else, with one release: after an hour stuck on one problem, you may compare with the [reference painting app](../reference-app/README.md), and say so in the step's comment (the brief says how). A run whose brief asks for speed may instead be told to use the reference app from the start, as an accelerator.
 * **Stage 1 has no shell.** It is a single page with its own small layout, as its spec says.
 
 | Spec | What gets built | Purpose |
