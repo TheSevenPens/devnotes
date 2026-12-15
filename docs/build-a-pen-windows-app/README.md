@@ -70,3 +70,4 @@ The **references** (the guide's tested reference code, in JavaScript) stay usefu
 | [Files and autosave](4-files-and-autosave.md) | Page 16's browser half | Dialogs, writing files safely, autosave and recovery, two copies of the app |
 | [Testing](5-testing.md) | Verifying's harness, Testing with real input | The core's checks as unit tests, the app's self-test and replay, headless UI tests, injected input and its limits, display scales |
 | [The stages on Windows](stages.md) | | What changes in each stage's spec, and the brief |
+| [The Avalonia shell](reference-shell/README.md) | | A ready-made window built to [the shell spec](../painting-app-ui/shell-spec/README.md): menus, docks, status bar, surfaces, keys and themes, with its conformance checks as tests. An app is built behind it |

@@ -1,0 +1,113 @@
+// The contract between the shell and the app (painting-app-ui/shell-spec/contract.md), in C#.
+// The names follow the web shell's, in C#'s spelling; the meaning is the same.
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+
+namespace PenShell;
+
+public enum Phase { Begin, Change, End }
+
+/// <summary>Whether a command can run now; if not, why, in the artist's words. For a toggle, whether it is on.</summary>
+public readonly record struct CommandState(bool Enabled, string? Reason = null, bool? Checked = null)
+{
+    public static readonly CommandState On = new(true);
+    public static CommandState Off(string reason) => new(false, reason);
+}
+
+public sealed record DocumentInfo(string Id, string Name, bool Dirty);
+public sealed record ViewInfo(double Zoom, double Angle, bool MirrorX, bool MirrorY);
+public sealed record BrushInfo(string Id, string Name, string Icon, bool Erases);
+public sealed record ChoiceOption(string Value, string Label);
+
+/// <summary>One setting of the current brush. Kind: slider, check or choice.</summary>
+public sealed record SettingInfo(string Path, string Label, string Kind, double Value, double Min = 0, double Max = 100,
+    double Step = 1, string Unit = "", IReadOnlyList<ChoiceOption>? Options = null, string? ChoiceValue = null, bool Promoted = true);
+
+public sealed record ColorInfo(string Fg, string Bg, IReadOnlyList<string?> Favorites);
+
+public sealed record LayerInfo(string Id, string Kind, string Name, bool Visible, bool Locked, bool AlphaLocked,
+    double Opacity, string Blend, int Changed, int Depth = 0);
+
+public sealed record PaperInfo(string Color, bool Visible);
+public sealed record ProgressInfo(string Label, double Fraction);
+
+/// <summary>Everything the shell shows, now. Every part is optional: the shell shows a part only if it is there.</summary>
+public sealed record Snapshot
+{
+    public IReadOnlyList<DocumentInfo>? Documents { get; init; }
+    public string? CurrentDocumentId { get; init; }
+    public ViewInfo? View { get; init; }
+    public string? Tool { get; init; }
+    public IReadOnlyList<BrushInfo>? Brushes { get; init; }
+    public string? CurrentBrushId { get; init; }
+    public string? PaintOrErase { get; init; }
+    public IReadOnlyList<SettingInfo>? Settings { get; init; }
+    public ColorInfo? Color { get; init; }
+    public IReadOnlyList<LayerInfo>? Layers { get; init; }
+    public string? CurrentLayerId { get; init; }
+    public PaperInfo? Paper { get; init; }
+    public IReadOnlyList<string>? Status { get; init; }
+    public ProgressInfo? Progress { get; init; }
+    public IReadOnlyDictionary<string, string>? SettingsValues { get; init; }
+}
+
+/// <summary>An item of a submenu the app supplies, such as Open recent.</summary>
+public sealed record SubmenuItem(string Label, Action Run);
+
+/// <summary>What the shell asks of the app.</summary>
+public interface IShellApp
+{
+    Snapshot Snapshot();
+    CommandState IsEnabled(string commandId, object? args = null);
+    void Run(string commandId, object? args = null);
+    /// <summary>A control changed a value. One drag is Begin, any number of Change, one End: one undo step.</summary>
+    void SetValue(string path, object? value, Phase phase);
+    /// <summary>A layer's thumbnail of that size, from its own pixels; asked for only after the layer's Changed counter moves.</summary>
+    Bitmap? Thumbnail(string layerId, int width, int height);
+    void AttachCanvas(ICanvasHost host, IShell shell);
+    void KeyHeld(string commandId, bool down);
+    IReadOnlyList<SubmenuItem> Submenu(string commandId) => [];
+    string Notes() => "No notes yet.";
+}
+
+/// <summary>What the app tells the shell.</summary>
+public interface IShell
+{
+    /// <summary>Parts: documents, view, tool, brush, settings, color, layers, status, progress, commands, all.</summary>
+    void Changed(params string[] parts);
+    void Notice(string text, string? layerId = null);
+    Task Error(string title, string text);
+    Task<string?> Ask(string title, string text, params string[] choices);
+    void OpenSurface(string id);
+    Task<IStorageFileRef?> PickFile(bool save, IReadOnlyList<string> types, string suggestedName = "");
+    /// <summary>The commands the shell runs itself (themes, Hide panels, Keyboard shortcuts, Notes, Brush settings, Rename).</summary>
+    bool Handles(string commandId);
+    Prefs Prefs { get; }
+}
+
+/// <summary>A file the artist picked, kept platform-neutral.</summary>
+public interface IStorageFileRef
+{
+    string Name { get; }
+    Task<Stream> OpenRead();
+    Task<Stream> OpenWrite();
+}
+
+public readonly record struct HostSize(double Width, double Height, int DeviceWidth, int DeviceHeight, double Scale);
+
+/// <summary>The canvas region, given to the app once.</summary>
+public interface ICanvasHost
+{
+    /// <summary>The region. The app adds its own control to it; the shell adds nothing but the canvas notice.</summary>
+    Panel Surface { get; }
+    HostSize Size { get; }
+    void OnResize(Action<HostSize> callback);
+    /// <summary>The theme changed; the callback gets the color for the area around the picture.</summary>
+    void OnThemeChange(Action<Color> callback);
+    Color Surround { get; }
+    /// <summary>True only for a contact that started over the canvas while no surface was open.</summary>
+    bool Owns(PointerEventArgs e);
+}

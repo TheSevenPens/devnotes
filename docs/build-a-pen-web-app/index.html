@@ -93,6 +93,18 @@
   </section>
 
   <section class="app">
+    <div class="layer">The window</div>
+    <h2>The web shell</h2>
+    <p><strong>Proves:</strong> the painting app's window, built exactly to the shell spec, with a small demo app behind it.</p>
+    <ul>
+      <li>Menus, docks, status bar, flyouts and dialogs; both themes; every control alone in a gallery.</li>
+      <li>Conformance checks C1–C13, run headless with <code>conformance.mjs</code>.</li>
+    </ul>
+    <p><strong>Does not prove:</strong> the painting app itself. Reads the spec from <code>painting-app-ui/</code>, so it needs a server pointed at the <code>docs/</code> folder, one level up: open <code>/build-a-pen-web-app/reference-shell/</code> there.</p>
+    <p class="links"><a href="reference-shell/index.html" data-needs-server>Open</a><a href="reference-shell/gallery.html" data-needs-server>Gallery</a></p>
+  </section>
+
+  <section class="app">
     <div class="layer">Measurement</div>
     <h2><a href="reference-tiles/index.html" data-needs-server>Tile sizes</a></h2>
     <p><strong>Proves:</strong> which tile size makes the cheapest frame on this machine, for tracking changes, uploading and drawing.</p>

@@ -28,7 +28,7 @@ description: The stages for the Windows track - what changes in each web stage s
 
 ## Layout
 
-A full list of controls and a working canvas are not enough: the first Windows build had every control and still wasted space, with controls much larger than a desktop painting app's, values hidden behind steppers, and the Layers section floating halfway down a dock. **Layout is a condition for passing each stage.** These sizes come from the compact layouts Seven reviewed and approved in that run ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)); a fuller UI spec, shared by every framework, is planned ([devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117)).
+A full list of controls and a working canvas are not enough: the first Windows build had every control and still wasted space, with controls much larger than a desktop painting app's, values hidden behind steppers, and the Layers section floating halfway down a dock. **Layout is a condition for passing each stage.** These sizes come from the compact layouts Seven reviewed and approved in that run ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)); the [shell spec](../painting-app-ui/shell-spec/README.md) now fixes every size for every framework, and [the Avalonia shell](reference-shell/README.md) is built to it ([devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117)).
 
 **How to measure.** Measure the window's client area, without the borders Windows draws. Sizes are in DIPs (CSS pixels on the web). Start from the default text size, every default section open, and no saved preferences. Allow one DIP for rounding. Drawing fidelity is measured separately, in device pixels ([The surface and the display](1-surface-and-display.md)).
 

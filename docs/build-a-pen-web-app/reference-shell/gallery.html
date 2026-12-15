@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference shell: control gallery</title>
+<link rel="stylesheet" href="src/shell.css">
+<style>
+  html, body { height: auto; overflow: auto; user-select: text; }
+  .g-bar select { background: var(--c-bg); border: 1px solid var(--c-border); border-radius: var(--radius); height: 24px; }
+  body { padding: 16px; }
+  .g-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .g-bar label { display: inline-flex; gap: 4px; align-items: center; }
+  .g-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+  .g-card { border: 1px solid var(--c-border); border-radius: 6px; background: var(--c-bg); }
+  .g-card > h2 { font-size: 13px; margin: 0; padding: 8px 10px; border-bottom: 1px solid var(--c-border); display: flex; justify-content: space-between; }
+  .g-card > h2 small { font-weight: 400; color: var(--c-text-muted); }
+  .g-stage { padding: 10px; }
+  .g-box { background: var(--c-panel); border: 1px dashed var(--c-border); padding: var(--dock-padding); overflow: hidden; resize: horizontal; min-width: 120px; max-width: 100%; }
+  .g-box fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .g-log { font: 11px/1.4 ui-monospace, monospace; color: var(--c-text-muted); height: 72px; overflow: auto; border-top: 1px solid var(--c-border); padding: 6px 10px; white-space: pre; }
+</style>
+</head>
+<body>
+<!-- Serve the docs/ folder, then open /build-a-pen-web-app/reference-shell/gallery.html
+     ?control=layerList shows one control; ?width=260&theme=light&disabled=1&data=limits set the bar. -->
+<div class="g-bar">
+  <strong>Control gallery</strong>
+  <label>Width <select id="width"><option>210</option><option selected>240</option><option>260</option><option>320</option><option>380</option><option value="free">free</option></select></label>
+  <label>Theme <select id="theme"><option>dark</option><option>light</option></select></label>
+  <label><input type="checkbox" id="disabled"> Disabled</label>
+  <label>Data <select id="data"><option value="usual">usual</option><option value="limits">at its limits</option><option value="empty">empty</option></select></label>
+</div>
+<div class="g-grid" id="grid"></div>
+<script type="module" src="src/gallery.js"></script>
+</body>
+</html>
