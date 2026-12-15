@@ -21,3 +21,7 @@ The working app for [Part 2: a painter's core](../painter/README.md). Plain ES m
 | `src/selftest.js` | The checks |
 
 Controls: Space + drag pans, Alt + click picks a color, `[` and `]` change the size, the mouse wheel zooms about the cursor, Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes. The pen's eraser end uses the Eraser brush while it touches; "Erase with this brush" makes the chosen brush remove paint. The pressure curve is edited by dragging its two nodes in the square plot; each brush keeps its own.
+
+## Used by the reference painting app
+
+This engine is the one behind the [reference painting app](../reference-app/README.md). For it, the document gained `duplicateLayer`, `moveLayer` (a new kind of undo step), and `locked` and `alphaLocked` on each layer; alpha lock is applied both to the live stroke and on commit. The self-test and the fault proofs above still pass.

@@ -26,6 +26,8 @@ export class Layer {
     this.px = new Uint8ClampedArray(width * height * 4);
     this.opacity = 1;
     this.visible = true;
+    this.locked = false;        // refuses paint and clear (the app enforces this, and says why)
+    this.alphaLocked = false;   // paint changes color only where there is paint, keeping alpha
   }
 }
 
@@ -112,7 +114,7 @@ export class PaintDocument {
     const layer = this.layers[this.active];
     const before = this.#saveTiles(layer, s.tiles);
     const [cr, cg, cb] = s.color.map(v => v * 255), w = this.width, p = layer.px, m = this.mask;
-    const opacity = s.opacity, erase = s.erase;
+    const opacity = s.opacity, erase = s.erase, keepAlpha = layer.alphaLocked && !erase;
     for (const t of s.tiles) {
       const r = this.#tileRect(t);
       for (let y = r.y0; y < r.y1; y++) {
@@ -124,6 +126,11 @@ export class PaintDocument {
             // A real eraser removes paint: everything (premultiplied) scales down, so the
             // layers below, or the paper, show through.
             p[j] = p[j] * k; p[j + 1] = p[j + 1] * k; p[j + 2] = p[j + 2] * k; p[j + 3] = p[j + 3] * k;
+          } else if (keepAlpha) {
+            // Alpha lock: the color moves toward the paint's, at the pixel's own alpha, which
+            // stays as it was. (Premultiplied, so the paint's color is scaled by that alpha.)
+            const la = p[j + 3] / 255;
+            p[j] = cr * a * la + p[j] * k; p[j + 1] = cg * a * la + p[j + 1] * k; p[j + 2] = cb * a * la + p[j + 2] * k;
           } else {
             p[j] = cr * a + p[j] * k; p[j + 1] = cg * a + p[j + 1] * k;
             p[j + 2] = cb * a + p[j + 2] * k; p[j + 3] = 255 * a + p[j + 3] * k;
@@ -163,6 +170,29 @@ export class PaintDocument {
     layer[key] = value;
     if (from !== value) this.#record({ kind: 'prop', layer, key, from, to: value });
     this.markAllDirty();
+  }
+
+  // A copy of a layer, just above it, as one undo step (an "add" of the copy).
+  duplicateLayer(index = this.active) {
+    const src = this.layers[index], layer = new Layer(`${src.name} copy`, this.width, this.height);
+    layer.px.set(src.px);
+    for (const k of ['opacity', 'visible', 'locked', 'alphaLocked']) layer[k] = src[k];
+    this.layers.splice(index + 1, 0, layer);
+    this.active = index + 1;
+    this.#record({ kind: 'add', layer, index: index + 1 });
+    this.markAllDirty();
+    return layer;
+  }
+
+  // Move a layer from one place in the stack to another (bottom is 0), as one undo step.
+  moveLayer(from, to) {
+    if (from === to || to < 0 || to >= this.layers.length) return false;
+    const [layer] = this.layers.splice(from, 1);
+    this.layers.splice(to, 0, layer);
+    this.active = to;
+    this.#record({ kind: 'move', layer, from, to });
+    this.markAllDirty();
+    return true;
   }
 
   clearLayer(index = this.active) {
@@ -228,6 +258,13 @@ export class PaintDocument {
   #apply(step, forward) {
     if (step.kind === 'pixels') this.#restoreTiles(step.layer, forward ? step.after : step.before);
     else if (step.kind === 'prop') { step.layer[step.key] = forward ? step.to : step.from; this.markAllDirty(); }
+    else if (step.kind === 'move') {
+      const [a, b] = forward ? [step.from, step.to] : [step.to, step.from];
+      this.layers.splice(this.layers.indexOf(step.layer), 1);
+      this.layers.splice(b, 0, step.layer);
+      this.active = b; void a;
+      this.markAllDirty();
+    }
     else {
       const adding = (step.kind === 'add') === forward;
       if (adding) { this.layers.splice(step.index, 0, step.layer); this.active = step.index; }
@@ -268,6 +305,7 @@ export class PaintDocument {
     // so it is worth keeping the inner loop free of iterators and property lookups.
     const n = layers.length, px = layers.map(L => L.px), ops = layers.map(L => L.opacity);
     const live = s ? layers.indexOf(activeLayer) : -1, so = s ? s.opacity : 0, erase = s ? s.erase : false;
+    const keepAlpha = s && !erase && activeLayer.alphaLocked;
     const [sr, sg, sb] = sc ?? [0, 0, 0];
     for (let y = r.y0; y < r.y1; y++) {
       let o = (y - r.y0) * ow * 4;
@@ -283,6 +321,7 @@ export class PaintDocument {
           if (a > 0) {
             const k = 1 - a;
             if (erase) { lr *= k; lg *= k; lb *= k; la *= k; }
+            else if (keepAlpha) { const f = la / 255; lr = sr * a * f + lr * k; lg = sg * a * f + lg * k; lb = sb * a * f + lb * k; }
             else { lr = sr * a + lr * k; lg = sg * a + lg * k; lb = sb * a + lb * k; la = 255 * a + la * k; }
           }
           if (la === 0) continue;

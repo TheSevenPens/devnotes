@@ -1,0 +1,77 @@
+---
+description: The reference painting app - the guide's painter engine behind the ready-made web shell, joined by the shell's contract; stages 2A and 2B as a finished build should look from outside, for comparing when stuck; with its own checks and the shell's C1 to C13.
+---
+
+# The reference painting app
+
+> Draft 1, December 2026. Step 3 of [devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117): a known-good build to compare with.
+
+This is the painting app of stages 2A and 2B, built the way a run is now asked to build it:
+* **the window** is the ready-made [web shell](../reference-shell/README.md);
+* **the engine** is the guide's own [painter reference](../reference-painter/README.md): the view, layers and tile undo, the pressure pipeline, and the Round, Airbrush, Pencil and Eraser brushes;
+* **one file joins them:** `src/app.js`, which implements [the contract](../../painting-app-ui/shell-spec/contract.md) in about 250 lines.
+
+It exists so that an agent who is stuck, or a reviewer, can see one complete, working answer and compare it with their own. Read it as one way to join an engine to the shell, not the only one. Agents in a run still build their own engine from the guide's text, as the brief says.
+
+## Running it
+
+Serve the `docs/` folder (the shell reads the spec from `painting-app-ui/`), then open `/build-a-pen-web-app/reference-app/`:
+
+| Address | Shows |
+| --- | --- |
+| `?stage=2B` (the default) | The full painting app |
+| `?stage=2A` | The same app in stage 2A's window: plain controls, every brush setting in the brush panel |
+| `?theme=light`, `?theme=dark` | Either theme (the default follows the system) |
+| `?doc=1200x900` | A smaller document than 4000 × 3000 |
+
+## What joins what
+
+| The shell asks | The app answers from |
+| --- | --- |
+| `snapshot()` | The engine's document (layers top first, each with a stable id), its view, the current brush's settings, the color, and a status line |
+| `isEnabled(id)` | The command's `when` condition (`canUndo`, `canDeleteLayer`, …), with the reason in words |
+| `run(id)` | The engine's own calls: `doc.undo`, `addLayer`, `duplicateLayer`, `fit`, `zoomStep`, `rotateBy`, `selectBrush`… |
+| `setValue(path, v, phase)` | The engine's settings. A layer opacity drag becomes one undo step: the value from before the drag is kept at `begin` and given to `setLayerProperty` at `end` |
+| `keyHeld` | Space pans and Alt picks, through the engine's held keys. E tapped switches and stays; held, or drawn with, it returns afterwards |
+| `thumbnail(id)` | The layer's pixels, sampled down and un-premultiplied |
+| `attachCanvas(host)` | The engine's view and overlay canvases, in the host |
+
+Three things in the join are worth noticing:
+* **Paint only on contacts the host owns.** The engine decides contact sample by sample, as [Layer 6](../6-live-input.md) teaches. So stopping a contact's `pointerdown` is not enough: a move with the pen down would start a stroke anyway. The app also stops the moves of a contact that started outside the canvas, or that it refused, until the contact lifts.
+* **Refuse paint on a hidden or locked layer, and say why.** The app checks before the engine sees the contact, and shows a canvas notice that names the layer.
+* **Tell the shell only what changed.** The engine calls `onChange` every frame. The app keeps a short signature (view, color, undo depth, current layer, brush) and calls `shell.changed` only when the signature differs.
+
+## What the engine gained
+
+The painter reference had no duplicate, move, lock or alpha lock, and 2B needs all four. They were added to `reference-painter/src/document.js`, each as one undo step:
+* `duplicateLayer`;
+* `moveLayer`, a new kind of undo step;
+* `locked` and `alphaLocked` on each layer.
+
+With alpha lock on, a stroke recolors existing paint and adds none. The live stroke shows that on screen, exactly as the commit stores it. The painter's own 34 self-test checks, at display scales 1 and 2, and its 40 fault proofs still pass.
+
+## Checks
+
+* **The shell's checks:** `node ../reference-shell/conformance.mjs --page /build-a-pen-web-app/reference-app/`, and again with `--stage 2A`. All thirteen pass in both themes at display scales 1, 1.5 and 2.
+* **The app's own:** `node run-checks.mjs [--shots DIR]`, with a mouse as the pen. All thirteen pass:
+
+| Check | What it tests |
+| --- | --- |
+| R1–R3 | A stroke paints the current layer as one undo step, shows in the layer's thumbnail, and undo removes it exactly |
+| R4, R5 | A hidden layer, and a locked one, refuse paint, add no undo step, and say why |
+| R6 | With alpha lock, paint recolors where there is paint and adds none elsewhere |
+| R7–R10 | Duplicate copies pixel for pixel; move; undo of both; rename is one undo step |
+| R11 | E tapped, tapped again, and held while drawing |
+| R12 | The transparent export of a stroke on a 50% layer is half transparent |
+| R13 | At 2A every brush setting is a row in the brush panel |
+
+**Running the shell's checks on this app found a shell bug.** After a tap that closed a menu, the web shell swallowed the next click for one turn of the event loop, including a click made in code. A test, or an app, that opened a menu straight after was ignored. The shell now swallows only the real click that ends the used-up contact.
+
+## Not yet here
+
+These are against the 2B spec. Each is shown disabled with the reason, or listed in Help → Notes:
+* brush hardness;
+* hiding the paper (export without it instead);
+* the brush preview and the square curve editor in the settings flyout;
+* the unsaved-changes warning;
+* a run with a real pen. The engine's own real-pen test is in [Part 2](../painter/4-brushes-and-tools.md#real-pen-test-required).

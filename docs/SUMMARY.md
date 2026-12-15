@@ -92,6 +92,7 @@
   * [How painting apps test themselves](build-a-pen-web-app/how-painting-apps-test-themselves.md)
   * [Evaluation checklist](build-a-pen-web-app/checklist.md)
   * [Reference apps](build-a-pen-web-app/reference-apps.md)
+    * [The reference painting app](build-a-pen-web-app/reference-app/README.md)
     * [The web shell](build-a-pen-web-app/reference-shell/README.md)
   * [What a real pen does](build-a-pen-web-app/what-a-real-pen-does.md)
   * [Other pen-aware web apps](build-a-pen-web-app/related-projects.md)

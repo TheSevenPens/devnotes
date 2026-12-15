@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference painting app</title>
+<link rel="stylesheet" href="../reference-shell/src/shell.css">
+</head>
+<body>
+<!-- Serve the docs/ folder (the shell reads the spec from painting-app-ui/), then open
+     /build-a-pen-web-app/reference-app/?stage=2B. ?stage=2A shows stage 2A's window;
+     ?theme=light|dark; ?doc=1200x900 for a smaller document. -->
+<div id="root"></div>
+<script type="module">
+import { createShell, prefs } from '../reference-shell/src/shell.js';
+import { loadSpec, GUIDE_SPEC } from '../reference-shell/src/tokens.js';
+import { createReferenceApp } from './src/app.js';
+const q = new URLSearchParams(location.search);
+if (q.get('theme')) prefs.set('shell.theme', q.get('theme'));
+const [docWidth, docHeight] = (q.get('doc') ?? '4000x3000').split('x').map(Number);
+const app = createReferenceApp({ docWidth, docHeight });
+try {
+  window.shell = await createShell({ root: document.getElementById('root'), app, stage: q.get('stage') ?? '2B', spec: await loadSpec(GUIDE_SPEC) });
+  window.app = app;
+  await app.engine.ready;
+  document.documentElement.dataset.ready = '1';
+} catch (e) {
+  document.getElementById('root').textContent = 'The app could not start: ' + e.message;
+  console.error(e);
+  document.documentElement.dataset.ready = 'error';
+}
+</script>
+</body>
+</html>

@@ -256,7 +256,7 @@ export class PainterApp {
       this.lastRedraw = { x0: 0, y0: 0, x1: W, y1: H };
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#8a8a90';
+    ctx.fillStyle = this.surround ?? '#8a8a90';   // the area around the picture; an app's theme can set it
     ctx.fillRect(0, 0, W, H);
     ctx.setTransform(...this.view.transform());
     ctx.imageSmoothingEnabled = this.view.smoothing();
