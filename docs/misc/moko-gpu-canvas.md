@@ -6,9 +6,9 @@ description: How Moko, an Electron painting app, keeps and paints its canvas on 
 
 Moko is a painting app by Marc Brunet (Cubebrush), built on Electron. Its pen input is described in [How Moko handles pen input](moko-pen-input.md). This page is about the other half: how it stores and paints the canvas on the GPU, and how it decides how much GPU memory to use. It is the counterpoint to [Using the GPU](../build-a-pen-web-app/using-the-gpu.md), which keeps the guide's documents on the CPU for now.
 
-> **Read from version 1.0.0 only** (Windows x64, Electron 43.8.7), on 15 December 2026. **Take another pass at a later version.**
+> **Read from version 1.0.0 only** (Windows x64, Electron 43.8.7), on 15 December 2026. What differs on a Mac is under [macOS](#macos). **Take another pass at a later version.**
 >
-> **How sure each part is.** Main-process files ship as readable source with comments; statements from them are marked **code**. The page's code ships as a minified bundle; statements from it are marked **minified**, and could be off in small ways. Nothing here is **measured**; the only timings are Moko's own, quoted from its code comments.
+> **How sure each part is.** Main-process files ship as readable source with comments; statements from them are marked **code**. The page's code ships as a minified bundle; statements from it are marked **minified**, and could be off in small ways. Nothing here is **measured** except the values marked so under macOS; the only timings are Moko's own, quoted from its code comments.
 
 ## In short
 
@@ -20,7 +20,7 @@ Moko is a painting app by Marc Brunet (Cubebrush), built on Electron. Its pen in
 
 ## Setting up WebGPU
 
-**Minified.** Moko asks for the adapter with `powerPreference: "high-performance"`, and for the device with the optional features `timestamp-query` and `float32-blendable` when the adapter has them, the adapter's largest `maxTextureArrayLayers`, and buffers up to 512 MiB. The canvas is configured opaque, in sRGB. If any step fails it logs "WebGPU initialization failed; using CPU rendering" and carries on with a CPU renderer. The bundle creates about 53 shader modules: 73 fragment, 40 vertex and 16 compute entry points.
+**Minified.** Moko asks for the adapter with `powerPreference: "high-performance"`, and for the device with the optional features `timestamp-query` and `float32-blendable` when the adapter has them, the adapter's largest `maxTextureArrayLayers`, and buffers up to 512 MiB. The canvas is configured opaque, in sRGB, or in Display P3 when the document has a color space other than sRGB. If any step fails it logs "WebGPU initialization failed; using CPU rendering" and carries on with a CPU renderer. The bundle creates about 53 shader modules: 73 fragment, 40 vertex and 16 compute entry points.
 
 **Code** (`gpu-preference.cjs`). Chromium on Windows ignores WebGPU's `powerPreference`: WebGPU uses the GPU that Chromium's GPU process runs on. So Moko starts Chromium with `--force-high-performance-gpu`, and shows a one-time notice if it still paints on an integrated GPU while a faster one is present. On a 2019 MacBook Pro with Intel and Radeon graphics, without the switch the window was drawn on Intel while WebGPU painted on the Radeon: 33.7 ms a frame against 16.7 ms with it.
 
@@ -84,6 +84,34 @@ Pixels are premultiplied. When an 8-bit tile goes to the GPU as 16-bit floats, a
 **Code.** Every ArrayBuffer in a Chromium page, its workers included, lives in one pool of at most 16 GiB on 64-bit desktop, whatever the installed RAM; past it the page crashes. Moko keeps its caches to 35% of that.
 
 An older NVIDIA-only budget (`gpu-budget.cjs`, from `nvidia-smi`) is still offered by the main process, but the page never asks for it.
+
+## macOS
+
+Read from the Mac build of 1.0.0, with values from its log on an M4 Pro Mac mini (64 GB, macOS 27.2.1) with two 60 Hz displays.
+
+**The same renderer.** The brush bundle has no platform checks, so tiles, formats and dabs are as described above.
+
+**The adapter. Measured.** WebGPU reports vendor `apple`, architecture `metal-3`. Both optional features, `timestamp-query` and `float32-blendable`, are present, so strokes use 32-bit float buffers. Moko's device has `maxTextureDimension2D` 8192, `maxTextureArrayLayers` 2048 and 512 MiB buffers.
+
+**GPU memory. Code.** Moko treats an Apple GPU as sharing system memory: no ceiling, and budgets from RAM. Running its budget function for 64 GB gives the same result whenever 14 GiB or more is free:
+
+| Budget | Size |
+| --- | --- |
+| All caches | 5.6 GiB |
+| GPU caches together | 2.6 GiB |
+| of which tiles | 655 MiB |
+| of which the zoomed-out pyramid | 328 MiB |
+| of which coarse levels and overview | 968 MiB |
+| of which recent undo pixels | 737 MiB |
+| Undo kept in RAM before it spills to disk | 918 MiB |
+
+So a 64 GB Mac gets a smaller GPU budget than an 8 GiB graphics card on Windows (2.67 GiB). Free memory is counted as free, inactive and purgeable pages, read from `vm_stat` when Electron's libuv is older than 1.52, because older versions report only unused pages.
+
+**Frame pacing. Code and measured.** The pacing for a second monitor is Windows only. Here both displays run at 60 Hz, and the log shows a median frame of 16.7 ms. A display with a different rate, or a 120 Hz MacBook, was not tested.
+
+**Graphics compatibility. Code.** The same switches are used. Safe's `disable-direct-composition` concerns a Windows feature, so on a Mac only `disable-gpu-rasterization` should matter. The high-performance GPU switch is also on, and has nothing to choose on a Mac with one GPU.
+
+**Color. Minified, and code.** The canvas is tagged sRGB or Display P3, and nothing in Moko reads the display's own profile; converting to it is left to Chromium and macOS. Proof profiles come from the system and user `ColorSync/Profiles` folders, and only CMYK printer profiles are listed.
 
 ## Device loss
 
