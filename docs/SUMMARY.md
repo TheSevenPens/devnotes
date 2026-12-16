@@ -2,6 +2,7 @@
 
 * [Developer Notes](README.md)
 * [Vision](vision.md)
+* [How to use these notes](how-to-use-these-notes.md)
 
 ## Pen input
 
