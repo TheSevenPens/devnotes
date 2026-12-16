@@ -19,9 +19,24 @@ The agent works on Seven's Windows PC, at his desktop. That decides most of this
 | Replay | `--replay recording` | A real window | Every stage |
 | Speed | `--bench`: [the benchmark](../painting-app-ui/shell-spec/benchmark.md)'s runner, supplied with [the shell](reference-shell/README.md#the-benchmark), which replays its recorded strokes into the canvas host and writes one result file | A real window, Release build | One trial at the end of each stage; five for the speed gate |
 | Injected pen | The self-test, through `InjectSyntheticPointerInput` | A real window, in front | Every stage, while Seven is not using the mouse |
-| Real pen | Seven, with a checklist | A tablet | At the end of each stage |
+| [Basic drawing acceptance](basic-drawing-acceptance.md) | The ordinary Release executable, no flags, mouse and injected pen through Windows | A real window, in front | From the first drawable stage, before every speed trial, and on the final build |
+| Real pen | Seven, with a checklist | A tablet | At the end of each stage; the first physical stroke on the default API before a stage is called ready |
 
 `tools/run-checks.ps1` runs the first five rows (and the sixth with `-Inject`) and writes one report.
+
+## Three levels
+
+Checks are run by what changed ([Implementation order](../build-a-pen-web-app/specs/implementation-order.md#which-checks-to-run-when)). In the second Windows run, 175 of 289 minutes went to checks and qualification, most of it to full benchmark repeats. Make every stage and workload runnable on its own, at three levels:
+
+| Level | About | When | What |
+| --- | --- | --- | --- |
+| **Quick** | 15 to 30 s | After ordinary changes | The tests for what changed, and BD1 of [basic drawing acceptance](basic-drawing-acceptance.md) |
+| **Stage** | 2 to 5 min | At milestones and at the end of a stage | The stage's checks, all of basic drawing acceptance, and one short speed trial of the stage's workloads |
+| **Full** | 40 to 50 min | The speed gate and final qualification | Everything, as [Final qualification](../build-a-pen-web-app/specs/implementation-order.md#final-qualification) says |
+
+Run short diagnostics (sustained drawing, hover, idle) before committing to the full level. **A result can be reused** only when the code, the dependencies and the environment it covers are unchanged; record those with each result. When it is not clear whether a change touched them, run again. The limits are the same at every level.
+
+**Name checks by area and ID** in the report's index: `surface/C1` and `shell/C1` are different checks.
 
 ## The core checks, ported by ID
 
@@ -105,3 +120,6 @@ One report per stage, in the stage's folder, as on the web: the machine, Windows
 * **Checks ported with wider limits** to make them pass.
 * **Faults left switched on in a real build**, because they were plain `if`s instead of a build configuration.
 * **Only the Avalonia Pointer path tested**, because injection reaches it, while Wintab, the default, gets nothing but replay.
+* **Every part passing, the app not drawing.** Replay, injection, unit tests and speed trials each test a part. Only [basic drawing acceptance](basic-drawing-acceptance.md) launches the ordinary app and draws.
+* **A probe that searches the whole window.** `PresentationProbe` looks for its markers across the whole window, so another control in a similar color (the color wheel, in the second run) changes the count. Give it the canvas's rectangle, reject an ambiguous count, and keep random-color patches out of the marker frame.
+* **Diagnostics written outside the app's folder.** A failing probe can write its capture to the process's temp folder: set both `TMP` and `TEMP` to a folder beside the executable before probing.

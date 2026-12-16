@@ -73,6 +73,7 @@ Checks are run according to what changed. The limits never change; only how ofte
 | When a feature is finished | Its workflow test, with pixel and state checks after each step |
 | When a test is added | Put back the fault it guards against, and see it fail |
 | After a change to input or painting | A recorded stroke replayed; trusted or injected pen input too if how input is routed or captured changed |
+| From the first stage that draws, after any change to input or rendering, and **before any speed trial** | **The ordinary app, drawn in:** launch it as a person would, with no test flags, draw through the operating system, and see the ink appear, stay, and the next stroke start. A missing mark, a crash or a hang fails the stage before anything is timed. On Windows this is [Basic drawing acceptance](../../build-a-pen-windows-app/basic-drawing-acceptance.md) |
 | **At the end of each stage** | The stage's checks from its spec; the earlier stages' checks; **one** speed trial of the stage's own speed checks, in a Release build |
 | At the end of stage 0 (the baseline) and of 2A, and after any change to how frames are drawn or presented | The **speed gate**: five trials in a row and the sustained minute ([Performance](../performance.md#keeping-speed-tests-honest)) |
 | A stall that can be reproduced but not explained | Tracing below the app (scheduling, the compositor, the GPU), separately from the timed runs |
@@ -84,6 +85,7 @@ Checks are run according to what changed. The limits never change; only how ofte
 
 The last stage of every run. It builds nothing new: it runs everything, once, on the finished apps, in a Release build:
 
+* **the ordinary app, drawn in,** first, for every stage's app (above), on the build that will be handed over;
 * **every stage's checks**, including every combined test;
 * **every fault proof:** each important check, with its fault put back, fails;
 * **the speed gate for every stage's app:** five speed trials in a row, each passing, and the sustained minute of drawing and hovering;

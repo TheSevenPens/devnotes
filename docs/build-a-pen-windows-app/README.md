@@ -23,6 +23,8 @@ Why do it at all? A native app on a local machine gives the best painting experi
 
 **Not used:** StrokeKit (Seven's stroke library on top of WinPenKit) and PenDynamicsPaint (Seven's earlier Avalonia painting app). Both are good, and both are cited in these pages as worked examples, but the exercise tests whether the guide's text is enough, so the app is written from the pages, not from that code.
 
+**From December 2026, agent runs start from [the foundation](foundation.md)**: a working app around the drawing engine, so a run spends its time on strokes, latency and rendering. Every stage must also pass [basic drawing acceptance](basic-drawing-acceptance.md): the ordinary app, launched with no flags, and drawn in.
+
 ## Before this track: two existing guides
 
 * **[Pen input on Windows](../pen-input-on-windows/README.md)** explains the whole path from the tablet to an app's coordinates, in eight stages: the input APIs (Wintab and `WM_POINTER`), delivery, timing, the mapping from device units to desktop pixels to the canvas, the values, and how to verify it. Read stages 1 to 6 before [Live input](2-live-input.md).
