@@ -70,13 +70,27 @@ public class VectorLayerChecks
         Assert.Equal(((VectorLayer)d.Root.Children[1]).Strokes, Assert.IsType<VectorLayer>(reopened.Document.Root.Children[1]).Strokes);
     }
 
+    [Fact]
+    public void Engine_2_strokes_with_recorded_marks_save_and_open_as_they_were()
+    {
+        var (d, v) = Doc();
+        var path = Enumerable.Range(0, 80).Select(i => (X: 10.0 + i, Y: 20 + 5 * Math.Sin(i / 9.0), P: 0.4 + i / 200.0)).ToList();
+        var fitted = VectorStroke.Polyline("rec", [(path[0].X, path[0].Y, path[0].P), (path[40].X, path[40].Y, path[40].P), (path[^1].X, path[^1].Y, path[^1].P)]) with { Scatter = 1.5 };
+        v.Strokes = v.Strokes.Add(VectorMarks.Record(fitted, path));
+        var r = OraReader.Read(OraWriter.Write(d, new OraWriteOptions { Codecs = Codecs }), new OraReadOptions { Codecs = Codecs });
+        var back = Assert.IsType<VectorLayer>(r.Document.Root.Children[1]);
+        Assert.Equal(v.Strokes, back.Strokes);
+        Assert.Equal(VectorStroke.Engine2, back.Strokes[^1].Engine);
+        Assert.NotEmpty(back.Strokes[^1].Marks!.Value);
+    }
+
     [Theory]
     [InlineData("{\"format\":2,\"strokes\":[]}")]
     [InlineData(null)]   // a stroke from a later engine
     public void Data_from_a_later_version_opens_as_a_locked_layer_and_its_bytes_are_kept(string? json)
     {
         var (d, v) = Doc();
-        if (json == null) v.Strokes = v.Strokes.SetItem(0, v.Strokes[0] with { Engine = 2 });
+        if (json == null) v.Strokes = v.Strokes.SetItem(0, v.Strokes[0] with { Engine = VectorStroke.LatestEngine + 1 });
         var bytes = OraWriter.Write(d, new OraWriteOptions { Codecs = Codecs });
         if (json != null)
         {

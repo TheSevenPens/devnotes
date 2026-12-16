@@ -4,7 +4,7 @@ namespace Pen.Document.Vectors;
 public readonly record struct Dab(long K, double D, double X, double Y, double R, double A);
 
 /// <summary>
-/// Engine 1's drawing rules for vector strokes, ported from the web vectors reference: where the
+/// Engine 1's drawing rules for vector strokes (and engine 2's recorded marks, <see cref="VectorMarks"/>), ported from the web vectors reference: where the
 /// dabs go (fixed dab distances on a grid that halves where pressure makes dabs small, each
 /// dab's random choices from the seed and its number) and a plain round-dab renderer. The
 /// agent's brush engine draws vector layers in the app; this is the oracle that says where
@@ -30,20 +30,20 @@ public static class VectorDrawing
     /// <summary>The web reference's rand(seed, k, j): 0..1, the same for the same inputs, everywhere.</summary>
     public static double Rand(double seed, long k, int j) => unchecked(Mix32(ToInt32(seed) ^ (int)(k + 1) * (int)0x9E3779B1 ^ (j + 1) * (int)0x85EBCA77));
 
-    static (double A, double E) Span(VectorStroke st, int i)
-    {
-        int n = st.Anchors.Length;
-        var a = st.Anchors[i % n];
-        double wraps = Math.Floor((double)i / n) * (st.Loop ?? 0);
-        double e = (i + 1) % n == 0 && st.Closed ? st.Loop ?? 0 : st.Anchors[(i + 1) % n].D;
-        return (a.D + wraps, e + wraps);
-    }
+    static (double A, double E) Span(VectorStroke st, int i) => st.DabSpan(i);
 
     /// <summary>The dabs of segments [from, to).</summary>
     public static List<Dab> Dabs(VectorStroke st, int from = 0, int? to = null)
     {
-        if (st.Engine > VectorStroke.Engine1) throw new NotSupportedException($"stroke drawn by engine {st.Engine}; this version has {VectorStroke.Engine1}");
+        if (st.Engine > VectorStroke.LatestEngine) throw new NotSupportedException($"stroke drawn by engine {st.Engine}; this version has {VectorStroke.LatestEngine}");
         int end = to ?? st.Segments;
+        if (st.Marks is not null)
+        {
+            // Engine 2: the recorded marks of these segments; the last segment of an open stroke keeps a mark exactly on its end.
+            if (from >= end) return [];
+            var marks = st.MarksBetween(Span(st, from).A, Span(st, end - 1).E, !st.Closed && end >= st.Segments);
+            return [.. marks.Select((m, k) => new Dab(k, m.D, m.X, m.Y, m.R, m.A))];
+        }
         double b = st.SpacingPx, sc = st.Scatter;
         long wrap = st.Period is { } per ? (long)per * Fine : 0;
         var out_ = new List<Dab>();

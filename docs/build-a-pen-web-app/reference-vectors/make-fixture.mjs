@@ -3,7 +3,7 @@
 // and VS12 checks that later versions still draw it the same. It refuses to overwrite.
 //   node make-fixture.mjs
 import { existsSync, writeFileSync } from 'fs';
-import { render, toJSON, fromJSON, ENGINE } from './src/stroke.js';
+import { render, toJSON, fromJSON, GRID_ENGINE } from './src/stroke.js';
 import { fitStroke } from './src/fit.js';
 import { ellipse } from './src/edit.js';
 import { erase } from './src/erase.js';
@@ -23,6 +23,6 @@ let layer = [
 ];
 layer = erase(layer, [[195, 59]], 2, 'intersection');   // trims "thick" back to its last crossing, leaving a flush end
 const alpha = new Float32Array(W * H); for (const s of fromJSON(toJSON(layer))) render(s, alpha, W, H);
-writeFileSync(out, JSON.stringify({ engine: ENGINE, made: 'make-fixture.mjs, devnotes #106', width: W, height: H,
+writeFileSync(out, JSON.stringify({ engine: GRID_ENGINE, made: 'make-fixture.mjs, devnotes #106', width: W, height: H,
   layer: toJSON(layer), alpha8: Buffer.from(Uint8Array.from(alpha, a => Math.round(a * 255))).toString('base64') }) + '\n');
 console.log('wrote fixtures/engine1.json:', layer.map(s => s.id).join(', '));

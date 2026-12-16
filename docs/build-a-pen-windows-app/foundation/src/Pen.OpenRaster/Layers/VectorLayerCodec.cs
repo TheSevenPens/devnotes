@@ -29,7 +29,7 @@ public sealed class VectorLayerCodec : IContentLayerCodec
     {
         var file = ctx.Attribute("data") ?? throw new FormatException("it has no pw:data file");
         var strokes = VectorData.FromJson(Encoding.UTF8.GetString(ctx.File(file)));
-        var newer = strokes.FirstOrDefault(s => s.Engine > VectorStroke.Engine1);
+        var newer = strokes.FirstOrDefault(s => s.Engine > VectorStroke.LatestEngine);
         if (newer != null)
             throw new NotSupportedException($"stroke \"{newer.Id}\" was drawn by engine {newer.Engine}, newer than this version's");
         return new VectorLayer(ctx.Name) { Strokes = [.. strokes], Picture = ctx.Picture };

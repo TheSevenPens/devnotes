@@ -1,5 +1,5 @@
 ---
-description: Part 5, page 17. Vector layers as Clip Studio Paint does them - strokes kept as centre lines with the pen's pressure, fitted with cubic Béziers on pen-up, cut exactly, drawn by the same brush engine at the document's resolution, with dab positions and randomness that never shift when a stroke is edited, shown with their paths over the ink - and saved so they come back as strokes.
+description: Part 5, page 17. Vector layers as Clip Studio Paint does them - strokes kept as centre lines with the pen's pressure, fitted with cubic Béziers on pen-up, cut exactly, drawn by the same brush engine at the document's resolution, with dab positions and randomness that never shift when a stroke is edited, the brush's own marks recorded and relaid only where an edit changed the line, shown with their paths over the ink - and saved so they come back as strokes.
 ---
 
 # 17. Vector layers
@@ -34,6 +34,7 @@ A vector stroke is kept as:
 | **The brush** | Size, color, opacity and the brush's own settings, copied into the stroke, so it draws the same way even after the artist changes their brush |
 | **Seed** | The number every random choice for this stroke starts from (below) |
 | **Engine** | The version of the drawing rules that drew it (below) |
+| **Marks** (engine 2) | The dabs the brush put down while the pen was down, each with its dab distance: position (scatter included), size, opacity, and whatever else the brush varies per dab ([below](#recording-the-marks-engine-2)) |
 
 **A position along a stroke** is a number `s` from 0 to the number of segments: `s = 2.5` is halfway (in `t`) along the third segment. Every operation on strokes (cutting, erasing, connecting) works in `s`.
 
@@ -53,7 +54,7 @@ A brush puts a dab every so many pixels along the line, and textured and scatter
 
 * **Each anchor records its dab distance** `d`: the distance along the stroke at that anchor, measured once, when the stroke is made, and never changed by editing. Dabs sit at fixed dab distances, `k × spacing`, and each segment spreads the dab distances from its anchor's `d` to the next anchor's `d` evenly along its real length.
   * Cutting a segment gives the new anchor the dab distance the grid had there, so **the pieces keep exactly the dabs they had** (check VS3).
-  * Moving an anchor stretches its two segments' dabs slightly, and **nothing else moves**: only those two segments are drawn again (check VS4). Measuring the distances again from the start of the stroke would slide every dab after the edit.
+  * Moving an anchor changes only its two segments, and **nothing else moves**: only those two segments are drawn again (check VS4). Measuring the distances again from the start of the stroke would slide every dab after the edit. But do not simply stretch those two segments' dabs: drag an anchor far and a segment three times as long gets the same dabs three times as far apart, which shows as gaps (the Mac run's first version did exactly this, and so did engine 1 here). Lay them again along the new length instead ([below](#editing-lays-marks-again-only-where-the-line-changed)).
   * A closed shape's last segment runs to a total rounded up to a whole number of dabs, so the count wraps cleanly where the loop closes. A piece cut out across that point carries on counting: the anchors after it get their `d` plus that total, and the random choices (next rule) use the dab's number modulo the loop's count, so every dab keeps its scatter. (Gemini's build instead kept a second distance on the anchor where the loop starts; either works, provided no dab moves.)
 * **Every random choice comes from the stroke's seed and the dab's number `k`**, through a hash, never from a random generator that runs on from one dab to the next, and never from `Math.random()`. Dab 37 of a stroke always gets the same scatter, whatever happened to the rest of the stroke, and after saving and opening (check VS5).
 
@@ -82,9 +83,32 @@ A taper, and anything else that depends on how far a dab is from the stroke's en
 
 The brush engine will improve. If it changes how a dab is drawn, old vector strokes would silently draw differently from how the artist left them. So each stroke records the **engine version** that drew it, and the app keeps the old rules for old versions, or offers to update them, saying so. A stroke from a newer engine than the app has is **not drawn with the wrong rules**: show the layer's saved picture instead, locked, as page 15 does for unknown layer types (check VS5).
 
+## Recording the marks (engine 2)
+
+Everything above keeps only the anchors, and lays the dabs out again from them every time the stroke is drawn: **engine 1**. The Mac run ([codex-macpendemo-1](https://github.com/TheSevenPens/codex-macpendemo-1), stages 5A and 5B, December 2026) did it the other way round, and on the Cintiq it was the better result. **Engine 2 records the marks:**
+
+* **While the pen is down, the brush lays its dabs along the reconstructed path** ([Curve reconstruction](../../processing-pen-data/curve-reconstruction.md)), exactly as it would on a pixel layer, and the vector layer **keeps them**: each dab's position (with its scatter), size and opacity, and whatever else the brush varies per dab (angle, roundness, flow, a texture offset). The Mac run keeps nine numbers per mark; the reference keeps five (`d, x, y, r, a`).
+* **When the pen lifts, fit anchors for editing.** They no longer decide where the ink is; the marks do. So a vector stroke is the pixel stroke, dab for dab, and the swap at pen-up changes nothing at all, whatever the fitting tolerance (check VS13; CR4 in [Curve reconstruction](../../processing-pen-data/curve-reconstruction.md#checks-for-every-platform)). Every brush dynamic is kept as the pen made it, without having to recompute it from a seed and a dab number.
+* **Each mark keeps its dab distance,** the same address the anchors carry: the distance along the pen's path. Each anchor's dab distance is the distance along that path to where the anchor sits, so the marks between two anchors belong to the segment between them.
+* **Cutting keeps the marks inside each piece,** by their addresses: the pieces draw exactly what was there (check VS16).
+
+The cost is space: a mark is five to nine numbers, so a long, thin stroke stores thousands. The Mac run fitted 4000 samples in about 1 ms and restyled 500 strokes in 35 to 55 ms, so time is not the issue; files are larger. Strokes from engine 1 still open and draw by engine 1's rules (check VS12); an engine 1 reader refuses an engine 2 stroke rather than drawing it from its anchors (VS5).
+
+### Editing lays marks again only where the line changed
+
+An edit **keeps every mark of every segment it did not change, bit for bit**, and lays marks again only on the segments it changed (checks VS14, VS15):
+
+* **By arc length along the new curve,** from the start of each changed run, at the brush's own spacing for each new mark's size. A stretched segment gets more marks, a shrunk one fewer: no gaps, no clumps.
+* **Each new mark's values come from the old marks either side of its address:** size and opacity interpolated between them, so a taper stays a taper.
+* **Its size is scaled by new pressure ÷ old pressure there,** so *Line width* at an anchor ([page 19](19-editing-vector-strokes.md#control-points)) thickens or thins the ink, tapering to nothing at the neighbouring anchors.
+* **A scattered brush reuses the scatter offset** of the nearer old mark (measured from the old centre line), so the line keeps its texture.
+* **An engine 1 stroke is made engine 2 first,** with exactly the dabs it had, so an edit can relay its own segments (and so stretched engine 1 strokes no longer bead, check VS14).
+
+The relaid marks are an estimate: the app cannot know what the brush would have done along a line the pen never drew. Say so in the app's notes, as the Mac run does.
+
 ## Drawing on a vector layer
 
-While the pen is down, draw the stroke exactly as on a pixel layer: Part 2's smoothing and the stabiliser, into the stroke-in-progress, with the cache below. **When the pen lifts, fit the stroke** (below), draw the fitted stroke in its place, and keep the fitted one. The two differ by at most the fitting tolerance; with half a pixel, artists do not see the swap.
+While the pen is down, draw the stroke exactly as on a pixel layer: Part 2's smoothing and the stabiliser, into the stroke-in-progress, with the cache below. **When the pen lifts, fit the stroke** (below) and keep the fitted anchors **with the marks the brush made** (engine 2): the picture does not change at all. With engine 1, draw the fitted stroke in its place instead; the two differ by at most the fitting tolerance, and with half a pixel artists do not see the swap.
 
 ### Fitting the pen's points
 
@@ -179,6 +203,10 @@ From the [vectors reference](../reference-vectors/README.md):
 | VS10 | Positions before the start or after the end of an open stroke give the end; on a closed stroke, one lap on or back gives the same point | Positions running off the curve |
 | VS11 | Arc length within 1e-6 of a brute-force sum on a cusp and near-cusps; halves and pieces add up to the whole to 1e-9 | Fixed quadrature where a curve slows sharply |
 | VS12 | A layer saved by engine 1, kept unchanged as test data (`fixtures/engine1.json`), still draws the same picture, to one level in 255 | Changes to how old strokes draw |
+| VS13 | Recorded marks: a 0.5 px and a 3 px fit of the same pen path draw the same picture, the brush's own marks; anchors carry addresses in order; saving keeps every byte; a tap is one mark | A vector layer that draws from its anchors, so the line moves at pen-up |
+| VS14 | Dragging an anchor 70 px: every mark outside its two segments kept exactly; inside, the marks lie on the new line at the brush's spacing, scatter kept; an engine 1 stroke stretched the same way no longer beads | Stretched dabs with gaps; edits that relay the whole stroke |
+| VS15 | Line width at an anchor scales its marks by new / old pressure, tapering to its neighbours, and nothing else | Width edits that change nothing, or everything |
+| VS16 | Each piece of a cut recorded stroke holds exactly its own marks, unchanged; the eraser's pieces too; saved and opened the same | Pieces that carry, or lose, marks |
 
 The path display is checked in the app, not by the reference: see [stage 5A](../specs/stage-5a-vector-layers-and-erasers.md#how-it-is-checked).
 
@@ -193,5 +221,7 @@ The path display is checked in the app, not by the reference: see [stage 5A](../
 * **Rounding corners off** by fitting through them.
 * **Dabs counted from the start of the stroke**, or random numbers drawn in sequence: every edit makes the line shimmer.
 * **A second renderer for vector layers** that differs from the brush engine: vector and pixel strokes from the same brush should look the same.
-* **Drawing the live stroke one way and the fitted stroke another**, so the line jumps when the pen lifts.
+* **Drawing the live stroke one way and the fitted stroke another**, so the line jumps when the pen lifts. Recording the marks (engine 2) removes the jump entirely.
+* **Stretching a segment's dabs** when an anchor moves, instead of laying them again along the new length: gaps.
+* **Relaying the whole stroke** after a local edit: every dab of a scattered line shimmers.
 * **Redrawing the whole layer** for every change on a page of a thousand strokes.

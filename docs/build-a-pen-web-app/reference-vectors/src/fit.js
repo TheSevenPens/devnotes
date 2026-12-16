@@ -151,7 +151,11 @@ function destair(P, half) {
   });
 }
 
-export function fitStroke(samples, { tolerance = 0.5, pressureTolerance = 0.05, quantum = 0, ...props } = {}) {
+// Options for refitting a line that is already smooth (Simplify, edit.js): findCorners: false
+// finds no new corners, so a tight smooth turn is never made sharp; startDir and endDir fix
+// the directions at the two ends (endDir pointing back along the line, as t2 below), so a
+// closed stroke's seam stays smooth.
+export function fitStroke(samples, { tolerance = 0.5, pressureTolerance = 0.05, quantum = 0, findCorners = true, startDir = null, endDir = null, ...props } = {}) {
   tolerance = Math.max(tolerance, 0.85 * quantum);   // a staircase step on a diagonal is up to 0.71 of the quantum from the line
   const reach = Math.max(3, 3 * quantum);
   const pts = [], pr = [];
@@ -166,12 +170,12 @@ export function fitStroke(samples, { tolerance = 0.5, pressureTolerance = 0.05, 
     const p = Math.max(...samples.map(s => s.p ?? 1)), [x, y] = pts[0];
     return makeStroke([0, 1].map(() => ({ x, y, ix: 0, iy: 0, ox: 0, oy: 0, corner: true, p })), props);
   }
-  const cut = [0, ...corners(pts, { reach: Math.max(4, 3 * quantum) }), pts.length - 1], pieces = [];
+  const cut = [0, ...(findCorners ? corners(pts, { reach: Math.max(4, 3 * quantum) }) : []), pts.length - 1], pieces = [];
   const isCorner = new Set(cut.slice(1, -1));
   for (let k = 0; k + 1 < cut.length; k++) {
     const a = cut[k], b = cut[k + 1], R = pr.slice(a, b + 1);
     const P = quantum > 0 ? destair(pts.slice(a, b + 1), 1.5 * quantum) : pts.slice(a, b + 1);
-    const t1 = dirFrom(P, 0, 1, reach), t2 = dirFrom(P, P.length - 1, -1, reach);
+    const t1 = k === 0 && startDir ? norm(startDir) : dirFrom(P, 0, 1, reach), t2 = k === cut.length - 2 && endDir ? norm(endDir) : dirFrom(P, P.length - 1, -1, reach);
     const out = [];
     fitRun(P, R, t1, t2, tolerance, pressureTolerance, out, reach);
     out.forEach((o, j) => pieces.push({ ...o, cornerStart: j === 0 && isCorner.has(a) }));
