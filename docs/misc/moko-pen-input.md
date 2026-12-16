@@ -15,7 +15,7 @@ Moko is a painting app by Marc Brunet (Cubebrush). Its GPU canvas and its brushe
 * **Moko treats Chromium's pointer events as a lossy view of the pen** and repairs it in three places with native code: samples Windows packs into one pointer message, moves Windows merges while Electron's UI thread is busy, and a pen button Chromium drops.
 * **WinTab works in a web-tech app** when a separate process reads it and the page fuses its packets with Chromium's events by time.
 * **Electron's main thread is the input thread.** Moko never starts a process or does slow work on it.
-* **On macOS none of that exists.** Moko has only Chromium's pointer events there, at about half the rate the pen can give.
+* **On macOS none of that exists.** Moko has only Chromium's pointer events there, probably at about half the rate the pen can give (worked out, not measured).
 * **Every repair writes a short, private log line,** so a user's tablet problem can be diagnosed from one log file.
 
 ## The layers

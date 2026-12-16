@@ -6,7 +6,7 @@ description: How Moko, an Electron painting app, models and paints brushes, read
 
 Moko is a painting app by Marc Brunet (Cubebrush), built on Electron. Its pen input is in [How Moko handles pen input](moko-pen-input.md), and how it stores the canvas and draws dabs on the GPU is in [Moko's GPU canvas](moko-gpu-canvas.md#brush-dabs). This page is about the brush itself: what a brush is made of, and the kinds of paint it can simulate.
 
-> **Read from version 1.0.0 only,** on 15 December 2026, the day after its release. **Take another pass at a later version.**
+> **Read from version 1.0.0 only,** on 15 December 2026, the day after its release. **Take another pass at a later version.** The Mac build's brush code is byte-identical to the Windows build's, so this page applies to both ([Moko's GPU canvas](moko-gpu-canvas.md#macos)).
 >
 > **How sure each part is.** Three sources, each marked: **brush pack** (the default brushes' settings, a plain JSON file), **shader** (WGSL source, which ships readable inside the minified bundle, comments included), and **minified** (the page's JavaScript, which could be read wrong in small ways). The original review was static. The later Mac comparison includes Seven’s visual observation. We have no instrumented Moko stroke measurements.
 
