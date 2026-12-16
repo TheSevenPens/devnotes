@@ -31,6 +31,23 @@ The distance left over at the end of one input segment is **carried into the nex
 
 Drawing one line per event instead gives sparse, angular ink when the pen moves fast, and a stroke that looks different depending on the event rate.
 
+### Auto spacing
+
+A fixed fraction is wrong at both ends of the size range. A 2 px dab at 15% is stamped every 0.3 px (every half pixel, with the floor): hundreds of dabs to draw a short line that would look the same with far fewer. A 400 px soft dab at 15% is stamped every 60 px, so only six or seven dabs cover any point, and on a soft brush the overlaps can show as a faint ripple along the edge.
+
+Krita's **auto spacing** spaces dabs by the square root of the diameter instead: `k × √diameter` pixels (`calcAutoSpacing` in `kis_paintop_utils.h`; below 1 px, `k × diameter`). Its fallback brush uses k = 0.8, and so does the reference (`spacing: 'auto'`, `autoSpacingK`). Dabs per 100 px of stroke:
+
+| Diameter | Fixed 15% | Auto, k = 0.8 |
+| --- | --- | --- |
+| 2 px | 200 (the half-pixel floor) | 88 |
+| 4 px | 167 | 63 |
+| 12 px | 56 | 36 |
+| 40 px | 17 | 20 |
+| 100 px | 7 | 13 |
+| 400 px | 2 | 6 |
+
+The two cross at about 28 px. Below that, auto spacing stamps fewer dabs, and small brushes get cheaper. Above it, auto spacing stamps more, so big brushes get smoother and more expensive: measure PF8 with it on ([Performance](performance.md#big-brushes-the-worst-case-is-the-largest-size)). Auto spacing changes how far apart the dabs are, nothing else: the spacing still comes from the last dab, and B1 and B2 still hold. B12 checks it.
+
 ## Pressure
 
 Diameter is `size × (minSizeFraction + (1 − minSizeFraction) × curve(pressure))`. Pressure is interpolated linearly between samples, so dabs between two samples get in-between sizes. `minSizeFraction` (0.1) keeps a stroke visible at very light pressure. `curve` maps pressure through a response curve; the reference offers linear, soft (`p^0.6`) and firm (`p^1.8`).
@@ -54,6 +71,20 @@ The reference only stamps round dabs. A brush that shows tilt or barrel rotation
   ```
   At the centre `g` is 0; treat that pixel as fully covered.
 * **Interpolating the angle between samples.** Angles wrap around. Going from 350° to 10° is a 20° turn, but averaging the numbers sweeps 340° the long way round. Interpolate along the shorter arc. On Windows Chromium before 157, `twist` also jumps from 179 to 0 ([the twist bug](6-live-input.md#known-chromium-bug-twist-on-windows-before-157)).
+
+## Small dabs: coverage by area
+
+A round dab's edge coverage here is a 1-pixel ramp: `clamp(r + 0.5 − distance)`, measured from the pixel's centre. For a big dab that is very close to the true share of each pixel the disc covers. For a small one it is not. A 1 px dab centred on a pixel covers that pixel fully, while the true area is π/4, about 0.785. As the dab moves by a fraction of a pixel, the ramp's total ink swings between about 1.0 and 1.15. A thin stroke is a row of such dabs, so its weight wavers along its length, and it shimmers when it is drawn slowly.
+
+Moko draws round dabs below about 12 px with the **exact area** of the disc inside each pixel (`roundPixelArea` in its WGSL), an integral with a closed form, and blends into its texture path between 12 and 16 px. The reference does the same (`pixelArea` in `surface.js`, blended into the ramp between `SMALL_DAB.from` and `.to`). The ink a dab puts down is then exactly πr² wherever it lands (B13):
+
+| Diameter | True area | Ramp, at four sub-pixel offsets |
+| --- | --- | --- |
+| 1 px | 0.785 | 1.000 to 1.147 |
+| 2 px | 3.142 | 3.231 to 3.504 |
+| 6 px | 28.27 | 28.40 to 28.66 |
+
+The cost is a few `atan2` calls for each edge pixel of a small dab, which is nothing next to the dab's own work. It is the same idea as Part 2's [anti-aliasing](painter/4-brushes-and-tools.md#anti-aliasing) at Medium, done exactly.
 
 ## Time is not used, except by the airbrush
 
@@ -109,11 +140,13 @@ The reference draws straight between samples, with no smoothing. Klecks, for com
 | B8 | The same dense stroke at 30%, with spacing 0.1 (10%): as flow its centre builds up past 0.95; as stroke opacity it is exactly 0.3 | Opacity building up inside a stroke when it should not |
 | B9 | Pressure-to-opacity at pressure 0.2, stroke opacity: a stroke crossing itself stays at 0.2; a second stroke over it gives 0.36 | Overlaps inside a stroke darkening; separate strokes not building up |
 | B10 | Airbrush at 100 Hz, pen still for 500 ms, flow 0.2: 51 dabs and alpha above 0.99; with the rate at 0, one dab at 0.2 | Airbrush not depositing, or depositing when off |
+| B12 | Auto spacing at k = 0.8: a 4 px brush stamps every 1.6 px and a 100 px brush every 8 px, evenly; one 200 px segment and two hundred 1 px segments give the same dabs | Auto spacing that is a fixed fraction after all, or that resets per event |
+| B13 | A round dab of 1, 2, 3 and 6 px puts down exactly πr² of ink, at four sub-pixel positions | Small dabs drawn with the ramp: too much ink, and a different amount at each position |
 | B11 | Pressure-to-opacity at 0.2, flow 0.3, a stroke that goes over itself eight times: as wash the centre is below 0.2 after one pass and exactly 0.2 after eight; as flow it passes 0.9. In wash, light passes over a heavy first pass leave it unchanged | Wash building past each dab's ceiling, or lowering a heavier part |
 
 B1, B2 and B3 are exact (to 1e-9 px). They are possible only because the input is synthetic and its ideal output is known: B3 computes the expected diameter from the ramp's formula, not from the engine. B4 and B6 look at rendered pixels rather than the dab list, so they test what is drawn.
 
-Each of B3, B4, B6, B9, B10 and B11 has been confirmed to fail when the fault it targets is put back; see [Verifying](7-verifying.md#confirming-the-checks-can-fail).
+Each of B3, B4, B6, B9, B10, B11, B12 and B13 has been confirmed to fail when the fault it targets is put back; see [Verifying](7-verifying.md#confirming-the-checks-can-fail).
 
 ## Things that go wrong
 

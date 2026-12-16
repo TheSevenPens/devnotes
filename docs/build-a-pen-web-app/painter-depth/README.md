@@ -38,7 +38,7 @@ The [brushes reference](../reference-brushes/README.md) implements pages 8 to 10
 
 | Checks | Page |
 | --- | --- |
-| SM1–SM5 | [8. Smudge and mixing](8-smudge-and-mixing.md#checks) |
+| SM1–SM6 | [8. Smudge and mixing](8-smudge-and-mixing.md#checks) |
 | DY1–DY5, TP1 | [9. Brush dynamics, tips and textures](9-dynamics-tips-and-textures.md#checks) |
 | ST1–ST2, SY1–SY2 | [10. Stabilisers and symmetry](10-stabilisers-and-symmetry.md#checks) |
 

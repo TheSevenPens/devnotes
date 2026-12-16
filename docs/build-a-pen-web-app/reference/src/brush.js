@@ -13,6 +13,9 @@
 //              toward its own alpha by coverage × `flow`, never past it: Krita's Wash mode)
 //   opacityFromPressure: dab alpha follows the pressure curve
 //   airbrushRateHz: > 0 adds dabs at this rate, by sample time, even when the pen is still
+//   spacing:   a fraction of the diameter (default 0.15), or 'auto': k·√diameter pixels
+//              (Krita's auto spacing, k = autoSpacingK, 0.8 as in Krita's fallback brush),
+//              which spaces small dabs further apart and big ones closer than any fixed fraction
 import { Rect } from './surface.js';
 
 export const curves = {
@@ -26,11 +29,17 @@ export class BrushEngine {
     this.layers = layers;
     this.set({ size: 12, minSizeFraction: 0.1, spacing: 0.15, color: [0.1, 0.1, 0.15, 1],
                opacity: 1, curve: curves.linear, placement: 'distance', blend: 'stroke', flow: 1,
-               opacityFromPressure: false, airbrushRateHz: 0, ...options });
+               opacityFromPressure: false, airbrushRateHz: 0, autoSpacingK: 0.8, ...options });
     this.active = false;
   }
 
   set(options) { Object.assign(this, options); }
+
+  // The distance from one dab to the next, in pixels, for a dab of diameter d.
+  spacingFor(d) {
+    if (this.spacing === 'auto') return this.autoSpacingK * (d < 1 ? d : Math.sqrt(d));
+    return this.spacing * d;
+  }
 
   diameterFor(pressure) {
     const p = this.curve(Math.min(1, Math.max(0, pressure)));
@@ -64,7 +73,7 @@ export class BrushEngine {
     let travelled = 0;
     while (true) {
       // Spacing from the pressure at the last dab, with a floor so tiny dabs do not stall.
-      const spacing = Math.max(0.5, this.spacing * this.diameterFor(this.lastDabPressure));
+      const spacing = Math.max(0.5, this.spacingFor(this.diameterFor(this.lastDabPressure)));
       const need = spacing - this.carry;
       if (travelled + need > len) break;
       travelled += need;

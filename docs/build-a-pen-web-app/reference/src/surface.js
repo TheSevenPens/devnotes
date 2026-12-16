@@ -119,9 +119,30 @@ export class Surface {
     return bounds;
   }
 
-  // A round dab is a zero-length capsule.
+  // A round dab is a zero-length capsule: each pixel's coverage is a 1-pixel ramp across the
+  // edge, clamp(r + 0.5 − distance). That is close to the true area for big dabs and wrong
+  // for small ones: a 1 px dab centred on a pixel covers it fully (true area 0.785), and its
+  // total ink changes as it moves by a fraction of a pixel, so a thin stroke shimmers.
+  // Below SMALL_DAB.to px, the coverage is the exact area of the disc inside each pixel
+  // (Moko's roundPixelArea), blended into the ramp between SMALL_DAB.from and .to.
   stampDab(x, y, diameter, color, mode = 'over', rate = 1) {
-    return this.strokeSegment(x, y, x, y, diameter, color, mode, rate);
+    if (!(diameter < SMALL_DAB.to) || SMALL_DAB.off) return this.strokeSegment(x, y, x, y, diameter, color, mode, rate);
+    const [r, g, b, a] = premultiply(color), R = diameter / 2;
+    const bounds = new Rect(x - R - 1, y - R - 1, x + R + 1, y + R + 1).clampTo(this.width, this.height);
+    const u = clamp01((diameter - SMALL_DAB.from) / (SMALL_DAB.to - SMALL_DAB.from)), toRamp = u * u * (3 - 2 * u);
+    for (let py = bounds.y0; py < bounds.y1; py++) {
+      for (let px = bounds.x0; px < bounds.x1; px++) {
+        const ex = px + 0.5 - x, ey = py + 0.5 - y;
+        const ramp = clamp01(R + 0.5 - Math.sqrt(ex * ex + ey * ey));
+        const c = pixelArea(ex, ey, R) * (1 - toRamp) + ramp * toRamp;
+        if (c <= 0) continue;
+        const i = (py * this.width + px) * 4;
+        if (mode === 'max') this.maxPixel(i, r, g, b, a, c);
+        else if (mode === 'wash') this.washPixel(i, r, g, b, a, c, rate);
+        else this.blendPixel(i, r, g, b, a, c);
+      }
+    }
+    return bounds;
   }
 
   // A circle outline, for the brush preview on the overlay layer.
@@ -182,6 +203,27 @@ export class Surface {
     }
     return { imageData: out, x: r.x0, y: r.y0 };
   }
+}
+
+// Dabs below `to` px across use exact area coverage, blended into the ramp from `from` (Moko
+// uses 12 and 16 px for a hard round dab). `off` is for comparison and for the fault check.
+export const SMALL_DAB = { from: 12, to: 16, off: false };
+
+// The area of a disc of radius r, centred at the origin, inside the unit pixel centred at
+// (ex, ey): an exact integral, from Moko's roundPixelArea.
+function segmentIntegral(t, r) { const chord = Math.sqrt(Math.max(0, (r - t) * (r + t))); return 0.5 * (t * chord + r * r * Math.atan2(t, chord)); }
+function areaPrimitive(x, y, r) {          // the disc's area in the rectangle [0, x] × [0, y]
+  const vx = Math.min(Math.abs(x), r), vy = Math.min(Math.abs(y), r);
+  const flat = Math.min(vx, Math.sqrt(Math.max(0, (r - vy) * (r + vy))));
+  return Math.sign(x) * Math.sign(y) * (vy * flat + segmentIntegral(vx, r) - segmentIntegral(flat, r));
+}
+export function pixelArea(ex, ey, r) {
+  const nx = Math.max(0, Math.abs(ex) - 0.5), ny = Math.max(0, Math.abs(ey) - 0.5);
+  if (nx * nx + ny * ny >= r * r) return 0;
+  const fx = Math.abs(ex) + 0.5, fy = Math.abs(ey) + 0.5;
+  if (fx * fx + fy * fy <= r * r) return 1;
+  return clamp01(areaPrimitive(ex + 0.5, ey + 0.5, r) - areaPrimitive(ex - 0.5, ey + 0.5, r)
+               - areaPrimitive(ex + 0.5, ey - 0.5, r) + areaPrimitive(ex - 0.5, ey - 0.5, r));
 }
 
 export function premultiply([r, g, b, a]) { return [r * a, g * a, b * a, a]; }
