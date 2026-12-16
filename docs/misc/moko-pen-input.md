@@ -6,15 +6,16 @@ description: How Moko, an Electron painting app, handles pen and tablet input on
 
 Moko is a painting app by Marc Brunet (Cubebrush). Its GPU canvas and its brushes have pages of their own: [Moko's GPU canvas](moko-gpu-canvas.md) and [Moko's brush engine](moko-brush-engine.md). It is an Electron app: a web page that paints with WebGPU, inside Chromium, with a few native helpers. That makes it the closest shipping example of what these notes' web track builds, and its code works around several problems the notes describe.
 
-> **Read from version 1.0.0 only.** Moko 1.0.0 (Electron 43.8.7, Chromium 150) was released on 14 December 2026, and read the next day. Everything here comes from its installed code, not from running it with a tablet. **Take another pass at a later version:** a 1.0 changes quickly, and several of its workarounds are dated weeks before release.
+> **Read from version 1.0.0 only.** Moko 1.0.0 (Electron 43.8.7, Chromium 150) was released on 14 December 2026, and read the next day. Everything here comes from its installed code, not from running it with a tablet, except where [macOS](#macos) says otherwise. Outside that section, "code" means the Windows build. **Take another pass at a later version:** a 1.0 changes quickly, and several of its workarounds are dated weeks before release.
 >
-> **How sure each part is.** The main-process files ship as readable source with long comments; statements from them are marked **code**. The page's own code ships as a minified bundle; statements from it are marked **minified**, and could be off in small ways. Nothing here is **measured**.
+> **How sure each part is.** The main-process files ship as readable source with long comments; statements from them are marked **code**. The page's own code ships as a minified bundle; statements from it are marked **minified**, and could be off in small ways. Only one thing here is **measured**: the pressure steps on macOS.
 
 ## In short
 
 * **Moko treats Chromium's pointer events as a lossy view of the pen** and repairs it in three places with native code: samples Windows packs into one pointer message, moves Windows merges while Electron's UI thread is busy, and a pen button Chromium drops.
 * **WinTab works in a web-tech app** when a separate process reads it and the page fuses its packets with Chromium's events by time.
 * **Electron's main thread is the input thread.** Moko never starts a process or does slow work on it.
+* **On macOS none of that exists.** Moko has only Chromium's pointer events there, at about half the rate the pen can give.
 * **Every repair writes a short, private log line,** so a user's tablet problem can be diagnosed from one log file.
 
 ## The layers
@@ -73,8 +74,68 @@ Moko places the press at the last pen hover point and offers it to the page, whi
 
 ## macOS
 
-* **Tablets that arrive as a mouse.** If a mouse-type press has a pressure other than 0 or 0.5, or any tilt, twist or tangential pressure, Moko treats it as a tablet and keeps those values. **(minified)** tldraw uses a similar test ([Other pen-aware web apps](../build-a-pen-web-app/related-projects.md)). Worth comparing with what the [Mac probe](../build-a-pen-mac-app/probe.md) finds.
-* **Trackpad rotation.** Chromium gives pages no rotate gesture, so the main process forwards Electron's macOS `rotate-gesture` event. **(code)**
+Read on 15 December 2026 from the Mac build of 1.0.0 (Electron 43.8.7, Chromium 150.0.7871.250, the versions the Windows build has), on an M4 Pro Mac mini with macOS 27.2.1 and a Wacom Cintiq 24 Touch.
+
+### No native pen code
+
+**Pointer events are the only pen source on the Mac.** The app holds no native add-on and no helper program of its own: only Electron's helpers and the Squirrel updater. The WinTab readers, both history recoveries and the side-button relay all return early unless the platform is Windows. **(code)** So on the Mac nothing recovers a lost sample, and no `[moko-tablet]` line is written.
+
+### About 60 samples a second
+
+macOS merges mouse and pen moves before an app sees them, unless the app calls `NSEvent.setMouseCoalescingEnabled(false)`. That name does not appear anywhere in Moko's Electron framework or its main executable, so merging stays on. **(code)**
+
+The [Mac probe](../build-a-pen-mac-app/probe.md) measured what that costs, in its own AppKit app on this Cintiq: about 58 events a second with merging on and 115 with it off ([results](https://github.com/TheSevenPens/codex-macpendemo-1/blob/main/probe/results/session.md)). Moko should therefore get about half the samples it could. `getCoalescedEvents()` cannot return the rest, because they are merged before Chromium receives them. This is worked out from the two findings; Moko's own rate was **not measured**.
+
+### Tablets that arrive as a mouse
+
+If a mouse-type press has a pressure other than 0 or 0.5, or any tilt, twist or tangential pressure, Moko treats it as a tablet and keeps those values. **(minified)** tldraw uses a similar test ([Other pen-aware web apps](../build-a-pen-web-app/related-projects.md)).
+
+Chromium's source at this version shows how such an event can happen ([render_widget_host_view_cocoa.mm](https://github.com/chromium/chromium/blob/150.0.7871.250/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm), [web_input_event_builders_mac.mm](https://github.com/chromium/chromium/blob/150.0.7871.250/components/input/web_input_event_builders_mac.mm)):
+
+* Each web view remembers one pointer type. Only a tablet **proximity** event sets it to pen or eraser.
+* Any ordinary mouse or trackpad event sets it back to mouse.
+* A pen move or press carries pressure, tilt and rotation, but **does not change the remembered type.**
+
+So if the view missed the proximity event, or a mouse moved while the pen stayed in range, the pen's events say `pointerType: "mouse"` and still carry real pressure. That this is why Moko added the test is our reading; its code does not say.
+
+The workaround has two limits **(minified)**:
+
+* **The eraser is lost.** Chromium learns about the eraser from the same proximity event, so Moko sets `eraser: false` on this path, and an eraser end would paint.
+* **It is decided once, at the press.** A press with exactly 0 or 0.5 pressure and no tilt or twist stays a mouse for the whole stroke.
+
+When the type is right, the eraser works as on Windows: Chromium reports `button` 5 and `buttons` 32, which Moko already handles.
+
+### Pressure steps
+
+Chromium passes `NSEvent.pressure` through unchanged. **(Chromium source)** Moko's log held one pen press, with five pressures: 0.467, 0.486, 0.482, 0.506 and 0.522. All five are multiples of 1/255, to the three decimals logged. **(measured, one press)** That agrees with the roughly 1/255 steps the Mac probe saw in AppKit, so the coarse steps are already there before Chromium.
+
+### Other Mac-only handling
+
+* **A button that drops out mid-stroke.** If a captured pointer reports no buttons during a drag, Moko keeps the stroke going for up to 50 ms before ending it. **(minified)**
+* **Control-click** becomes a right click, including its moves and coalesced events. **(minified)**
+* **Trackpad.** Two fingers pan; a pinch, or scrolling with Option or Command, zooms. On Windows the wheel zooms. **(minified)**
+* **Trackpad rotation.** Chromium gives pages no rotate gesture, so the main process forwards Electron's macOS `rotate-gesture` event. **(code)** The page ignores the first 3 degrees, and a preference turns it off. **(minified)**
+* **Picking a color outside the canvas.** The Alt-drag picker starts `moko-color-picker.exe` on every platform, and the Mac app does not contain it, so it should fail with an error message. **(code, not tried)** The color picker's separate *Screen* button uses the browser's `EyeDropper`, which Chromium builds on macOS's `NSColorSampler`.
+* **Floating documents** are child windows, which macOS moves with their parent. Moko unlinks them while the main window is dragged and links them again afterwards. **(code)**
+* **Shortcuts.** Hide and Minimize move to Control-Command-H and Control-Command-M, because Command-H and Command-M are painting commands. **(code)**
+
+### The app itself
+
+| What | Value |
+| --- | --- |
+| Bundle | `co.cubebrush.moko`, universal (Intel and Apple silicon), macOS 12 or later |
+| Signing | Developer ID, hardened runtime, notarized; not sandboxed, not the App Store |
+| Entitlements | `allow-jit` and `allow-unsigned-executable-memory` only |
+| Documents | Owns `.moko`; also opens PSD, PSB, PNG, JPEG and TIFF |
+| Quick Look | No extension, so no `.moko` previews in Finder |
+| Data | `~/Library/Application Support/Mokobrush`, with the log in `logs/app.log` |
+| Updates | Squirrel.Mac, whole downloads; only in a copy signed by Cubebrush |
+
+`Info.plist` has camera, microphone, audio capture and Bluetooth messages, but they are generic ("This app needs access to..."), and the page's code never asks for a camera, microphone, Bluetooth, USB or HID device.
+
+### Still open
+
+These need a person with the pen, or a second machine: which `pointerType` the Cintiq gives and how often it is wrong, the eraser end, the side buttons, hover, barrel rotation, touch on the Cintiq, mapping across two displays, an iPad over Sidecar, and which permission prompts appear. They are listed in [issue 167](https://github.com/TheSevenPens/devnotes/issues/167).
 
 ## Electron and Chromium settings
 
@@ -105,7 +166,8 @@ Moko is built to explain its own input failures from a user's log, without askin
 4. **Fuse sources by time, then verify.** Position from one source, pressure from another, matched by timestamp, and a mapping trusted only after it has matched real samples.
 5. **The first and last samples need care:** the start-of-stroke pressure spike and a slow release are both visible.
 6. **Pen buttons are a weak spot.** Test them on several brands, with Windows Ink on and off.
-7. **Build diagnostics into the product:** small, private, rate-limited, with named reasons.
+7. **On macOS, do not trust `pointerType` alone.** A pen can arrive as a mouse with real pressure, and then the eraser cannot be told from the tip.
+8. **Build diagnostics into the product:** small, private, rate-limited, with named reasons.
 
 ## Sources
 
