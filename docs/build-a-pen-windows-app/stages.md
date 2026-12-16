@@ -100,6 +100,8 @@ Test each control there, outside the app, then in the app. Galleries catch layou
 
 ## The brief
 
+> **From December 2026, every run starts from [the foundation](foundation.md)** (decided after [devnotes #148](https://github.com/TheSevenPens/devnotes/issues/148)). The foundation is not built yet; until it is released, this brief cannot be issued. Its changes are marked *Foundation* below.
+
 Make a brief as the [brief template](../build-a-pen-web-app/specs/brief-template.md) says, with this text in place of the template's. The placeholders are the template's; `{{APP_REPO}}` is the new repository, which Seven creates before the run.
 
 | Placeholder | This run |
@@ -133,7 +135,7 @@ The guide teaches how to build pen-aware painting apps, and it is written for AI
 
 ### This run
 
-A **fresh run**: stages 0, 1, 2A and 2B, in order, then final qualification, in the app repository, which is empty except for what Seven put there. Do not reuse any web app's code, your own included: the point is to build from the guide's text.
+A run **from the foundation**: stages 0, 1, 2A and 2B, in order, then final qualification, in the app repository. *Foundation:* the repository starts with a copy of [the foundation](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app/foundation): a working app around the drawing engine (the shell, WinPenKit input with its selection and diagnostics, documents, undo storage, files, the acceptance and benchmark runners) with a stand-in brush. Use its supplied parts unchanged, and replace its baselines only as that page says. Everything behind its engine interfaces is yours to build from the guide's text: do not reuse any web app's code, your own included.
 
 **The goal: a complete app, meeting every criterion, with high performance, in about two hours of work.** The last Windows run took most of a day and did not finish ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)). A run that meets this goal becomes the basis for the Windows reference painting app ([devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117#issuecomment-7732603468)). Two hours is a target, not a limit: keep going if you pass it, and say where the time went. **Speed is never traded for time.** Every speed limit stays as the guide gives it; a run that is fast to build but fails the speed gate has not met the goal.
 
@@ -185,9 +187,9 @@ End each comment with the **running total** of elapsed time since the run began,
 
 **Stage 0: foundations** ([spec](https://docs.sevenpens.com/devnotes/the-stages/specs/stage-0-foundations)).
 
-0A. **The solution, its checks, and input.** The repository in the Windows track's layout, WinPenKit as a submodule, `run-checks.ps1` (show it fails on a test made to fail), `LAUNCHER.md`, and `src/Pen.App.Stage0`. Then the sample format, live input through one API, the mapping through a view, recording, `--replay` and cancel.
+0A. **Accept the foundation.** *Foundation:* build it, launch the ordinary Release executable with no flags, and run [basic drawing acceptance](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app/basic-drawing-acceptance) with the stand-in brush. Report the **time to the first visible stroke**, the input API it chose, and the foundation's version. `run-checks.ps1` (show it fails on a test made to fail) and `LAUNCHER.md`.
 
-0B. **The rendering baseline.** The 4000 × 3000 document in tile bitmaps, shown through the view, the stand-in brush, small updates, the frame loop. The spec's checks, the speed gate with each graphics path, the baseline as the first row of the speed log, the tag `stage-0-done`.
+0B. **The rendering baseline.** Your engine behind the foundation's interfaces: the 4000 × 3000 document, shown through the view, small updates, your frame loop. Basic drawing acceptance again, then the spec's checks, the speed gate with each graphics path, the baseline as the first row of the speed log, the tag `stage-0-done`.
 
 **Stage 1: pen tester.**
 
@@ -198,8 +200,8 @@ End each comment with the **running total** of elapsed time since the run began,
 
 **Stage 2A: painter engine.**
 
-5. **The shell and the view.** Your app behind the Avalonia shell: implement `IShellApp`, add your canvas to the host, paint only on contacts the host owns. The view with every control, the pen under the tip in every view. C1 to C15 pass.
-6. **The documents and undo.** The document manager (several documents, one shown), the layer stack, the eraser, tile undo, the layer list, the long-session undo test.
+5. **The shell and the view.** *Foundation:* the shell and its host are already wired; check your engine behind them. Your app behind the Avalonia shell: implement `IShellApp`, add your canvas to the host, paint only on contacts the host owns. The view with every control, the pen under the tip in every view. C1 to C15 pass.
+6. **The documents and undo.** *Foundation:* the document manager and undo storage are supplied; keep or replace the storage baseline. The document manager (several documents, one shown), the layer stack, the eraser, tile undo, the layer list, the long-session undo test.
 7. **Pressure and the brush keys.**
 8. **Finishing 2A.** C1 to C15, the combined tests (two documents among them), the speed checks including PF8, the speed gate once, stage 1's checks again, the tag `stage-2a-done`.
 
@@ -238,3 +240,4 @@ You are on {{MACHINE}}. You can open windows and read the screen, so the app's `
 6. **`run-checks.ps1`** runs everything and exits 0, from a fresh clone (with `git submodule update --init`).
 7. **The review**: how specific it is, and how useful for improving the guide.
 8. **A real pen:** Seven, at the end. Say what you could not verify.
+9. **[Basic drawing acceptance](https://docs.sevenpens.com/devnotes/windows/build-a-pen-windows-app/basic-drawing-acceptance)**, on every stage's ordinary app, before any speed result counts. Report the build, the component tests, ordinary drawing, speed and the physical pen separately; a run that ends with acceptance failing says so first.

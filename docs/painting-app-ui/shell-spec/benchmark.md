@@ -85,11 +85,13 @@ Each runs on a fresh window: nothing carried over from the one before. Each star
 Every number is defined once, here, so results from different apps and platforms mean the same thing.
 
 * **Frame interval:** the time between one frame and the next, as the platform's own frame callback reports it (`requestAnimationFrame` on the web; `TopLevel.RequestAnimationFrame` in Avalonia). **The first interval of each part is kept.** Frame times and the app's work must be on one clock, to tell which work fell in which frame. The web's frame time and `performance.now()` are. Avalonia's callback argument is not on the `Stopwatch` clock the app's work is timed with, so there a frame's time is when its callback ran, read from `Stopwatch`.
-* **Refresh period:** read, not assumed: the median interval of 90 idle frames before the first workload. Many pen displays run at 120 Hz or more.
-* **Late frame:** an interval longer than **1.5 refresh periods**.
+* **Monitor rate:** what the operating system reports for the display the window is on. Recorded, not used for judging.
+* **Idle callback period:** measured, not assumed: the median interval of 90 idle frames, **measured again before each workload**. Many pen displays run at 120 Hz or more. This is the cadence of the frame callback, not proof of when frames reached the screen.
+* **Late frame:** an interval longer than **1.5 idle callback periods** of that workload.
+* **When the two disagree.** If the idle callback period is more than 10% longer than the monitor's period, the trial records it as a **cadence warning** and the summary shows it beside the result. A trial can pass its late-frame rule and still carry the warning. In the second Windows run the idle callbacks ran at about 33 Hz on a monitor reporting 59 Hz: every one of 240 segments had a gap over 25 ms, and the runner, judging against 33 Hz, counted no late frames ([devnotes #148](https://github.com/TheSevenPens/devnotes/issues/148#issuecomment-7751630917)). A warning is not a pass: say what was found before calling the stage fast.
 * **App work:** the time the app's own code spends on a frame, which only the app can measure. It reports it to the shell ([the contract](contract.md#what-the-app-tells-the-shell)). A frame's work is the work that **started** inside its interval.
-* **Cause of a late frame:** **the app** if the app's work in that frame was longer than one refresh period; **below the app** if it was not (the time went to the framework, the browser, the compositor or the GPU); **unknown** if the app reports no work.
-* **Each second's mean work:** the mean of the app's work over each second of a part.
+* **Cause of a late frame:** **the app** if the app's work in that frame was longer than one idle callback period; **below the app** if it was not (the time went to the framework, the browser, the compositor or the GPU); **unknown** if the app reports no work.
+* **Each second's mean work:** the mean of the app's work over each second of a part, judged against the idle callback period.
 * **Pen-up cost:** the app's work in the first frame that starts after the pen lifts. If the app reports no work, the interval of the frame that contains the lift.
 * **Statistics:** median, 95th percentile (p95) and maximum of the intervals and of the work; the 99th percentile only where a part has 600 frames or more (otherwise it rests on too few).
 * **Memory:** where the platform shows it, before and after each trial, with what it covers (on the web, Chromium's JS heap only).
@@ -115,7 +117,7 @@ A trial is one run of a workload. It **passes** when, in every judged part:
 
 * every stroke passes its proof of work, and hovering added nothing;
 * there is **no late frame**;
-* no second's mean app work is longer than one refresh period;
+* no second's mean app work is longer than one idle callback period;
 * every pen-up cost is under **150 ms**.
 
 **How many trials** ([Implementation order and testing](../../build-a-pen-web-app/specs/implementation-order.md#which-checks-to-run-when)):
@@ -127,7 +129,7 @@ Never raise a limit, and never run again until a run happens to pass. Keep every
 
 ## The result file
 
-One JSON file per run, the same shape on every platform (`"schema": "pen-bench-result/1"`). Commit it with the run, in `bench-results/`, named by stage and date.
+One JSON file per run, the same shape on every platform (`"schema": "pen-bench-result/1"`). *December 2026:* the `refresh` and `idleCallback` fields below follow the new per-workload definition; the web and Avalonia runners still write the old single `refresh` (`hz`, `periodMs`) until they are updated, which will make this `pen-bench-result/2`. Commit it with the run, in `bench-results/`, named by stage and date.
 
 ```
 {
@@ -141,7 +143,7 @@ One JSON file per run, the same shape on every platform (`"schema": "pen-bench-r
     "framework": { "name", "version", "headless" },         // browser, or Avalonia and .NET
     "graphics": { "backend", "vendor", "driver" },           // WGL, ANGLE, Vulkan, Metal, software...
     "gpuKind": "integrated" | "dedicated" | "software" | "not reported: ...",
-    "refresh": { "hz", "periodMs", "source" },
+    "refresh": { "monitorHz", "monitorPeriodMs", "source" },  // what the OS reports
     "displayScale", "window": { "width", "height" },
     "power",                                                 // plan or battery, where seen
     "buildType",                                             // Release, Debug, as served
@@ -150,6 +152,7 @@ One JSON file per run, the same shape on every platform (`"schema": "pen-bench-r
   },
   "workloads": [{
     "id", "label", "recording", "passed",
+    "idleCallback": { "periodMs", "lateLimitMs", "intervals": [...], "cadenceWarning" },  // measured before this workload
     "trials": [{
       "trial", "passed", "failures": [...],
       "revisionReported", "appWorkReported", "heap",

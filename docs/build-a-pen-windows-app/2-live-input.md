@@ -137,6 +137,8 @@ The web's I1 to I13 apply, with Windows events in place of Pointer Events. Run t
 * **Injected:** synthetic pen input through `InjectSyntheticPointerInput` reaches the Avalonia Pointer session ([Pointer injection](../pen-input-on-windows/pointer-injection/README.md)). It does **not** reach Wintab. A replacement `wintab32.dll` next to the app's `.exe` can feed Wintab packets from a test ([Injecting Wintab input](../pen-input-on-windows/pointer-injection/wintab.md)); that is optional, for a test machine only, and not part of what the agent must build.
 * **Real pen:** Wintab, by a person, at the end.
 
+**Selected is not delivered.** Record, for every run of these checks, the selected API and the actual source of the samples. In the second Windows run, ordinary startup on Seven's PC chose Wintab, injection forced Avalonia Pointer, and replay bypassed the session, so nothing showed that the default API delivered a sample, and the pen drew nothing ([devnotes #148](https://github.com/TheSevenPens/devnotes/issues/148#issuecomment-7751585366)).
+
 | Check | What it tests | How |
 | --- | --- | --- |
 | I1 | 110 injected pen points arrive as 110 samples at the document positions aimed at, within 0.01 document pixel. Report three positions for each point separately: where the test aimed, where Windows delivered it, and where the app mapped it (see below) | Injected |
@@ -150,8 +152,9 @@ The web's I1 to I13 apply, with Windows events in place of Pointer Events. Run t
 | WI1 (`L2.recording-subpixel`, `L3.conversion-snap`) | Recorded points keep their fractions, and converted points do not land on whole device pixels | Replayed |
 | WI2 (`L3.conversion-lossless`) | The conversion keeps the stroke's shape: the mean turn angle between segments is the same in and out | Replayed |
 | WI3 (`L3.origin-tracks-window`) | After the window moves by (37, 23) device pixels, points still land on the same document pixels | Replayed, window moved by the test |
-| WI4 | A stroke that starts on the canvas and crosses a dock keeps all its points; a touch-down over a dock starts no stroke | Replayed |
-| WI5 | Switching API mid-session (Wintab ↔ Avalonia Pointer) leaves no stroke open and the next stroke draws | Replayed, with the session switched by the test |
+| WI4 | A stroke that starts on the canvas and crosses a dock keeps all its points; a touch-down over a dock starts no stroke. **Through to the pixels:** the stroke's ink is rasterized, composited and clipped correctly at every edge, on pages of 1, 63, 64 and 65 px, 301 × 205, 1001 × 777 and 4000 × 3000, with dab centers wholly outside the last partial tile, for every brush at its smallest, default and largest size, in transformed views. Include the second Windows run's crash: a 32 px dab at (4023, 1500) on a 4000 × 3000 page | Replayed, and drawn |
+| WI5 | Switching API mid-session (Wintab ↔ Avalonia Pointer) leaves no stroke open, and **the next stroke arrives through the newly selected live session** and draws | Replayed and injected, with the session switched by the test |
+| WI7 | The ordinary app, started with no flags, draws on **the API its settings choose**. The app shows the selected API and the actual source of the last sample; when the selected API sends nothing, it says so on screen and falls back without losing or doubling the first stroke | [Basic drawing acceptance](basic-drawing-acceptance.md), plus Seven with a real pen on the default API |
 | WI6 (`L0.gesture-query`) | The window answers the gesture query as designed, over the canvas and over a dock | No pen: the test sends the message |
 
 **Injection rounds positions.** Windows' pointer injection carries positions in its own units (HIMETRIC, hundredths of a millimetre) and rounds them, so an injected point can arrive hundredths of a pixel from where it was aimed, before the app has done anything. In the first Windows run all 110 points arrived, yet some missed I1's 0.01 pixel at arbitrary targets, while the app's own conversion, tested by replay, was exact to 2 × 10⁻¹³ pixel. So:
