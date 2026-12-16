@@ -16,7 +16,7 @@ description: What the Mac agent run changed in the painting app's interface afte
 ## The short version
 
 * **In the spec and the Avalonia shell now** ([the pull request](#where-this-lands)): docks the artist resizes, the brush settings flyout grouped by task with its preview pinned, DYN and the dynamics popup, smoothing as a mode and an amount on one row, the new color head with a color flyout for each swatch, the blend mode and opacity on each layer row as buttons, deeper indents and a clear drop into a group, the pen's eraser shown as the current brush, and six icons.
-* **The next Windows app run's work** ([the task issue](#where-this-lands)): everything behind those controls (the dynamics themselves, the smoothing modes, the blend preview, moving into groups, the eraser override) and the Mac app's tool behaviour that Seven checked on the Cintiq.
+* **The next Windows app run's work** ([devnotes #173](https://github.com/TheSevenPens/devnotes/issues/173)): everything behind those controls (the dynamics themselves, the smoothing modes, the blend preview, moving into groups, the eraser override) and the Mac app's tool behaviour that Seven checked on the Cintiq.
 * **Not adopted**: nothing the Mac app changed was rejected. Two Mac details stay Mac-only because they are the platform's (the menu bar, ⌘ keys), as the spec already said.
 
 ![The Avalonia shell after these changes: gear in the Brush options header, DYN on Size and Opacity, Paint / erase below them, the new color head and the smaller wheel](images/avalonia-shell-2B-dark.png)
@@ -114,5 +114,5 @@ The vector-editing changes themselves are covered by the vector editing work in 
 ## Where this lands
 
 * **The spec and the Avalonia shell:** this page's pull request changes [the shell spec](README.md), [the contract](contract.md), `tokens.json`, `icons.json` and [the Avalonia shell](../../build-a-pen-windows-app/reference-shell/README.md), with tests.
-* **The Windows painting app:** a task issue for a Codex run on Seven's PC, to bring the app behind the shell up to the Mac app.
+* **The Windows painting app:** [devnotes #173](https://github.com/TheSevenPens/devnotes/issues/173), a Codex run on Seven's PC to bring the app behind the shell up to the Mac app, with a real-pen session at the end.
 * **The Windows PenTester:** [devnotes #171](https://github.com/TheSevenPens/devnotes/issues/171), from the Mac run's pen tester and guided session.
