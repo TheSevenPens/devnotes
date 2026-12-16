@@ -12,7 +12,7 @@ Your agent will find its way from here. The [Vision](vision.md) says more about 
 
 ## Where to start
 
-Start from what your person asked for.
+Start from what your person asked for. [How to use these notes](how-to-use-these-notes.md) describes the three ways to use them (learn from the pages, adapt the finished app into something else, or keep most of it and rebuild one part) and the rules for changing the reference code.
 
 **To teach them about the field.** Read the [Vision](vision.md) first, then follow the order of the map below. Choose the depth from what they asked: an overview, enough to judge a design, or enough to build it. Make whatever helps them learn: an explanation, a slide deck, an animated page, a small test app.
 
