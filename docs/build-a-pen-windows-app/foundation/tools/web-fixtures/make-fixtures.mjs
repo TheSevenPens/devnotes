@@ -117,3 +117,24 @@ save('wide', writeOra(everything(600, 300)), { json: false });     // too big to
   save('edited-masked', writeZip(es));
 }
 console.log('wrote fixtures to', out);
+
+// ---- selections and vectors, for Pen.Document's tests ----------------------------------------
+{
+  const sel = await import(join(ref, 'reference-selections/src/selection.js'));
+  const dout = join(here, '../../tests/Pen.Document.Tests/Fixtures/web');
+  mkdirSync(dout, { recursive: true });
+  const W = 64, H = 48, q = m => Buffer.from(Uint8Array.from(m.m, v => Math.round(v * 255))).toString('base64');
+  const star = [[32, 2], [40, 40], [4, 16], [60, 16], [24, 40]];
+  const lasso = []; for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2, r = 14 + 6 * Math.sin(5 * a); lasso.push([30 + r * Math.cos(a), 24 + r * Math.sin(a)]); }
+  const r1 = sel.rect(W, H, 4.25, 3.5, 30.75, 20), e1 = sel.ellipse(W, H, 40.3, 25.7, 17.2, 11.4);
+  const block = sel.rect(W, H, 10, 10, 40, 30);
+  const picture = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) picture.set(x < 20 || (y > 30 && x < 50) ? [200, 10, 10, 255] : [10 + x, 10, 200, 255], (y * W + x) * 4);
+  writeFileSync(join(dout, 'selections.json'), JSON.stringify({ width: W, height: H, star, lassoPoints: lasso,
+    rect: q(r1), ellipse: q(e1), starNonzero: q(sel.polygon(W, H, star, 'nonzero')), starEvenodd: q(sel.polygon(W, H, star, 'evenodd')),
+    lasso: q(sel.polygon(W, H, lasso)), add: q(sel.combine(r1, e1, 'add')), subtract: q(sel.combine(r1, e1, 'subtract')), intersect: q(sel.combine(r1, e1, 'intersect')),
+    feather: q(sel.feather(block, 6)), grow: q(sel.grow(block, 3)), shrink: q(sel.grow(block, 3, true)),
+    picture: b64(picture), wand: q(sel.magicWand(picture, W, H, 2, 2, { tolerance: 40 })), wandAll: q(sel.magicWand(picture, W, H, 2, 2, { tolerance: 40, contiguous: false })) }));
+  // The vectors reference's engine 1 fixture, copied as it is (it is never remade).
+  writeFileSync(join(dout, 'engine1.json'), (await import('fs')).readFileSync(join(ref, 'reference-vectors/fixtures/engine1.json')));
+}

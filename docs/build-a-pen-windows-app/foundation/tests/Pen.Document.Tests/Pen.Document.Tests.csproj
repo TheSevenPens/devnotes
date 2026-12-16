@@ -11,4 +11,7 @@
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/Pen.Document/Pen.Document.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

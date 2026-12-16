@@ -213,7 +213,9 @@ public static class OraWriter
 
         static void Extras(LayerNode n, List<KeyValuePair<string, string?>> attrs)
         {
-            foreach (var (k, v) in n.UnknownAttributes) attrs.Add(A("pw:" + k, v));
+            // A content codec's own attributes win over a kept copy of the same name.
+            foreach (var (k, v) in n.UnknownAttributes)
+                if (!attrs.Any(a => a.Key == "pw:" + k)) attrs.Add(A("pw:" + k, v));
         }
 
         string WriteNode(LayerNode n, IList<LayerNode> kids, int i, string ind)

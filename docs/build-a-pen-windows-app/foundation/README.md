@@ -8,10 +8,10 @@ dotnet test Pen.Foundation.slnx
 
 | Project | What it is |
 | --- | --- |
-| `src/Pen.Document` | The document model: layer pixels and masks (sparse, copy-on-write tiles), the layer tree and its layer contract, undo history, open documents and tabs, and the exact reference compositor |
-| `src/Pen.OpenRaster` | The file format ([page 15](../../build-a-pen-web-app/documents/15-the-file-format.md)) and saving ([Files and autosave](../4-files-and-autosave.md)): zip, PNG, `stack.xml`, reading and writing, atomic saves, autosave and recovery |
-| `tests/Pen.Document.Tests` | Edges and partial tiles, copy-on-write, the layer contract, history, DC1–DC6 |
-| `tests/Pen.OpenRaster.Tests` | OR1–OR10, SV1–SV5, WF1–WF5, stage 4B's combined tests, and compatibility with the web reference's files |
+| `src/Pen.Document` | The document model: layer pixels and masks (sparse, copy-on-write tiles), the layer tree and its layer contract, undo history, open documents and tabs, the exact reference compositor, selection geometry, and vector strokes with their spatial index |
+| `src/Pen.OpenRaster` | The file format ([page 15](../../build-a-pen-web-app/documents/15-the-file-format.md)) and saving ([Files and autosave](../4-files-and-autosave.md)): zip, PNG, `stack.xml`, reading and writing, the vector layer codec, atomic saves, autosave and recovery |
+| `tests/Pen.Document.Tests` | Edges and partial tiles, copy-on-write, the layer contract, history, DC1–DC6, selections against the web selections reference, vector data and drawing against the vectors reference (VS12), the stroke index |
+| `tests/Pen.OpenRaster.Tests` | OR1–OR10, SV1–SV5, WF1–WF5, stage 4B's combined tests, compatibility with the web reference's files, and vector layers in the file |
 | `tests/Pen.OpenRaster.CrashHelper` | A process the WF5 test starts and kills in the middle of a snapshot |
 | `tools/web-fixtures` | Writes the compatibility files with the web reference: `node tools/web-fixtures/make-fixtures.mjs` |
 
@@ -23,10 +23,10 @@ dotnet test Pen.Foundation.slnx
 | --- | --- | --- |
 | 0–2B | `TiledPixels` for layers and undo snapshots, `UndoHistory` with `PixelsCommand`, `Workspace` with one document | Strokes, dabs, rendering, the frame loop |
 | 3A | `LayerDocument`, `GroupLayer`, `AdjustmentLayer`, masks, clipping flags, `LayerCommands`; `ReferenceCompositor` as the oracle its own compositor is tested against | The fast compositor, its caches, live-stroke preview |
-| 3C | `Mask` as the selection's storage (`OpenDocument.Selection`), `MaskCommand` | Selection tools, fill, transforms |
+| 3C | `Mask` as the selection's storage (`OpenDocument.Selection`), `MaskCommand`, `Selections` (shapes, lasso, combine, feather, grow, magic wand, marching-ants outline), `Affine` | Selection tools and their on-canvas handles, fill, the transform tool and its resampling |
 | 4A | `Workspace`, `OpenDocument` (view, history, selection, unsaved state), the memory budget | The tabs and dialogs |
 | 4B | `DocumentFiles` (Save, Save as, Open, recovery), `Autosaver` with `AutosaveInstance`, `OraWriter`, `OraReader` | The menus, the recovery dialog, progress in the status bar |
-| 5A–5B | `ContentLayer` and a codec for vector layers | Vector strokes, fitting, erasing, editing |
+| 5A–5B | `VectorStroke`, `VectorData` (the data file), `VectorDrawing` (engine 1's dabs, as the oracle), `VectorLayer`, `VectorLayerCodec`, `StrokeIndex` | Fitting pen input to curves, the vector eraser, editing, live drawing and its speed |
 
 ## The document model (`Pen.Document`)
 
@@ -50,6 +50,10 @@ dotnet test Pen.Foundation.slnx
 
 **The compositor oracle.** `ReferenceCompositor` is a port of the web compositing reference, operation for operation, with the same float and double steps. It gives the web reference's picture exactly (checked on the compatibility files). It is slow on purpose and is not the app's compositor. Use it to test yours, within the tolerance the stage allows, and as the file library's default renderer for `mergedimage.png`.
 
+**Selections.** A selection is a `Mask` (0 to 255 per pixel). `Selections` makes and changes them, ported from the web selections reference and checked against it: rectangles with fractional edges (exact area), ellipses, polygons and lassos with either fill rule (4 × 4 supersampled), add, subtract and intersect, invert, feather, grow and shrink, flood fill and the magic wand (contiguous or not), and `Outline`, the loops along pixel edges for marching ants. `Affine` is the transform tool's matrix: move, scale, turn and flip about a pivot, exact for quarter turns, with `Then` and `Invert`.
+
+**Vector strokes.** `VectorStroke` is an immutable record of cubic Bézier anchors with pressure and dab distance, as the web vectors reference saves them. Positions along it, lengths, `Measure` and `Polyline` are ported from there. `VectorData` is the layer's data file: the same key order and number format as the web, so the same strokes give the same bytes. A newer format throws `NotSupportedException`. `VectorDrawing` is engine 1: dabs at fixed distances with randomness from the seed and dab number only, drawn to an alpha buffer. It draws the vectors reference's engine 1 file to within one level in 255 (VS12). An app with a faster renderer tests against it. `VectorLayer` is a `ContentLayer` holding an immutable stroke list. `StrokeIndex` is a grid over segments that answers which segments may be under a box, an eraser path or a point, and which stroke is nearest. It is updated per stroke.
+
 ## The file format (`Pen.OpenRaster`)
 
 `OraWriter.Write(snapshot, stream, options)` and `OraReader.Read(bytes, options)` are a port of the web documents reference (`ora.js`). Each file is valid OpenRaster, with the app's own namespace for everything OpenRaster lacks and a fallback for each. `mergedimage.png` is the picture as the app shows it. Unknown layer types are kept byte for byte. A damaged file is refused with a message, never opened in part. Its PNG and zip code are written by hand, so pixels round-trip exactly and the bytes come out the same every time.
@@ -57,7 +61,8 @@ dotnet test Pen.Foundation.slnx
 * **The same files as the web app.** A document built here writes the web reference's `stack.xml` character for character, with the same pictures. A file the web reference wrote reads to the same tree, pixels, warnings and rendered picture. Opened and saved unchanged, it gives back the same bytes.
 * **Only what changed.** Pass the same `OraWriteCache` to every save of a document. Layers, masks and fallbacks whose version has not changed are not encoded again, and a file opened with the cache keeps its bytes when saved.
 * **A faster compositor** plugs in as `IPictureRenderer` (the whole picture, and a group's own coverage for clipping fallbacks).
-* **New layer kinds** plug in as `IContentLayerCodec`: it writes its own files and attributes, and must be deterministic.
+* **New layer kinds** plug in as `IContentLayerCodec`: it writes its own files and attributes, and must be deterministic. If its data is from a later version, it throws `NotSupportedException` and the layer is kept as a foreign layer, locked and unchanged.
+* **Vector layers** use `VectorLayerCodec`: `pw:type="vector"`, the strokes in `data/vector-N.json` named by `pw:data`, the layer's picture in `src`. Register it with `new ContentCodecs().Add(new VectorLayerCodec())` in `OraReadOptions`, `OraWriteOptions` or `DocumentFiles`.
 
 `DocumentFiles` puts it together for an open document. `SaveAsync` takes the snapshot at once, then encodes and writes on the thread pool through `AtomicFile`: a temporary file in the same folder, flushed to the disk, then `File.Replace`. It runs one save at a time per document, marks the document saved at the step where the save began, refuses to replace a file changed elsewhere unless told to, and removes the autosave snapshot. `OpenAsync` reads a file, or brings it forward if it is already open. `OpenRecovered` opens autosave snapshots as unsaved, under their old names and paths.
 
@@ -65,4 +70,4 @@ dotnet test Pen.Foundation.slnx
 
 ## Not here yet
 
-Selection geometry (3C), and vector stroke records with their codec and a spatial index (5A, 5B), come in the next change. The other foundation work, in [devnotes #164](https://github.com/TheSevenPens/devnotes/issues/164), adds the shell, pen input, the acceptance and benchmark runners, and the stand-in brush to this solution.
+Vector fitting, the vector eraser's cutting and the editing operations are still the agent's (stage 5's pages and the vectors reference). A vector layer's coloured picture is drawn by the app: `VectorDrawing` gives coverage only. The other foundation work, in [devnotes #164](https://github.com/TheSevenPens/devnotes/issues/164), adds the shell, pen input, the acceptance and benchmark runners, and the stand-in brush to this solution.

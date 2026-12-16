@@ -350,8 +350,11 @@ public static class OraReader
         {
             var picture = Place(c.Attr("src")!, c);
             ContentLayer layer;
-            try { layer = codec.Read(new ReadContext(this, c, name, picture)); }
+            var ctx = new ReadContext(this, c, name, picture);
+            try { layer = codec.Read(ctx); }
             catch (FormatException e) { throw new OraFormatException($"The {type} data of \"{name}\" is damaged ({e.Message}).", e); }
+            // Data from a later version of the codec: keep the layer whole, as an unknown type is kept.
+            catch (NotSupportedException) { ReadForeign(c, name, type, out_); return; }
             if (SrcEditedElsewhere(c))
             {
                 _warnings.Add($"\"{name}\" was painted on in another app. Its {type} data is kept unchanged; the other app's picture is in the hidden layer \"{name} (edited elsewhere)\" above it.");
@@ -359,6 +362,7 @@ public static class OraReader
             }
             layer.Name = name;
             Settings(layer, c);
+            layer.UnknownAttributes.RemoveAll(a => ctx.Asked.Contains(a.Key));   // the codec's own, written again by it
             layer.Blend = BlendOf(c);
             layer.Mask = MaskOf(c);
             layer.Clip = Own(c, "clip") == "true";
@@ -371,7 +375,8 @@ public static class OraReader
             public int DocumentWidth => r.W;
             public int DocumentHeight => r.H;
             public string Name => name;
-            public string? Attribute(string local) => r.Own(el, local);
+            public readonly HashSet<string> Asked = [];
+            public string? Attribute(string local) { Asked.Add(local); return r.Own(el, local); }
             public byte[] File(string n) => r.FileBytes(n);
             public IPixelSource Picture => picture;
             public int FileFormatVersion => r._version;
