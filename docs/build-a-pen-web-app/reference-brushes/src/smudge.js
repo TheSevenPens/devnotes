@@ -17,6 +17,11 @@
 //           everything fresh each dab (short smears), near 1 drags color a long way.
 // A blender also mixes some of the brush color into what it carries (wet paint).
 //
+// mode: 'smear' (the default) carries the patch as it is, so streaks and edges travel.
+// 'dulling' (Krita's Dulling smudge) carries one color: the average of what is under the
+// dab, weighted by the dab's coverage, and puts it down flat. Edges blur into that average
+// instead of being dragged. It looks like oils, and costs one color instead of a patch.
+//
 // Mixing is done on premultiplied values. That way smudging paint into a transparent area
 // drags color and alpha together, and never darkens it: transparent pixels have no
 // color to mix in.
@@ -33,8 +38,8 @@ export class SmudgeBrush {
   // sample: 'layer' picks up from the layer being painted; 'all' picks up from `source`,
   // a premultiplied Float32 picture of every visible layer (0..1), and puts paint on the
   // current layer only.
-  constructor({ strength = 1, length = 0.8, sample = 'layer', source = null, blend = 0, color = [0, 0, 0] } = {}) {
-    Object.assign(this, { strength, length, sample, source, blend, color });
+  constructor({ strength = 1, length = 0.8, sample = 'layer', source = null, blend = 0, color = [0, 0, 0], mode = 'smear' } = {}) {
+    Object.assign(this, { strength, length, sample, source, blend, color, mode });
   }
 
   begin(layer, x, y, radius) { this.layer = layer; this.radius = radius; this.carried = this.#sample(x, y); }
@@ -67,6 +72,16 @@ export class SmudgeBrush {
         for (let ch = 0; ch < 3; ch++) fresh[c + ch] = fresh[c + ch] * (1 - b) + col[ch] * b;
         fresh[c + 3] = fresh[c + 3] * (1 - b) + b;
       }
+    }
+    if (this.mode === 'dulling') {
+      // One color for the whole patch: the coverage-weighted average of what is under the dab.
+      const avg = [0, 0, 0, 0]; let total = 0;
+      for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+        const w = cover(x, y, this.radius, Math.round(x) - R + i, Math.round(y) - R + j); if (!(w > 0)) continue;
+        const c = (j * size + i) * 4; total += w;
+        for (let ch = 0; ch < 4; ch++) avg[ch] += fresh[c + ch] * w;
+      }
+      if (total > 0) for (let i = 0; i < fresh.length; i++) fresh[i] = avg[i % 4] / total;
     }
     return fresh;
   }

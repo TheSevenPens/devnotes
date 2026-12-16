@@ -217,6 +217,19 @@ None of this changes the picture. In the painter reference, the faster pencil da
 
 The pencil leaning 65° is still at or slightly over one frame here, so `run-stress.mjs` reports it as a failure on this machine, and the pen-up frame is close to the 150 ms limit; with a graphics card, the Gemini build measured 109 ms for the same kind of stroke. Of its remaining cost, the dabs take about 4 ms a frame and compositing about 6 ms; the rest is spent inside the browser after the page hands over the large changed area, most likely drawing it without a graphics card. Log the real numbers from a visible Chrome.
 
+## Many dabs a frame: batch them by region
+
+The reference places each dab and writes it into the tiles at once: one dab, all its tiles, then the next dab. When a frame holds many overlapping dabs (a fast stroke, dense spacing, [auto spacing](5-brush-engine.md#auto-spacing) on a big brush), every tile is visited once per dab that touches it, and each visit has its own setup: finding the tile, clipping, saving it for undo, marking it dirty.
+
+The other order is to **queue the frame's dabs, then walk each tile once**, putting down every queued dab that touches it, in the order they were placed. The picture is identical, because each pixel still gets its dabs in the same order. Only the bookkeeping is done once per tile instead of once per dab.
+
+* **Krita** does this on the CPU (`kis_brushop.cpp`). It renders dab masks on worker threads and queues them. It then splits the dirty area into rectangles that do not overlap and blits all the queued dabs into each rectangle, in order, with the rectangles in parallel. How often it does this adapts to how long rendering takes.
+* **Moko** gets the same effect on the GPU: it queues dabs and draws each run of them as one instanced draw into the stroke's per-tile targets (`draw(6, count)`: six vertices for a quad, one instance for each dab), not one draw per dab ([Moko's GPU canvas](../misc/moko-gpu-canvas.md)).
+
+With the guide's tiles, the CPU version is a list of dabs for each tile the frame touches. Rectangles that do not overlap can go to workers, because no two of them write the same pixel. Smudge cannot be batched this way, because each smudge dab reads what the dab before it wrote ([Smudge](painter-depth/8-smudge-and-mixing.md#why-it-cannot-use-the-stroke-mask)).
+
+The reference does not batch: PF8 passes without it. Do it when a profile of PF8 shows the per-dab tile bookkeeping, not the pixels, as the cost ([Do not optimize by guessing](#do-not-optimize-by-guessing)). Prove it with a pixel comparison: the same recording, batched and not, must give identical bytes.
+
 ## Symmetry: many small changes far apart
 
 Part 2 keeps one rectangle around everything that changed in a frame, and recomposites it. With one brush, that rectangle is about the size of the brush's movement, and nothing is wasted. With symmetry, the copies are far apart, and the rectangle around them is mostly untouched canvas: twelve radial copies of a 24-pixel brush, 1,000 pixels from the centre, make a 2,000 × 2,000 rectangle, 4 million pixels recomposited every frame for a few thousand that changed. The Gemini build measured 185 ms a frame (207 ms with a 64-pixel brush).
@@ -263,7 +276,7 @@ In the Gemini build these all measured well under a millisecond per frame at 225
 
 These were measured with default brush sizes. Dab placement stays cheap only while the dab code is written for big dabs too ([Big brushes](#big-brushes-the-worst-case-is-the-largest-size)).
 
-Keep them as the guide describes. Rewriting the surface for speed would lose the exact checks (S1 to S4, B1 to B11) for nothing, and caching the canvas rectangle would break the coordinate mapping (M2). Measure first, and change what the measurements point at.
+Keep them as the guide describes. Rewriting the surface for speed would lose the exact checks (S1 to S4, B1 to B13) for nothing, and caching the canvas rectangle would break the coordinate mapping (M2). Measure first, and change what the measurements point at.
 
 Before reaching for the GPU, read [Using the GPU](using-the-gpu.md): the picture already reaches the screen through it, and the rest is better measured first.
 

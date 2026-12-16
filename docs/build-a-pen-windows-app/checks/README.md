@@ -36,4 +36,4 @@ The manifest is generated, never edited by hand. To change a check, change its p
 
 ## What the list says today
 
-Generated December 2026: 424 rows. 19 supplied, 231 to port, 112 to write, 62 checklist items to review; 197 rows have at least one fault. The counts are in the file's `counts`, and change as pages and references do.
+Generated December 2026: 427 rows. 19 supplied, 234 to port, 112 to write, 62 checklist items to review; 200 rows have at least one fault. The counts are in the file's `counts`, and change as pages and references do.

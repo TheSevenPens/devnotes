@@ -21,6 +21,8 @@ const faults = [
     edits: [["this.sample === 'all' ? this.source[q + ch] : l.px[q + ch] / 255", 'l.px[q + ch] / 255']] },
   { check: 'SM5', file: 'src/smudge.js', what: "the blender's color never mixed in",
     edits: [['if (this.blend > 0) {', 'if (false) {']] },
+  { check: 'SM6', file: 'src/smudge.js', what: 'dulling mode ignored: the patch is carried as it is',
+    edits: [["if (this.mode === 'dulling') {", "if (false) {"]] },
   { check: 'DY1', file: 'src/dynamics.js', what: 'a pairing that replaces the setting instead of scaling it',
     edits: [['else out[setting] = (base[setting] ?? 1) * v;', 'else out[setting] = v;']] },
   { check: 'DY5', file: 'src/dynamics.js', what: 'each pairing applied to the base value in turn, so the last one on a setting wins',

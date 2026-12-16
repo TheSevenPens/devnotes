@@ -61,7 +61,8 @@ These change the dab from "stamp a color" to "move paint".
 
 * [The brush engine](../build-a-pen-web-app/5-brush-engine.md) places dabs by distance and separates opacity from flow. Moko does the same, at much denser spacing (1 to 10% of the tip, against the guide's 15%). That density only works because opacity is a cap. Moko's cap rises toward each dab's own opacity, the *wash* model the guide now describes and checks (B11).
 * [Dynamics, tips and textures](../build-a-pen-web-app/painter-depth/9-dynamics-tips-and-textures.md): Moko's dynamics are Photoshop's (control, jitter, minimum per setting). It also has **mip-filtered image tips**, which the chapter now covers (check TP1), following Moko.
-* [Smudge and mixing](../build-a-pen-web-app/painter-depth/8-smudge-and-mixing.md) mixes in RGB. Moko adds **pigment mixing** through Mixbox, and a brush that carries and runs out of paint.
+* Moko draws **small round dabs by exact area** (`roundPixelArea`), which [the brush engine](../build-a-pen-web-app/5-brush-engine.md#small-dabs-coverage-by-area) now does too (check B13).
+* [Smudge and mixing](../build-a-pen-web-app/painter-depth/8-smudge-and-mixing.md) now describes smearing and dulling. Moko's smudge is a smear: each dab samples the patch the previous dab left, swept along the direction of travel. The guide mixes in RGB. Moko adds **pigment mixing** through Mixbox, and a brush that carries and runs out of paint.
 * [Smoothing: what the artist feels](../processing-pen-data/smoothing-what-the-artist-feels.md): almost every default Moko brush has its stabilizer at 0.
 
 ## What it teaches

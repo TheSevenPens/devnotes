@@ -39,6 +39,15 @@ These numbers depend on the dab: SM2 uses a hard round dab of radius 3, moved on
 
 **A blender** is a smudge brush that, when it picks up, also mixes in some of the brush color, opaque. With a little, it tints what it drags; with a lot, it becomes a wet paint brush that blends as it paints (check SM5).
 
+## Smearing and dulling: what the brush carries
+
+The brush above carries a **patch**: a copy of the pixels under the dab, which keeps their detail. Streaks, edges and texture travel along the stroke. That is one of two models, and Krita offers both (`KisSmudgeLengthOptionData`):
+
+* **Smearing** carries the picture itself. Krita's version keeps no separate buffer: each dab copies the area under the *previous* dab to the new position, at smudge length × opacity, with subpixel positioning turned off so the copy lines up. Moko's smudge works the same way on the GPU: each dab samples the patch the previous dab left, at the previous position, with a few taps spread along the direction of travel (its `sweep`), so a fast stroke smears instead of jumping. The reference's patch is this model, with the patch kept as a buffer.
+* **Dulling** carries **one color**: the average of what is under the dab, weighted by the dab's coverage, put down flat. Edges blur into that average instead of being dragged, and detail is lost at once. It looks like oils pushed with a brush, and it is far cheaper: one color to carry and mix instead of a dab-sized patch.
+
+The reference has both (`mode: 'smear'`, the default, or `'dulling'`); strength, length, sampling and the blender work the same in each. SM6 checks that a dulling dab across a red and blue edge puts down one flat purple, while a smear dab keeps the red and the blue apart.
+
 ## Why it cannot use the stroke mask
 
 Part 2's brushes write **coverage** into a separate stroke mask, and the stroke is put into the layer only when the pen lifts. That works because a normal dab does not depend on the dabs before it: the end result is the stroke's coverage, painted once.
@@ -79,6 +88,7 @@ From the [brushes reference](../reference-brushes/README.md):
 | SM3 | Red smudged into transparency thins out, staying pure red | Color moved without its alpha, or mixed as straight color |
 | SM4 | Sampling the current layer picks up nothing from below; sampling all layers does, and paints on the current layer only | The sampling choice ignored |
 | SM5 | A blender mixes its color in, more further along | The blender's color never mixed |
+| SM6 | Dulling: one dab across a red and blue edge puts down one flat color, the average under it (128, 0, 128); smearing keeps the red and blue apart | Dulling carrying the patch after all |
 
 ## Things that go wrong
 

@@ -71,7 +71,7 @@ As well as stage 3's [known limitations](stage-3-painter-depth.md#known-limitati
 
 ## How it is checked
 
-1. **The guide's checks** for Part 3 pages 8 to 10 (SM1–SM5, DY1–DY5, TP1, ST1–ST2, SY1–SY2), at six display scales, script-made and trusted input; fault proofs; **every earlier part's checks again**.
+1. **The guide's checks** for Part 3 pages 8 to 10 (SM1–SM6, DY1–DY5, TP1, ST1–ST2, SY1–SY2), at six display scales, script-made and trusted input; fault proofs; **every earlier part's checks again**.
 2. **Tests that combine features:**
    * **Smudge only mixes:** smudging across a red and a blue area at any strength produces only colors on the way between them (in sRGB), never outside; strength 0 changes nothing; the color moves in the stroke's direction.
    * **Sampling:** with "current layer", smudging over paint on another layer picks up nothing; with "all layers", it picks it up and puts it on the current layer.

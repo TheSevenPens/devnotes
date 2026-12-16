@@ -354,6 +354,37 @@ export async function runSelfTest(app) {
       `100 Hz for 500 ms: ${on.n} dabs, alpha ${on.a.toFixed(3)}; rate 0: ${off.n} dab, alpha ${off.a.toFixed(3)}`);
   }
 
+  {
+    // Auto spacing: k·√diameter pixels. A 4 px dab every 1.6 px, a 100 px dab every 8 px,
+    // evenly, and still the same however the input is split.
+    const gapsFor = size => {
+      const b = new BrushEngine(new LayerStack(400, 200), { size, spacing: 'auto', minSizeFraction: 1 });
+      b.playStroke(synthetic.line(20, 100, 0, 300, { step: 3.7 }));
+      return { b, gaps: b.dabs.slice(1).map((d, i) => d.x - b.dabs[i].x) };
+    };
+    const small = gapsFor(4), big = gapsFor(100);
+    const one = new BrushEngine(new LayerStack(400, 200), { size: 30, spacing: 'auto' }); one.begin({ x: 10, y: 50, pressure: 0.5 }); one.add({ x: 210, y: 50, pressure: 0.5 }); one.end();
+    const many = new BrushEngine(new LayerStack(400, 200), { size: 30, spacing: 'auto' }); many.begin({ x: 10, y: 50, pressure: 0.5 });
+    for (let i = 1; i <= 200; i++) many.add({ x: 10 + i, y: 50, pressure: 0.5 }); many.end();
+    const invariant = one.dabs.length === many.dabs.length && one.dabs.every((d, i) => near(d.x, many.dabs[i].x, 1e-9));
+    check('B12', 'auto spacing: dabs every 0.8·√diameter px (1.6 px at 4 px, 8 px at 100 px), evenly, whatever the input split',
+      small.gaps.every(g => near(g, 1.6, 1e-9)) && big.gaps.every(g => near(g, 8, 1e-9)) && invariant,
+      `4 px: gaps ${Math.min(...small.gaps).toFixed(4)}..${Math.max(...small.gaps).toFixed(4)}; 100 px: ${Math.min(...big.gaps).toFixed(4)}..${Math.max(...big.gaps).toFixed(4)}; split-invariant ${invariant}`);
+  }
+  {
+    // Small dabs: the ink a dab puts down is the disc's true area, πr², wherever it lands
+    // within a pixel. The 1-pixel ramp puts down 46% too much at 1 px, and a different amount
+    // at each sub-pixel offset, which is what makes thin strokes shimmer.
+    let worst = 0;
+    for (const d of [1, 2, 3, 6]) for (const o of [0, 0.25, 0.37, 0.5]) {
+      const s = new Surface(20, 20); s.stampDab(10 + o, 10 + o * 0.6, d, [1, 1, 1, 1], 'over');
+      let ink = 0; for (let i = 3; i < s.px.length; i += 4) ink += s.px[i];
+      worst = Math.max(worst, Math.abs(ink - Math.PI * d * d / 4) / (Math.PI * d * d / 4));
+    }
+    check('B13', 'a small round dab puts down exactly its area in ink (πr²) at any sub-pixel position, at 1, 2, 3 and 6 px',
+      worst < 1e-6, `worst difference from πr²: ${(worst * 100).toFixed(4)}%`);
+  }
+
   // ---- Layer 6: live input, driven by script-made pointer events ---------------------------
   {
     const L = app.layers;

@@ -88,6 +88,17 @@ const drag = (brush, layer, x0, x1, y, r, strength) => { brush.begin(layer, x0, 
   check('SM5', 'a blender mixes its color into the paint it moves: blue into red gives purples, bluer further along the stroke, with no green',
     [early, late].every(p => p[0] > 0 && p[2] > 0 && p[1] === 0 && p[3] === 255) && late[2] > early[2], `3 px in: ${Array.from(early)}; 16 px in: ${Array.from(late)}`);
 }
+{
+  // Dulling: one dab across the red–blue edge puts down one flat color, the average under it
+  // (purple), where a smear dab puts down the red and blue it picked up, side by side.
+  const dab = mode => { const l = redBlue(); const b = new SmudgeBrush({ mode, length: 0 }); b.begin(l, 20, 6, 4); b.dab(20, 6, 1); return l; };
+  const dull = dab('dulling'), smear = dab('smear');
+  const inner = l => { const out = []; for (let y = 5; y <= 7; y++) for (let x = 19; x <= 21; x++) out.push(l.px.slice((y * l.w + x) * 4, (y * l.w + x) * 4 + 4)); return out; };
+  const spread = px => Math.max(...[0, 1, 2, 3].map(ch => Math.max(...px.map(p => p[ch])) - Math.min(...px.map(p => p[ch]))));
+  const d = inner(dull), m = inner(smear), mid = d[4];
+  check('SM6', 'a dulling dab across a red–blue edge puts down one flat color, the average under it; a smear dab keeps the red and the blue apart',
+    spread(d) <= 1 && Math.abs(mid[0] - mid[2]) <= 30 && mid[1] === 0 && spread(m) > 200, `dulling: middle ${Array.from(mid)}, spread ${spread(d)}; smear: spread ${spread(m)}`);
+}
 
 // ---- page 9: dynamics, tips and textures ------------------------------------------------------
 {

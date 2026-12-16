@@ -70,6 +70,8 @@ Clip Studio Paint has four levels, *None*, *Weak*, *Middle* and *Strong*, on its
 
 The edge is centred on the circle's edge, so the brush keeps its size at every level. **Anti-aliasing is not hardness:** hardness (above) is a soft falloff *inside* the brush, for an airbrushed look; anti-aliasing is only how the very edge meets the pixel grid. A hard brush with anti-aliasing at None is the sharpest edge there is.
 
+For small dabs, Medium can be done exactly: [Small dabs: coverage by area](../5-brush-engine.md#small-dabs-coverage-by-area) gives each pixel the true share of the disc. The stage 1 reference does this below 16 px (B13); the painter reference still uses the one-pixel ramp.
+
 It belongs to each brush, and applies to the round brush and the eraser. The pencil keeps its own grainy edge, and the airbrush is soft by nature.
 
 **Checks:** AA1, a 1 px dab on a pixel's centre at None sets exactly that pixel, and a 7 px dab sets only whole pixels; AA2, the number of partly covered pixels at the edge of a 20 px dab is 0 at None and grows from Weak to Medium to Strong.
