@@ -1,0 +1,28 @@
+{
+ "width": 8,
+ "height": 8,
+ "paper": null,
+ "warnings": [
+  "\"Masked\" was changed in another app; its mask and clipping were applied to it there and are no longer separate."
+ ],
+ "picture": "AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//w==",
+ "children": [
+  {
+   "kind": "layer",
+   "name": "Masked",
+   "visible": true,
+   "opacity": 1,
+   "blend": "normal",
+   "clip": false,
+   "isolated": null,
+   "locked": false,
+   "alphaLock": false,
+   "maskEnabled": true,
+   "adjust": null,
+   "foreign": null,
+   "mask": null,
+   "px": "AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//w==",
+   "children": null
+  }
+ ]
+}
