@@ -75,7 +75,7 @@ Pixels are premultiplied. When an 8-bit tile goes to the GPU as 16-bit floats, a
 | 8 GiB | 2.67 GiB | 4.5 GiB |
 | 4 GiB | 0.75 GiB | 1 GiB |
 
-**Integrated and unknown GPUs** (Intel, Apple): no ceiling. The budgets come out of system memory: all caches together take the smallest of an eighth of RAM, 40% of free RAM and about 5.6 GiB, and the GPU's share of that is capped at 4 GiB.
+**Integrated and unknown GPUs** (Intel, Apple): no ceiling. The budgets come out of system memory: all caches together take the smallest of an eighth of RAM, 40% of free RAM and about 5.6 GiB. The GPU caches are then sized from a fixed scale of 4 GiB (or the cache total, if smaller), not split 50/20/20/10 as above: tiles get 16% of the scale, recent undo pixels 18%, the zoomed-out pyramid half the tiles' share, and coarse levels and overview half the tiles' share (at least 256 MiB) plus 640 MiB. So the GPU total is about two thirds of the scale, not the whole of it.
 
 **Minified.** Moko counts every texture and buffer it creates. Four times a second, if the count is over the ceiling, it frees the GPU copy of undo pixels first, then cached views, then shrinks every tile budget by at least 10% a step (down to a sixteenth). It grows them back when usage falls below three quarters of the ceiling.
 
@@ -89,7 +89,7 @@ An older NVIDIA-only budget (`gpu-budget.cjs`, from `nvidia-smi`) is still offer
 
 Read from the Mac build of 1.0.0, with values from its log on an M4 Pro Mac mini (64 GB, macOS 27.2.1) with two 60 Hz displays.
 
-**The same renderer.** The brush bundle has no platform checks, so tiles, formats and dabs are as described above.
+**The same renderer.** The brush bundle has no platform checks, so tiles, formats and dabs are as described above. **Measured:** it is the same build, too. The Mac app's `sourceRevision` (387df808) and the hashes of its brush pack (`brushPack-*.js`, c2e8513f) and main bundle (`main-*.js`, 22108518) match the Windows install.
 
 **The adapter. Measured.** WebGPU reports vendor `apple`, architecture `metal-3`. Both optional features, `timestamp-query` and `float32-blendable`, are present, so strokes use 32-bit float buffers. Moko's device has `maxTextureDimension2D` 8192, `maxTextureArrayLayers` 2048 and 512 MiB buffers.
 
@@ -105,7 +105,7 @@ Read from the Mac build of 1.0.0, with values from its log on an M4 Pro Mac mini
 | of which recent undo pixels | 737 MiB |
 | Undo kept in RAM before it spills to disk | 918 MiB |
 
-So a 64 GB Mac gets a smaller GPU budget than an 8 GiB graphics card on Windows (2.67 GiB). Free memory is counted as free, inactive and purgeable pages, read from `vm_stat` when Electron's libuv is older than 1.52, because older versions report only unused pages.
+The GPU rows follow the rules under [GPU memory and undo budgets](#gpu-memory-and-undo-budgets) for integrated GPUs, with the 4 GiB scale: 16% of it for tiles, 18% for undo pixels, half the tiles for the pyramid, and half the tiles plus 640 MiB for the coarse levels. They do not grow with RAM, so a 64 GB Mac gets about the same GPU budget as an 8 GiB graphics card on Windows (2.67 GiB). Free memory is counted as free, inactive and purgeable pages, read from `vm_stat` when Electron's libuv is older than 1.52, because older versions report only unused pages.
 
 **Frame pacing. Code and measured.** The pacing for a second monitor is Windows only. Here both displays run at 60 Hz, and the log shows a median frame of 16.7 ms. A display with a different rate, or a 120 Hz MacBook, was not tested.
 
