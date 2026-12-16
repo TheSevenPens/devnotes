@@ -100,10 +100,10 @@ public sealed class SettingRow
     bool quiet, dragging;
     double min, max, step;
 
-    public SettingRow(string label, double value, double min = 0, double max = 100, double step = 1, string unit = "", Action<Phase, double>? onValue = null, Log? log = null)
+    public SettingRow(string label, double value, double min = 0, double max = 100, double step = 1, string unit = "", Action<Phase, double>? onValue = null, Log? log = null, double? labelWidth = null)
     {
         this.min = min; this.max = max; this.step = step;
-        Root = new Grid { Height = UI.S("controls.settingRow"), ColumnDefinitions = new ColumnDefinitions($"{UI.S("controls.settingLabel")},*,{UI.S("spacing.gap")},{UI.S("controls.numberField.width")},Auto"), Classes = { "row" } };
+        Root = new Grid { Height = UI.S("controls.settingRow"), ColumnDefinitions = new ColumnDefinitions($"{labelWidth ?? UI.S("controls.settingLabel")},*,{UI.S("spacing.gap")},{UI.S("controls.numberField.width")},Auto"), Classes = { "row" } };
         var lab = UI.Text(label, muted: true); lab.Classes.Add("row-label");
         Slider = new Slider { Minimum = min, Maximum = max, SmallChange = step, LargeChange = step * 10, Value = value, VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(Slider, label);
@@ -141,6 +141,16 @@ public sealed class SettingRow
     }
     double Snap(double v) => step > 0 ? Math.Round(Math.Round(v / step) * step, 6) : v;
     string Format(double v) => Snap(v).ToString(step < 1 ? "0.##" : "0", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Put a control at the row's right end, after the unit: the DYN button of a setting with dynamics.</summary>
+    public void AddTrailing(Control c)
+    {
+        Root.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        c.Margin = new Thickness(UI.S("spacing.gap"), 0, 0, 0); c.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(c, Root.ColumnDefinitions.Count - 1); Root.Children.Add(c);
+    }
+    /// <summary>The unit shown after the number, for a row whose unit changes with its mode.</summary>
+    public void SetUnit(string unit) { if (Root.Children.OfType<TextBlock>().LastOrDefault() is TextBlock u && Grid.GetColumn(u) == 4) u.Text = unit; }
 
     /// <summary>Show a value the app sent, without reporting it back; leave a field being typed in alone.</summary>
     public void Update(double value, double? newMin = null, double? newMax = null, double? newStep = null)
@@ -207,4 +217,69 @@ public sealed class Segmented
         }
     }
     public void Update(string value) { foreach (var (v, b) in buttons) b.SetPressed(v == value); }
+}
+
+/// <summary>
+/// The DYN button at the end of a setting row whose value a sensor can drive: "DYN" when no sensor is
+/// assigned, "DYN ✓" and pressed when one is. It opens the dynamics popup.
+/// </summary>
+public sealed class DynButton
+{
+    public Button Button { get; }
+    public DynButton(string label, Action onClick)
+    {
+        Button = new Button
+        {
+            Classes = { "flat", "dyn" }, Width = UI.S("controls.dynamics.button"), Height = UI.S("controls.height"), Padding = new Thickness(0),
+            FontSize = UI.S("text.small") - 1, FontWeight = FontWeight.SemiBold, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
+            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(UI.S("controls.height") / 2),
+        };
+        Button.Click += (_, _) => onClick();
+        Update(label, false, "");
+    }
+    public void Update(string label, bool active, string sensorName)
+    {
+        Button.Content = active ? "DYN ✓" : "DYN";
+        Button.Classes.Set("pressed", active);
+        Button.Foreground = active ? UI.P["text"] : UI.P["textMuted"];
+        Button.BorderBrush = active ? UI.P["accent"] : UI.P["border"];
+        var tip = $"{label} dynamics · {sensorName}";
+        ToolTip.SetTip(Button, tip); AutomationProperties.SetName(Button, tip);
+    }
+}
+
+/// <summary>
+/// A mode and an amount on one 28-unit row, as smoothing is: the label, a compact drop-down of modes, a
+/// slider and an editable number. Off keeps the amount for later. Each mode may have its own range and unit.
+/// </summary>
+public sealed class ModeAmountRow
+{
+    public Grid Root { get; }
+    public ComboBox Mode { get; }
+    public SettingRow Amount { get; }
+    readonly IReadOnlyList<ChoiceOption> options;
+    bool quiet;
+    public ModeAmountRow(string label, string mode, IReadOnlyList<ChoiceOption> options, double amount, double min, double max, double step, string unit,
+        Action<Phase, string>? onMode = null, Action<Phase, double>? onAmount = null, Log? log = null)
+    {
+        this.options = options;
+        // The amount's own row, without a label, sits in the last column; the label and the mode before it.
+        Amount = new SettingRow("", amount, min, max, step, unit, (p, v) => { log?.Invoke($"amount {p.ToString().ToLowerInvariant()} {v}"); onAmount?.Invoke(p, v); }, labelWidth: 0);
+        AutomationProperties.SetName(Amount.Slider, label + " amount"); AutomationProperties.SetName(Amount.Number, label + " amount value");
+        Root = new Grid { Height = UI.S("controls.settingRow"), ColumnDefinitions = new ColumnDefinitions($"{UI.S("controls.settingLabel")},{UI.S("controls.modeField")},{UI.S("spacing.gap")},*"), Classes = { "row", "mode-amount" } };
+        Mode = new ComboBox
+        {
+            Classes = { "field", "mode" }, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center, FontSize = UI.S("text.small"),
+            ItemsSource = options.Select(o => o.Label).ToList(), SelectedIndex = Math.Max(0, options.ToList().FindIndex(o => o.Value == mode)),
+        };
+        AutomationProperties.SetName(Mode, label); ToolTip.SetTip(Mode, label);
+        Grid.SetColumn(Mode, 1); Grid.SetColumn(Amount.Root, 3);
+        Root.Children.Add(UI.Text(label, muted: true)); Root.Children.Add(Mode); Root.Children.Add(Amount.Root);
+        Mode.SelectionChanged += (_, _) => { if (quiet || Mode.SelectedIndex < 0) return; var v = options[Mode.SelectedIndex].Value; log?.Invoke("mode " + v); onMode?.Invoke(Phase.End, v); };
+    }
+    public void Update(string mode, double amount, double min, double max, double step, string unit)
+    {
+        quiet = true; Mode.SelectedIndex = options.ToList().FindIndex(o => o.Value == mode); quiet = false;
+        Amount.Update(amount, min, max, step); Amount.SetUnit(unit);
+    }
 }

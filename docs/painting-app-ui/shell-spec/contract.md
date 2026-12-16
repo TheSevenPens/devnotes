@@ -38,19 +38,29 @@ A few commands are about the shell, not the document, so the shell runs them wit
 | Path | Value |
 | --- | --- |
 | `color.fg` | `"#rrggbb"` |
+| `color.bg` | `"#rrggbb"`, from the background color's flyout (tap the background swatch). Reset sends `color.fg` `#000000` and `color.bg` `#ffffff` |
 | `color.favorites` | the 8 favorites, each `"#rrggbb"` or null |
 | `brush.current` | a brush id |
 | `brush.paintOrErase` | `paint` or `erase` |
 | `brush.promoted` | `{ path, on }`: show or hide a setting in the brush panel |
 | `layer.current` | a layer id |
 | `layer.visible`, `layer.locked`, `layer.alphaLocked` | the id of the layer to toggle (`paper` for the paper's visibility) |
-| `paper.color` | a hex color, from the paper color flyout (double-click the paper's swatch) |
+| `paper.color` | a hex color, from the paper color flyout (tap the paper's swatch) |
 | `layer.name` | `{ id, name }` |
 | `layer.move` | `{ id, target, above }`: put layer `id` just above or below `target` |
+| `layer.moveInto` | `{ id, group }`: put layer `id` inside `group`, as its top child (a drop on the middle of a group's row) |
+| `layer.blend` | `{ id, mode }`, from the blend menu on a layer row: hovering a mode sends it with `change` (a preview, no history step); choosing one sends it with `end` (one step); closing the menu without a choice sends `{ id, mode: null }` with `end`, and the app puts back the mode the layer had |
 | `layer.opacity` | 0 to 1, with `begin`, `change` and `end` |
 | `view.zoom` | a fraction, 1 is 100% |
 | `view.angle` | degrees |
 | `document.current` | a document id |
+| *setting*`.amount` | the amount of a `modeAmount` setting (smoothing), with `begin`, `change` and `end`; the setting's own path takes the mode |
+| *setting*`.dynamics.sensor` | the id of the sensor that drives the setting, or `off` |
+| *setting*`.dynamics.low`, `.high` | 0 to 1: where the response starts and where it reaches full strength, with `begin`, `change` and `end` |
+| *setting*`.dynamics.bend` | −1 to 1, the curve between them |
+| *setting*`.dynamics.reset` | no value: the full range and a straight response |
+
+A setting's **dynamics** (in the snapshot, below) are a preference of the brush, like its other settings: changing them adds no history step.
 
 ## The snapshot
 
@@ -64,13 +74,17 @@ A plain object. Every field is optional, so a stage supplies only what it has; t
   view: { zoom, angle, mirrorX, mirrorY },             // zoom as a fraction: 1 is 100%
   tool: "brush",                                        // a value of the "tool" choice
   brushes: [{ id, name, icon, erases }], currentBrushId, paintOrErase: "paint",
-  settings: [{ path, label, kind, value, min, max, step, unit, options, promoted }],
-                                                        // the current brush's settings; kind: slider, check, choice
+  settings: [{ path, label, kind, value, min, max, step, unit, options, promoted, group, dynamics }],
+                                                        // the current brush's settings; kind: slider, check, choice, modeAmount
+                                                        // group: the brush settings flyout's category (Basics, Stroke…)
+                                                        // dynamics: { sensor, sensors: [{ value, label }], low, high, bend, extra: [settings] }
   color: { fg, bg, favorites: [8 colors or null] },     // "#rrggbb"
   layers: [{ id, kind, name, visible, locked, alphaLocked, opacity, blend,
              clipped, isolated, reference, collapsed, hasMask, depth, changed }],
                                                         // top of the stack first, groups' children after them with depth + 1
   currentLayerId, paintingOn: "layer",
+  blendModes: ["Normal", null, "Multiply", …],        // from 3A, in menu order, null for a separator
+  penEraser: false,                                     // the pen's eraser end is near: the shell shows the Eraser as current
   paper: { color, visible },
   documentSize: { width: 4000, height: 3000 },
   status: ["24%", "0°", "Round 16 px", "Layer 2", "memory 137 MB"],
@@ -78,6 +92,10 @@ A plain object. Every field is optional, so a stage supplies only what it has; t
   settingsValues: { theme: "system" }                   // values of choice commands, by setting name
 }
 ```
+
+**`modeAmount`** is a mode and an amount on one row, as smoothing is ([Brush settings](../brush-settings.md)): `options` are the modes, `choiceValue` the mode, `value` the amount, and `min`, `max`, `step` and `unit` are for the current mode (Pulled string shows its amount in pixels, for example). The mode is set at the setting's `path`, the amount at `path.amount`.
+
+**`dynamics`** puts a DYN button on the setting's row ([the shell spec](README.md#dynamics)). `sensor` is the sensor's id, or `off`; the response is 0 below `low`, 1 above `high`, and ((x − low) / (high − low))^(4^−bend) between them. `extra` holds rows that belong in the popup rather than the brush panel, such as *Minimum size* for Size.
 
 `changed` on a layer is a counter the app increases whenever its pixels change; the shell asks for a new thumbnail when it moves.
 
