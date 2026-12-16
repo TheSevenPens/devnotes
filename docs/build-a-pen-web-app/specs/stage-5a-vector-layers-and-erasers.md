@@ -38,6 +38,7 @@ An inker draws lines on a vector layer with the same brushes as anywhere else, t
 
 ## Rules
 
+* **Use the same reconstructed freehand path as pixel layers.** Capture its marks before fitting editable anchors. Run [CR4](../../processing-pen-data/curve-reconstruction.md#checks-for-every-platform) for raster and vector parity.
 * **Strokes are drawn by the brush engine** at the document's resolution, into the layer's tiles; nothing about compositing changes.
 * **The live stroke looks the same as the fitted one:** fitted on pen-up within 0.5 px and 0.05 pressure; corners stay corners.
 * **Nothing shifts that the artist did not touch:** cut pieces keep their exact line, dabs and scatter; strokes draw the same after saving and opening.

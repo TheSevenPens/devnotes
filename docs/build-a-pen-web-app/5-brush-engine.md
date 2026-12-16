@@ -21,6 +21,10 @@ The pen reports positions; the engine decides where to stamp dabs. There are fou
 
 The rest of this page describes approach 3, which the reference uses unless told otherwise.
 
+## The path between reports
+
+The introductory reference demonstrates spacing on straight segments. In the painter, [reconstruct the freehand curve](../processing-pen-data/curve-reconstruction.md) before walking it by distance, even at zero stabilization. Spacing invariance applies when splitting the same path. Changing the samples used to infer a curve can change the path itself.
+
 ## Dabs, spaced by distance
 
 The engine stamps round dabs along the path. The distance between dabs is a fraction of the dab diameter (`spacing`, 0.15 by default), with a floor of half a pixel so tiny dabs cannot stall it.

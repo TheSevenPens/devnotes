@@ -125,6 +125,10 @@ Topmost first. A document of **4000 × 3000** with three layers to start with ("
 
 The app is built for several documents from the start, and shows one ([Documents from stage 2A](implementation-order.md#documents-from-stage-2a)). A **document manager** in `shared/` holds the documents and knows which is in front. Each document has its own size, layers, history, view and saved position; the brushes, colors and panels are the app's. Every command and control acts on the document in front, found when it runs. There are no tabs and no way to make a second document from the interface yet: that is 4A.
 
+## Freehand paths
+
+On every platform, [reconstruct curves](../../processing-pen-data/curve-reconstruction.md) in the shared engine before spacing dabs for Round and the Eraser. This also applies with smoothing off. Preserve straight geometry for explicit line tools. Reuse the path for later freehand brushes and vector capture.
+
 ## Left for 2B
 
 The File menu, the shortcut registry and *Help → Keyboard shortcuts*, Backspace to clear, Airbrush, Pencil, the eyedropper, painting or erasing with any brush, hardness, the brush settings panel and its curve editor and preview, the color picker and favorites, reordering, renaming, duplicating, clearing and locking layers, alpha lock, thumbnails, import, export, Tab to hide the panels, the zoom menu, the unsaved-changes warning.
@@ -141,6 +145,7 @@ As well as stage 2's:
 
 1. **The guide's checks** for what 2A builds: V1 to V13, L1 to L7, Q1 to Q6, and T5 for Round and the Eraser (each brush's own curve; the eraser end leaves the chosen brush alone). At display scales 1, 1.25, 1.5, 2, 2.25 and 3, with script-made events and trusted DevTools Protocol input, plus a screenshot check that 100% is exact (V9). For each important check, show it fails when the thing it guards is broken. **Rerun stage 1's checks** too.
 2. **Tests that combine features**, each written and passed:
+   * **Freehand curves.** Run [CR1 through CR3](../../processing-pen-data/curve-reconstruction.md#checks-for-every-platform). Bypass reconstruction to prove CR1 detects faceting.
    * **Opacity:** a 20% round stroke crossing itself stays at 20%; a second 20% stroke over it gives 36%, on a layer at 50% opacity, rotated 30° and flipped.
    * **Eraser through the view:** paint on two layers, then erase the top one through a rotated, mirrored view with the eraser end. The lower layer shows through, exactly where the pen was; the brush is Round again afterwards.
    * **History across edits:** paint on a layer, add a layer above, paint on it, change its opacity, hide the lower one, delete the top one. Undo and redo each step; compare pixels, layer order and selection each time.

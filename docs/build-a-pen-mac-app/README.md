@@ -98,6 +98,8 @@ As on Windows: **core** pages are read as they are, and their checks apply uncha
 | [What a real pen does](../build-a-pen-web-app/what-a-real-pen-does.md) | Core | |
 | Parts 2 to 5 of the guide, and [Painting app UI](../painting-app-ui/README.md) | Core | Keys and menus follow the Mac's conventions ([the shell spec](../painting-app-ui/shell-spec/README.md#platform-conventions)) |
 
+**Painter follow-up.** In Stage 2A, put [freehand curve reconstruction](../processing-pen-data/curve-reconstruction.md) in the Swift core between stabilization and dab spacing. Run CR1–CR3 there and CR4 in Stage 5A. AppKit event delivery and Metal presentation remain independent of curve fitting.
+
 ## What comes next
 
 1. **[The probe](probe.md):** an agent answers this page's open questions on Seven's Mac, and builds stage 0 in Swift.

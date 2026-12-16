@@ -21,6 +21,7 @@ Each pen sample, in document pixels, goes through:
 1. **Pressure smoothing** on the raw pressure.
 2. **The pressure curve**, on the smoothed pressure.
 3. **Position smoothing**, separately, with its own setting.
+4. **[Freehand curve reconstruction](../../processing-pen-data/curve-reconstruction.md)** through the resulting positions, even with None selected. The path passes through each retained sample. Individual dabs fall at distance intervals along it.
 
 Then the brush draws the result. Smoothing pressure **before** the curve matters when the curve has a dead zone (below). A light pen wobbling around the edge of the dead zone otherwise flickers in and out of ink; smoothed first, it gives a steady result.
 

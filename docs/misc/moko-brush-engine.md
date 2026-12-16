@@ -8,7 +8,7 @@ Moko is a painting app by Marc Brunet (Cubebrush), built on Electron. Its pen in
 
 > **Read from version 1.0.0 only,** on 15 December 2026, the day after its release. **Take another pass at a later version.**
 >
-> **How sure each part is.** Three sources, each marked: **brush pack** (the default brushes' settings, a plain JSON file), **shader** (WGSL source, which ships readable inside the minified bundle, comments included), and **minified** (the page's JavaScript, which could be read wrong in small ways). Nothing here is **measured**, and Moko was not painted with.
+> **How sure each part is.** Three sources, each marked: **brush pack** (the default brushes' settings, a plain JSON file), **shader** (WGSL source, which ships readable inside the minified bundle, comments included), and **minified** (the page's JavaScript, which could be read wrong in small ways). The original review was static. The later Mac comparison includes Seven’s visual observation. We have no instrumented Moko stroke measurements.
 
 ## In short
 
@@ -16,6 +16,14 @@ Moko is a painting app by Marc Brunet (Cubebrush), built on Electron. Its pen in
 * **Flow and opacity are separate,** as two GPU buffers per stroke ([Moko's GPU canvas](moko-gpu-canvas.md#brush-dabs)): the model in [Opacity, flow and build-up](../build-a-pen-web-app/5-brush-engine.md#opacity-flow-and-build-up).
 * **Image tips are mip-filtered** by the dab's size on screen, so a textured tip shrunk small does not break into holes.
 * **Paint simulations sit on top of the dabs:** smudge, a mixer with pigment mixing, watercolor, and "natural" oil brushes with per-bristle paint and height.
+
+## Freehand curves
+
+**Mac 1.0.0, minified.** The shipped JavaScript contains a separate curve step even with the stabilizer at zero. Follow `feedCurvePoint`, `stampCurve`, `walkTo` and `flushCurve` in the main renderer bundle. The first three points allow the first span to be drawn. Four points then supply the neighbors for each interior span. The final span is flushed on release.
+
+The curve evaluator uses the cubic Hermite basis with distance-aware, limited derivatives. It can take a straight path across an isolated gap. It subdivides according to the bend and view scale, with a 0.12 px precision parameter and a cap of 128 steps. The distance walker receives intermediate positions, pressure and pen data. Leftover distance carries forward to the next piece.
+
+This explains how a brush with zero stabilization can still draw smooth fast arcs. See [Freehand curve reconstruction](../processing-pen-data/curve-reconstruction.md) for the implementation we tested, the differences from Krita and the sparse circle test.
 
 ## What a brush is made of
 

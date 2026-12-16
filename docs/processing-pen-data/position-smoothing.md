@@ -31,28 +31,17 @@ Worth knowing that this still looks good in Krita, because Qt feeds it sub-pixel
 
 ### 2. `SIMPLE_SMOOTHING` (UI: "Basic") — Bezier interpolation, the default
 
-Computes a tangent from the sample velocity, then paints a Bezier segment rather than a line:
+#### Krita freehand curves
 
-```cpp
-previousTangent = (info.pos() - previousPaintInformation.pos())
-                / max(1.0, info.currentTime() - previousPaintInformation.currentTime());
+[The same source tree](https://github.com/KDE/krita/blob/v6.0.2/CMakeLists.txt#L133-L145) builds Krita 5.3.2 with Qt 5 and 6.0.2 with Qt 6. The [configuration default](https://github.com/KDE/krita/blob/v6.0.2/libs/ui/kis_config.cc#L2175-L2178) selects [mode 1](https://github.com/KDE/krita/blob/v6.0.2/libs/ui/tool/kis_smoothing_options.h#L21-L23), Basic.
 
-paintBezierSegment(olderPaintInformation, previousPaintInformation,
-                   previousTangent, newTangent);
-```
+For positions A, B, C and D, [the freehand tool](https://github.com/KDE/krita/blob/v6.0.2/libs/ui/tool/kis_tool_freehand_helper.cpp#L609-L642) paints B to C when D arrives. It estimates velocity at B from A to C and at C from B to D, dividing each displacement by elapsed time with a 1 ms floor. It uses a one-sided estimate at the start. Basic and Weighted both take this path. Weighted first moves the input points. None calls the straight-line painter directly.
 
-It paints the segment between the **older** and **previous** points — one sample behind, because the tangent at `previous` needs `current` to exist.
+[The control calculation](https://github.com/KDE/krita/blob/v6.0.2/libs/ui/tool/kis_tool_freehand_helper.cpp#L375-L462) uses tangent directions, their intersection and the ratio of the two speeds to choose Bézier handles. [The base paint operation](https://github.com/KDE/krita/blob/v6.0.2/libs/image/brushengine/kis_paintop.cc#L98-L125) splits at the midpoint until both controls are within [0.5 px](https://github.com/KDE/krita/blob/v6.0.2/libs/image/brushengine/kis_paintop.cc#L34) of the chord line. It mixes brush data at the midpoint and carries the same spacing state through both halves.
 
-```
-                       needs this point
-                              ↓
-   o————————o————————o————————o
-   older  previous  current
-     └────────┘
-     paints this segment, curved using tangents at both ends
-```
+The lookahead costs one sample during continuous motion. A 100 ms timer finishes a pending segment when airbrushing is inactive. [Pen-up](https://github.com/KDE/krita/blob/v6.0.2/libs/ui/tool/kis_tool_freehand_helper.cpp#L695-L710) also [finishes the tail](https://github.com/KDE/krita/blob/v6.0.2/libs/ui/tool/kis_tool_freehand_helper.cpp#L951-L963). Total display latency includes input delivery and rendering.
 
-That one sample is the entire latency cost. There is **no positional displacement at all** — the curve still passes through every input point. For a default, that is a very good trade, and it is why this is Krita's default rather than any of the averaging modes.
+In our painter, Basic means position averaging. [Curve reconstruction](curve-reconstruction.md) is a separate stage that also runs with averaging off.
 
 ### 3. `WEIGHTED_SMOOTHING` — Gaussian over a distance window
 
