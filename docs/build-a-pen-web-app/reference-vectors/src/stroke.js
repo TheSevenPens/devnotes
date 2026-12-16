@@ -14,6 +14,8 @@
 //                 corner,         true: the handles are independent (a sharp corner)
 //                 p,              pressure at the anchor, 0..1
 //                 d }]            the dab distance at the anchor (below)
+//     marks: [{ d, x, y, r, a }]  engine 2 only: the dabs the brush put down while the pen
+//                                 was down, each at its dab distance d (below; marks.js)
 //   }
 //
 // A position along a stroke is a number s from 0 to the number of segments: segment
@@ -33,7 +35,10 @@
 
 import { point, derivative, slice, length, atLength, flatten } from './bezier.js';
 
-export const ENGINE = 1;
+// Engine 1 lays the dabs out from the anchors (dabs() below). Engine 2 strokes carry the
+// marks the brush made while the pen was down and draw those (marks.js); an engine 1 reader
+// must refuse them rather than draw them from the anchors.
+export const GRID_ENGINE = 1, MARKS_ENGINE = 2, ENGINE = 2;
 
 export const segments = st => st.closed ? st.anchors.length : st.anchors.length - 1;
 export function seg(st, i) {
@@ -91,11 +96,12 @@ export function sub(st, s0, s1) {
   });
   // A clip on an end (from an earlier trim, erase.js) stays only on a piece that keeps that end.
   const n0 = segments(st);
-  return { ...st, closed: false, anchors, clipStart: !st.closed && s0 <= 0 ? st.clipStart ?? null : null, clipEnd: !st.closed && s1 >= n0 ? st.clipEnd ?? null : null };
+  const marks = st.marks ? marksBetween(st, anchors[0].d, anchors.at(-1).d, !st.closed && s1 >= n0) : undefined;
+  return { ...st, closed: false, anchors, ...(marks ? { marks } : {}), clipStart: !st.closed && s0 <= 0 ? st.clipStart ?? null : null, clipEnd: !st.closed && s1 >= n0 ? st.clipEnd ?? null : null };
 }
 
 // The dab distances a segment runs from and to.
-function span(st, i) {
+export function span(st, i) {
   const n = st.anchors.length, a = st.anchors[i % n], wraps = Math.floor(i / n) * (st.loop ?? 0);
   const e = (i + 1) % n === 0 && st.closed ? st.loop : st.anchors[(i + 1) % n].d;
   return [a.d + wraps, e + wraps];
@@ -105,6 +111,39 @@ export function dabDistanceAt(st, s) {
   const i = Math.floor(s) >= segments(st) && !st.closed ? segments(st) - 1 : Math.floor(s), t = s - i;
   const c = seg(st, i), [a, e] = span(st, i);
   return t <= 0 ? a : a + (e - a) * length(c, Math.min(t, 1)) / length(c);
+}
+
+// The s at which the dab distance is d: the inverse of dabDistanceAt (by length within the
+// segment). On a closed stroke d wraps round the loop.
+export function sAtDab(st, d) {
+  const n = segments(st);
+  if (st.closed && st.loop) d = ((d % st.loop) + st.loop) % st.loop;
+  let i = 0;
+  while (i < n - 1 && span(st, i)[1] <= d) i++;
+  const c = seg(st, i), [a, e] = span(st, i), L = length(c);
+  if (!(e > a) || !(L > 0)) return i;
+  return i + atLength(c, Math.min(1, Math.max(0, (d - a) / (e - a))) * L, L);
+}
+
+// ---- recorded marks (engine 2) -------------------------------------------------------------
+// The marks with dab distance in [d0, d1) (and d1 itself when `end`), in order. On a closed
+// stroke the range may run past the loop: marks from the next lap come back with d + loop.
+export function marksBetween(st, d0, d1, end = false) {
+  const m = st.marks, out = [];
+  if (!m || !m.length) return out;
+  const L = st.closed && st.loop ? st.loop : 0;
+  const first = L ? Math.floor(d0 / L) : 0, last = L ? Math.floor(d1 / L) : 0;
+  for (let lap = first; lap <= last; lap++) {
+    const off = lap * L;
+    let lo = 0, hi = m.length;                 // first mark with d + off >= d0
+    while (lo < hi) { const k = (lo + hi) >> 1; if (m[k].d + off < d0) lo = k + 1; else hi = k; }
+    for (let k = lo; k < m.length; k++) {
+      const d = m[k].d + off;
+      if (d > d1 || (d === d1 && !end)) break;
+      out.push(off ? { ...m[k], d } : m[k]);
+    }
+  }
+  return out;
 }
 
 // Give a new stroke its dab distances: the distance along it at each anchor.
@@ -152,6 +191,13 @@ const LEVELS = 6, FINE = 2 ** LEVELS;
 
 export function dabs(st, from = 0, to = segments(st)) {
   if (st.engine > ENGINE) throw new Error(`stroke drawn by engine ${st.engine}; this version has ${ENGINE}`);
+  if (st.marks) {
+    // Engine 2: the recorded marks of these segments. The last segment of an open stroke
+    // keeps a mark that sits exactly on its end.
+    if (from >= to) return [];
+    const n = segments(st);
+    return marksBetween(st, span(st, from)[0], span(st, to - 1)[1], !st.closed && to >= n);
+  }
   const base = spacingOf(st), out = [], sc = st.brush.scatter, wrap = st.period ? st.period * FINE : 0;
   // A dot (a tap: every anchor in one place) is one dab, numbered 0.
   const a0 = st.anchors[0];
@@ -217,15 +263,41 @@ export function toJSON(strokes) {
   const a = st => ({ id: st.id, closed: st.closed, color: st.color, opacity: st.opacity, size: st.size,
     brush: { spacing: st.brush.spacing, scatter: st.brush.scatter }, seed: st.seed, engine: st.engine, loop: st.loop ?? null, period: st.period ?? null,
     clipStart: st.clipStart ?? null, clipEnd: st.clipEnd ?? null,
-    anchors: st.anchors.map(q => ({ x: q.x, y: q.y, ix: q.ix, iy: q.iy, ox: q.ox, oy: q.oy, corner: q.corner, p: q.p, d: q.d })) });
+    anchors: st.anchors.map(q => ({ x: q.x, y: q.y, ix: q.ix, iy: q.iy, ox: q.ox, oy: q.oy, corner: q.corner, p: q.p, d: q.d })),
+    // Engine 2 strokes only, so an engine 1 file is byte for byte what it was.
+    ...(st.marks ? { marks: st.marks.map(m => ({ d: m.d, x: m.x, y: m.y, r: m.r, a: m.a })) } : {}) });
   return JSON.stringify({ format: 1, strokes: strokes.map(a) });
 }
-export const fromJSON = text => JSON.parse(text).strokes;
+// Opening checks every number before anything is drawn: a damaged or hand-edited file must
+// not put NaN, a coordinate of 1e300 or marks out of order into the layer (the Mac run
+// refuses such a layer and keeps its picture, stage 5B's corrupt-data test).
+export function fromJSON(text) {
+  const strokes = JSON.parse(text).strokes;
+  const num = (v, lo = -1e7, hi = 1e7) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+  for (const st of strokes) {
+    const bad = why => { throw new Error(`vector data: stroke ${st.id}: ${why}`); };
+    if (!Array.isArray(st.anchors) || !st.anchors.length) bad('no anchors');
+    if (!num(st.size, 0, 1e5) || !num(st.opacity, 0, 1)) bad('size or opacity out of range');
+    for (const q of st.anchors) {
+      if (!['x', 'y', 'ix', 'iy', 'ox', 'oy', 'd'].every(k => num(q[k])) || !num(q.p, 0, 1)) bad('an anchor out of range');
+    }
+    for (let i = 1; i < st.anchors.length; i++) if (st.anchors[i].d < st.anchors[i - 1].d) bad('dab distances out of order');
+    if (st.marks) {
+      if (!Array.isArray(st.marks)) bad('marks not a list');
+      for (let i = 0; i < st.marks.length; i++) {
+        const m = st.marks[i];
+        if (!['d', 'x', 'y'].every(k => num(m[k])) || !num(m.r, 0, 1e5) || !num(m.a, 0, 1)) bad('a mark out of range');
+        if (i && m.d < st.marks[i - 1].d) bad('marks out of order');
+      }
+    }
+  }
+  return strokes;
+}
 
 let nextId = 1;
 export function makeStroke(anchors, props = {}) {
   const st = { id: `s${nextId++}`, closed: false, color: [0, 0, 0], opacity: 1, size: 8,
-    brush: { spacing: 0.1, scatter: 0 }, seed: 12345, engine: ENGINE, anchors, ...props };
+    brush: { spacing: 0.1, scatter: 0 }, seed: 12345, engine: GRID_ENGINE, anchors, ...props };
   return measure(st);
 }
 // An anchor with straight handles towards its neighbours is made by line(); smooth curves

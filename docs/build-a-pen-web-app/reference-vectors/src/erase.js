@@ -198,13 +198,18 @@ export function crossingsWithLines(st, barriers) {
 // The pieces of st left after removing the given open intervals of s, as strokes. For a
 // closed stroke, cuts are cyclic, and what is left is open.
 // lines: for 'intersection', the crossings with their lines, so each end trimmed at a
-// crossing gets a clip along that line (see clipAt).
-function keep(st, cuts, lines = null) {
+// crossing gets a clip along that line (see clipAt). flush: for 'touched', each end left by
+// a gap is cut off square across the line (see squareAt).
+function keep(st, cuts, lines = null, flush = false) {
   const n = segments(st), out = [];
   const piece = (a, b) => {
     const p = sub(st, a, b);
     if (pieceLen(p) < 0.5) return;
     if (lines) { p.clipStart = clipAt(st, lines, a, 1) ?? p.clipStart; p.clipEnd = clipAt(st, lines, b, -1) ?? p.clipEnd; }
+    if (flush) {
+      if (st.closed || a > 0) p.clipStart = squareAt(st, a, 1) ?? p.clipStart;
+      if (st.closed || b < n) p.clipEnd = squareAt(st, b, -1) ?? p.clipEnd;
+    }
     out.push({ ...p, id: `${st.id}.${pieceId++}` });
   };
   if (!cuts.length) return [st];
@@ -241,6 +246,17 @@ function clipAt(st, lines, s, inward) {
   return { x: p[0], y: p[1], nx, ny };
 }
 
+// Touched part only cuts a gap as wide as the eraser in the CENTRE LINE. Left with round
+// ends, a line thicker than the eraser closes that gap again with its own ink: a 30 px line
+// rubbed with a 10 px eraser shows no gap at all. So each end the gap leaves is cut off
+// square across the line, as the Mac run does: the ink gap is then the eraser's width too.
+function squareAt(st, s, inward) {
+  const t = tangentAt(st, s), l = Math.hypot(t[0], t[1]);
+  if (!(l > 1e-12)) return null;
+  const p = pointAt(st, s);
+  return { x: p[0], y: p[1], nx: inward * t[0] / l, ny: inward * t[1] / l };
+}
+
 // Cuts for 'intersection': the spans between neighbouring crossings that the eraser touched.
 function spanCuts(st, T, hits) {
   const n = segments(st);
@@ -273,7 +289,7 @@ export function erase(strokes, path, R, mode, { barriers = strokes, snapshot = t
     const hits = touched(st, path, R);
     if (!hits.length) { out.push(st); continue; }
     if (mode === 'whole') continue;
-    if (mode === 'touched') { out.push(...keep(st, hits)); continue; }
+    if (mode === 'touched') { out.push(...keep(st, hits, null, true)); continue; }
     const lines = crossingsWithLines(st, barriers);
     const cuts = spanCuts(st, lines.map(c => c.s), hits);
     if (cuts === 'all') continue;
@@ -354,7 +370,7 @@ export class EraseSession {
       const s = this.state.get(st.id);
       if (!s) { out.push(st); continue; }
       if (s.gone) continue;
-      if (this.mode === 'touched') { out.push(...keep(st, s.cuts)); continue; }
+      if (this.mode === 'touched') { out.push(...keep(st, s.cuts, null, true)); continue; }
       if (s.erased.every(Boolean) || (!st.closed && s.lines.length === 0)) continue;
       out.push(...keep(st, s.spans.filter((_, j) => s.erased[j]), s.lines));
     }

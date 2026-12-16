@@ -20,6 +20,7 @@ The vector eraser is the main reason inkers use vector layers. It removes **whol
 
 * **A stroke is touched where its centre line comes within the eraser's radius,** not where its ink does. Rubbing the soft edge of a thick line does nothing (check VE1); the artist aims at the line itself. This is how Clip Studio Paint behaves.
 * **Erasing removes and cuts strokes. It never adds anything.** In Clip Studio Paint, a brush painting with the *transparent* color on a vector layer does not erase: it adds an invisible stroke, which still counts as a line for *erase up to intersection* and for filling, and confuses both. In this app, **every** way of erasing on a vector layer (the eraser, a brush in erase mode, the pen's eraser end) is the vector eraser.
+* **The pen's eraser end erases whatever tool is chosen.** On the Cintiq, the Mac run's Fill tool still filled with the eraser end. Fixed, the eraser end takes over from any drawing tool (Fill, selection, shape, eyedropper) while it is near the screen, the tool palette shows Eraser highlighted, and the chosen tool comes back when the pen is turned round. A floating transform is finished or cancelled first.
 * **What is left is exactly what was there.** Pieces are cut exactly ([page 17](17-vector-layers.md#cutting-a-stroke-exactly)), keep the stroke's brush, color, seed and dabs, and are strokes in their own right, editable and erasable. A piece shorter than half a pixel is dropped.
 * **One swipe, from pen-down to pen-up, is one undo step,** however many strokes it changed (check VE1).
 
@@ -127,6 +128,8 @@ Then the result does not depend on the order in which the swipe met things: the 
 
 Remove the part of each stroke whose centre line is within the eraser, and keep the rest: a gap exactly as wide as the eraser where it crosses the centre line (check VE5). A closed shape cut once becomes one open stroke, the rest of the shape, even when the cut is across the point where the loop starts (VE5). Find the gap's ends precisely, by bisection along the stroke, not at the nearest point of a flattened line, or the gaps come out a fraction of a pixel too wide or too narrow at random.
 
+**Cut the ends square.** The gap is in the centre line; the ink on either side still has its round ends, each reaching half the line's width into the gap. A line thicker than the eraser closes the gap again with its own ink: a 30 px line rubbed with a 10 px eraser shows no gap at all. So clip each end the gap leaves straight across the line, as a trimmed end is clipped along the line it was trimmed at ([above](#trimmed-ends-are-cut-off-flush)): the ink gap is then the eraser's width too (check VE17). The Mac run does this. Compare with Clip Studio Paint's *Erase touched area* on a thick line at the end of the run; if it keeps round ends, offer both.
+
 ## Showing what will be erased
 
 Clip Studio Paint shows nothing until the pen touches. An app could do better, since the pen hovers: highlight, under the hovering pen, the stroke or span that a touch would remove, so a small slip never deletes a long line by surprise. **Both are valid choices.** This app starts as Clip Studio Paint does (decided with Seven, 13 December 2026); a highlight is a candidate for a later stage.
@@ -172,6 +175,7 @@ From the [vectors reference](../reference-vectors/README.md):
 | VE14 | 400 seeded random curves, each built to cross x = 100 exactly once, give one crossing each, on the line; trimming stops there | Crossings missed on curves |
 | VE15 | Both sides of each threshold: an end 0.49 / 0.51 px from a line; a tip touching, 1e-4 short, 1e-4 across; an eraser's edge exactly on a centre line, and 1e-6 past it | `<` where `<=` was meant; thresholds off by a hair |
 | VE16 | Each eraser scene, with the swipe moved by ±1e-9 to ±1e-3 px: the same strokes left; ends at crossings unmoved | Results that depend on rounding (a design rule: no fault proof) |
+| VE17 | Touched part only on a 30 px line with a 10 px eraser: the ink shows a gap as wide as the eraser, cut square across the line | Round ends that close the gap again |
 
 ## Things that go wrong
 
@@ -179,7 +183,8 @@ From the [vectors reference](../reference-vectors/README.md):
 * **Touching by ink, not by centre line,** so rubbing near a line erases it.
 * **Finding crossings in what the swipe has already cut,** so whole lines vanish.
 * **Trimmed ends that bend** towards the crossing instead of following their course, or land near it instead of on it.
-* **Trimmed ends left round,** sticking out past a thinner line.
+* **Trimmed ends left round,** sticking out past a thinner line, or closing a touched-part gap in a thick line.
+* **A pen's eraser end that the current tool ignores,** so turning the pen round fills or selects instead of erasing.
 * **Recomputing the swipe and redrawing everything at every pen sample.**
 * **The ink and the paths drawn in different frames.**
 * **Crossing tests that miss a line crossing itself,** so erasing a loop's tail removes the loop.

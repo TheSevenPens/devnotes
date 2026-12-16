@@ -138,3 +138,27 @@ console.log('wrote fixtures to', out);
   // The vectors reference's engine 1 fixture, copied as it is (it is never remade).
   writeFileSync(join(dout, 'engine1.json'), (await import('fs')).readFileSync(join(ref, 'reference-vectors/fixtures/engine1.json')));
 }
+
+// ---- recorded marks (engine 2), for Pen.Document's tests -------------------------------------
+// A stroke recorded by the vectors reference (marks.js), the same stroke after moving an
+// anchor, after changing the pressure at one, and an engine 1 polyline after moving an anchor
+// (made engine 2 first). The tests redo each edit with VectorMarks and compare.
+{
+  const vs = await import(join(ref, 'reference-vectors/src/stroke.js'));
+  const vm = await import(join(ref, 'reference-vectors/src/marks.js'));
+  const ve = await import(join(ref, 'reference-vectors/src/edit.js'));
+  const dout = join(here, '../../tests/Pen.Document.Tests/Fixtures/web');
+  const W = 240, H = 200, path = [];
+  for (let i = 0; i <= 200; i++) path.push({ x: 20 + i, y: 100 + 30 * Math.sin(i / 25), p: 0.3 + 0.6 * Math.sin(i / 64) ** 2 });
+  const rec = vm.recordStroke(path, { id: 'rec', size: 10, brush: { spacing: 0.15, scatter: 2.5 }, seed: 777 });
+  const moved = { ...ve.moveAnchor(rec, 2, 30, -20).stroke, id: 'moved' };
+  const thin = { ...ve.setPressure(rec, 3, 0.15).stroke, id: 'thin' };
+  const grid = vs.polyline([[20, 170, 0.5], [90, 185, 1], [150, 170, 0.7]], { id: 'grid', size: 8, brush: { spacing: 0.1, scatter: 1.5 }, seed: 31 });
+  const gridMoved = { ...ve.moveAnchor(grid, 1, 0, -40).stroke, id: 'gridMoved' };
+  const layer = [rec, moved, thin, grid, gridMoved], alpha = new Float32Array(W * H);
+  for (const s of layer) vs.render(s, alpha, W, H);
+  writeFileSync(join(dout, 'marks.json'), JSON.stringify({
+    width: W, height: H, path: path.map(q => [q.x, q.y, q.p]), layer: vs.toJSON(layer),
+    edits: { moved: { anchor: 2, dx: 30, dy: -20 }, thin: { anchor: 3, p: 0.15 }, gridMoved: { anchor: 1, dx: 0, dy: -40 } },
+    alpha8: Buffer.from(Uint8Array.from(alpha, v => Math.round(v * 255))).toString('base64') }));
+}

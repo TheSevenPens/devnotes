@@ -1,11 +1,12 @@
 // Checks for the vectors reference (Part 5, pages 17 to 19).   node test.mjs
 import { split, point } from './src/bezier.js';
-import { polyline, makeStroke, anchor, segments, seg, pointAt, pressureAt, sub, render, dabs, toJSON, fromJSON, totalLength, lengthTo, ENGINE } from './src/stroke.js';
+import { polyline, makeStroke, anchor, segments, seg, pointAt, pressureAt, sub, render, dabs, toJSON, fromJSON, totalLength, lengthTo, ENGINE, GRID_ENGINE, MARKS_ENGINE, span, sAtDab } from './src/stroke.js';
 import { length } from './src/bezier.js';
 import { readFileSync } from 'fs';
 import { fitStroke } from './src/fit.js';
 import { erase, touched, nearest, crossingsWithLines, EraseSession } from './src/erase.js';
-import { rectangle, ellipse, moveAnchor, connect, connectByGesture, simplify, fillToVectorPath, reverse } from './src/edit.js';
+import { rectangle, ellipse, moveAnchor, setPressure, connect, connectByGesture, endTarget, simplify, fillToVectorPath, reverse } from './src/edit.js';
+import { recordStroke, layMarks, materialize } from './src/marks.js';
 
 const results = [];
 const check = (id, name, pass, detail = '') => results.push({ id, name, pass: !!pass, detail });
@@ -578,6 +579,152 @@ const plus = () => [polyline([[0, 50], [100, 50]], { id: 'H' }), polyline([[50, 
   check('ED5', 'pressure stays where it was on the paper: after reverse, cut and Connect it matches at 20 places to 0.001, after Simplify to 0.05; across a Connect\'s new segment it goes straight from one end\'s pressure to the other\'s',
     rev < 1e-3 && cut < 1e-3 && con < 1e-3 && simp < 0.05 && across < 0.01,
     `reverse ${rev.toFixed(4)}, cut ${cut.toFixed(4)}, Connect ${con.toFixed(4)}, Simplify ${simp.toFixed(3)}; halfway across the join ${across.toFixed(4)} off`);
+}
+
+// ---- recorded marks (engine 2), from the Mac run ------------------------------------------------
+const plainBrush = { size: 10, brush: { spacing: 0.15, scatter: 0 }, seed: 777 };
+const sameMark = (m, q) => m.x === q.x && m.y === q.y && m.r === q.r && m.a === q.a;
+// Largest distance between neighbouring dab centres with addresses in [d0, d1], and the step
+// the brush wanted after the first of each pair.
+const worstGap = (st, d0, d1) => {
+  const m = dabs(st).filter(q => q.d >= d0 && q.d <= d1);
+  let worst = 0;
+  for (let i = 1; i < m.length; i++) worst = Math.max(worst, Math.hypot(m[i].x - m[i - 1].x, m[i].y - m[i - 1].y) / (st.brush.spacing * Math.max(1, 2 * m[i - 1].r)));
+  return worst;
+};
+{
+  // A recorded stroke draws the marks the brush laid along the pen's path, whatever the fit:
+  // the same picture with a 0.5 px and a 3 px fitting tolerance (an engine 1 stroke's ink
+  // moves with its fit). Few anchors, addresses in order, the marks between them; saving
+  // and opening keeps every byte; engine 1 cannot draw it; a tap is one mark.
+  const samples = []; for (let i = 0; i <= 300; i++) samples.push({ x: 20 + i * 0.8, y: 100 + 30 * Math.sin(i / 40) + 0.3 * Math.sin(i * 1.7), p: 0.4 + 0.5 * Math.sin(i / 60) ** 2 });
+  const tight = recordStroke(samples, { ...scatterBrush, tolerance: 0.5 }), loose = recordStroke(samples, { ...scatterBrush, tolerance: 3 });
+  const marksPic = draw([{ ...tight, marks: layMarks(samples, tight) }]);
+  const fitFree = maxDiff(draw([tight]), draw([loose])) === 0 && maxDiff(draw([tight]), marksPic) === 0;
+  const e1 = maxDiff(draw([fitStroke(samples, { ...scatterBrush, tolerance: 0.5 })]), draw([fitStroke(samples, { ...scatterBrush, tolerance: 3 })]));
+  let path = 0; for (let i = 1; i < samples.length; i++) path += Math.hypot(samples[i].x - samples[i - 1].x, samples[i].y - samples[i - 1].y);
+  const a = tight.anchors, ordered = a.every((q, i) => i === 0 || q.d >= a[i - 1].d) && a[0].d === 0 && Math.abs(a.at(-1).d - path) < 1e-9
+    && !!tight.marks && tight.marks.every((m, i) => m.d >= 0 && m.d <= path && (i === 0 || m.d > tight.marks[i - 1].d));
+  const json = toJSON([tight]), saved = toJSON(fromJSON(json)) === json && maxDiff(draw(fromJSON(json)), draw([tight])) === 0;
+  let refused = false; try { dabs({ ...tight, engine: ENGINE + 1 }); } catch { refused = true; }
+  const tap = recordStroke([{ x: 50, y: 50, p: 0.4 }, { x: 50, y: 50, p: 0.9 }], plainBrush);
+  check('VS13', 'recorded marks: a stroke draws the marks its brush laid along the pen\'s path, so a 0.5 px and a 3 px fit give the same picture; anchors are few and carry addresses in order; saving keeps every byte; a tap is one mark',
+    fitFree && e1 > 0.05 && a.length < samples.length / 2 && ordered && saved && tight.engine === MARKS_ENGINE && MARKS_ENGINE > GRID_ENGINE && refused && tap.marks?.length === 1 && tap.marks[0].r === 0.9 * 5,
+    `fit changes the picture: ${!fitFree} (engine 1: ${e1.toFixed(2)}); ${a.length} anchors, ${tight.marks?.length ?? 0} marks, in order: ${ordered}; save and open: ${saved}; tap: ${tap.marks?.length ?? 0} mark`);
+}
+{
+  // Respacing only what an edit changed. Drag an anchor 60 px, so its segments stretch to
+  // several times their length: every mark outside them is exactly as it was; inside, the
+  // marks lie on the new line, no further apart than the brush's own spacing (no beads);
+  // a scattered stroke keeps its scatter there. An engine 1 stroke dragged the same way is
+  // made engine 2 first and gets the same treatment: before, its dab distances stretched
+  // with the segment and the dabs spread apart.
+  const plain = recordStroke(penSamples(), plainBrush), i = 2, [lo, hi] = [plain.anchors[i - 1].d, plain.anchors[i + 1].d];
+  const moved = moveAnchor(plain, i, 60, -40).stroke;
+  const keptOutside = plain.marks.filter(m => m.d < lo || m.d >= hi).every(m => moved.marks.some(q => q.d === m.d && sameMark(m, q)));
+  const onLine = moved.marks.filter(m => m.d >= lo && m.d < hi).every(m => nearest(moved, [m.x, m.y]).d < 1e-6);
+  const gap = worstGap(moved, lo, hi);
+  const sc = recordStroke(penSamples(), scatterBrush), scm = moveAnchor(sc, i, 60, -40).stroke;
+  const off = Math.max(...scm.marks.filter(m => m.d >= lo && m.d < hi).map(m => nearest(scm, [m.x, m.y]).d));
+  const grid = fitStroke(penSamples(), plainBrush), [glo, ghi] = [grid.anchors[i - 1].d, grid.anchors[i + 1].d];
+  const gmoved = moveAnchor(grid, i, 60, -40).stroke;
+  const stretchedOld = worstGap({ ...grid, anchors: gmoved.anchors, marks: undefined }, glo, ghi), gridGap = worstGap(gmoved, glo, ghi);
+  check('VS14', 'an edit lays marks again only on the segments it changed: outside them every mark is exactly kept; inside, the marks lie on the new line at the brush\'s spacing even when a segment is stretched several times over, scatter kept; an engine 1 stroke is made engine 2 first, so it no longer beads when stretched',
+    keptOutside && onLine && gap <= 1.0001 && off > 0.5 && off <= 2.5 * Math.SQRT2 + 0.6 && gridGap <= 1.0001 && stretchedOld > 1.5,
+    `outside kept: ${keptOutside}; on the new line: ${onLine}; worst step ${gap.toFixed(3)} of the brush's; scatter kept (largest offset ${off.toFixed(2)} px); engine 1 stretched would step ${stretchedOld.toFixed(2)}, now ${gridGap.toFixed(3)}`);
+}
+{
+  // Line width at a point: doubling the pressure at an anchor doubles the marks' size
+  // there, scales the rest of its two segments in proportion, and changes nothing else.
+  const st = recordStroke(penSamples(), plainBrush), i = 2, A = st.anchors[i], [lo, hi] = [st.anchors[i - 1].d, st.anchors[i + 1].d];
+  const thick = setPressure(st, i, Math.min(1, A.p * 1.5)).stroke;
+  const near_ = (s, d) => s.marks.reduce((b, m) => Math.abs(m.d - d) < Math.abs(b.d - d) ? m : b);
+  const ratio = near_(thick, A.d).r / near_(st, A.d).r, want = Math.min(1, A.p * 1.5) / A.p;
+  const outside = st.marks.filter(m => m.d < lo || m.d >= hi).every(m => thick.marks.some(q => q.d === m.d && sameMark(m, q)));
+  const ends_ = Math.abs(near_(thick, lo + 0.01).r / near_(st, lo + 0.01).r - 1) < 0.1;
+  check('VS15', 'line width at a point: raising the pressure at an anchor scales the marks there by new / old pressure, tapering to nothing at its neighbours, and leaves every other mark as it was',
+    Math.abs(ratio - want) < 0.05 && outside && ends_, `size at the anchor × ${ratio.toFixed(3)} (want × ${want.toFixed(3)}); other marks kept: ${outside}; neighbours unchanged: ${ends_}`);
+}
+{
+  // Cutting a recorded stroke keeps its marks: each piece holds exactly the marks whose
+  // addresses fall inside it, unchanged, and nothing else. Saving the pieces keeps them.
+  const st = recordStroke(penSamples(), { ...scatterBrush, id: 'R' }), n = segments(st);
+  const pieces = [sub(st, 0, n * 0.3), sub(st, n * 0.3, n * 0.71), sub(st, n * 0.71, n)];
+  const own = pieces.every(p => p.marks.every(m => m.d >= p.anchors[0].d && m.d <= p.anchors.at(-1).d && st.marks.some(q => q.d === m.d && sameMark(m, q))));
+  const all = pieces.reduce((k, p) => k + p.marks.length, 0) === st.marks.length;
+  const pic = maxDiff(draw(pieces), draw([st])) === 0;
+  const cut = erase([st], [[100, 30], [100, 60]], 4, 'whole').length === 0 && erase([st], [[40, 100], [45, 100]], 3, 'touched').every(p => p.marks.every(m => st.marks.some(q => q.d === m.d && sameMark(m, q))));
+  const back = fromJSON(toJSON(pieces)).every((p, k) => p.marks.length === pieces[k].marks.length);
+  check('VS16', 'cutting a recorded stroke: each piece keeps exactly the marks inside it, unchanged, so the pieces draw exactly what was there; the eraser\'s pieces too; saved and opened the same',
+    own && all && pic && cut && back, `pieces own their marks: ${own}; every mark in one piece: ${all}; same picture: ${pic}; eraser pieces: ${cut}; saved: ${back}`);
+}
+{
+  // Touched part only, on a line thicker than the eraser: the INK has a gap too, square
+  // across the line, as wide as the eraser.
+  const thick = polyline([[20, 60], [180, 60]], { id: 'T', size: 30 }), R = 5;
+  const left = erase([thick], [[100, 60]], R, 'touched'), pic = draw(left);
+  const at = x => pic[60 * W + x];
+  let inGap = 0; for (let x = 96; x <= 104; x++) inGap = Math.max(inGap, at(x), pic[50 * W + x], pic[70 * W + x]);
+  const inkEitherSide = at(93) > 0.5 && at(107) > 0.5 && pic[48 * W + 93] > 0.5;
+  check('VE17', 'touched part only on a 30 px line with a 10 px eraser: the ink shows a gap as wide as the eraser, cut square across the line, not closed again by the round ends',
+    left.length === 2 && inGap < 0.02 && inkEitherSide, `${left.length} pieces; most ink in the gap ${inGap.toFixed(3)}; ink either side: ${inkEitherSide}`);
+}
+{
+  // Connect keeps every mark of both strokes, whichever way each was drawn; only the new
+  // segment gets marks, at the brush's spacing, their size going from one end to the other.
+  const A = recordStroke([...Array(60)].map((_, k) => ({ x: 20 + k, y: 150 + Math.sin(k / 9) * 6, p: 0.4 + k / 200 })), { ...scatterBrush, id: 'A' });
+  const B = recordStroke([...Array(60)].map((_, k) => ({ x: 160 - k, y: 160 + Math.cos(k / 7) * 5, p: 0.9 - k / 150 })), { ...scatterBrush, id: 'B', seed: 9 });
+  let kept = 0, ok = 0, gapOk = true;
+  for (const [ea, eb] of [['end', 'end'], ['end', 'start'], ['start', 'end'], ['start', 'start']]) {
+    const j = connect([A, B], { id: 'A', end: ea }, { id: 'B', end: eb })[0];
+    const all = [...A.marks, ...B.marks].every(m => j.marks.some(q => sameMark(m, q)));
+    if (all) kept++;
+    const [lo, hi] = span(j, A.anchors.length - 1), mid = j.marks.filter(m => m.d > lo && m.d < hi);
+    const inOrder = mid.length > 3 && mid.every((m, i) => i === 0 || Math.sign(m.r - mid[i - 1].r) === Math.sign(mid.at(-1).r - mid[0].r) || m.r === mid[i - 1].r);
+    if (inOrder) ok++;
+    gapOk = gapOk && worstGap({ ...j, brush: { ...j.brush, scatter: 0 }, marks: j.marks.map(m => ({ ...m, x: pointAt(j, sAtDab(j, m.d))[0], y: pointAt(j, sAtDab(j, m.d))[1] })) }, lo, hi) <= 1.0001;
+  }
+  const grid = polyline([[20, 20, 0.5], [90, 30, 1]], { ...scatterBrush, id: 'G' }), grid2 = polyline([[100, 30, 1], [180, 20, 0.5]], { ...scatterBrush, id: 'H', seed: 4 });
+  const gj = connect([grid, grid2], { id: 'G', end: 'end' }, { id: 'H', end: 'start' })[0];
+  const gridKept = [...dabs(grid), ...dabs(grid2)].every(m => gj.marks.some(q => q.x === m.x && q.y === m.y && q.r === m.r));
+  const loop = connect([A], { id: 'A', end: 'end' }, { id: 'A', end: 'start' })[0];
+  const loopKept = loop.closed && A.marks.every(m => loop.marks.some(q => sameMark(m, q))) && maxDiff(draw([fromJSON(toJSON([loop]))[0]]), draw([loop])) === 0;
+  check('ED6', 'Connect keeps every mark of both strokes, in all four pairings and for engine 1 strokes too, so a scattered line\'s grain does not move; only the new segment gets marks, at the brush\'s spacing, sizes going from one end to the other; closing a stroke keeps its marks',
+    kept === 4 && ok === 4 && gapOk && gridKept && loopKept, `pairings keeping every mark: ${kept}/4; new segment graded: ${ok}/4; spacing kept: ${gapOk}; engine 1 dabs kept: ${gridKept}; closed: ${loopKept}`);
+}
+{
+  // Simplify keeps smooth lines smooth (the Mac run's Cintiq finding): a wave with tight
+  // bends, fitted smooth, gets no corners, and every new anchor's handles line up; a real
+  // corner stays; a closed stroke stays closed with a smooth seam; the marks keep their
+  // scatter.
+  const wave = []; for (let i = 0; i <= 400; i++) wave.push({ x: 20 + i * 0.6, y: 100 + 7 * Math.sin(i / 5), p: 0.7 });
+  const smooth = { ...fitStroke(wave, { ...scatterBrush, tolerance: 0.15, findCorners: false }), id: 'W' }, s = simplify(smooth, 1.5);
+  const aligned = a => { const c = a.ix * a.oy - a.iy * a.ox, l = Math.hypot(a.ix, a.iy) * Math.hypot(a.ox, a.oy); return !(l > 0) || (Math.abs(c) / l < 1e-6 && a.ix * a.ox + a.iy * a.oy < 0); };
+  const noCorners = s.anchors.slice(1, -1).every(a => !a.corner && aligned(a)) && s.anchors.length < smooth.anchors.length;
+  const L = []; for (let i = 0; i <= 100; i++) L.push({ x: 40 + i, y: 40, p: 0.8 }); for (let i = 1; i <= 100; i++) L.push({ x: 140, y: 40 + i, p: 0.8 });
+  const ell = recordStroke(L, plainBrush), sl = simplify({ ...ell, anchors: ell.anchors }, 2);
+  const cornerKept = sl.anchors.some(a => a.corner && Math.hypot(a.x - 140, a.y - 40) < 1);
+  const circ = []; for (let i = 0; i <= 200; i++) circ.push({ x: 150 + 50 * Math.cos(i * Math.PI / 100), y: 110 + 50 * Math.sin(i * Math.PI / 100), p: 0.8 });
+  const ring = connect([recordStroke(circ, { ...scatterBrush, id: 'O', tolerance: 0.05 })], { id: 'O', end: 'end' }, { id: 'O', end: 'start' })[0], sr = simplify(ring, 1);
+  const seam = sr.closed && aligned({ ...sr.anchors[0] }) && !sr.anchors[0].corner;
+  const off = Math.max(0, ...(s.marks ?? []).map(m => nearest(s, [m.x, m.y]).d));
+  check('ED7', 'Simplify keeps smooth lines smooth: a wave with tight bends gets fewer anchors, no corners, and handles that line up at every new anchor; a real corner stays a corner; a closed stroke stays closed with a smooth seam; the marks keep their scatter',
+    noCorners && cornerKept && seam && off > 0.5 && off < 2.5 * Math.SQRT2 + 2,
+    `wave: ${smooth.anchors.length} → ${s.anchors.length} anchors, smooth: ${noCorners}; corner kept: ${cornerKept}; ring: ${sr.closed ? 'closed' : 'open'}, seam smooth: ${seam}; largest scatter offset ${off.toFixed(2)} px`);
+}
+{
+  // Connect by dragging: the target is the end under the pen, within a reach given in
+  // screen pixels (14 here), so it is as easy to hit at every zoom; the end the drag started
+  // on is never its own target; lifting away from every end joins nothing.
+  const S1 = polyline([[10, 10], [60, 10]], { id: 'S1' }), S2 = polyline([[65, 10], [120, 10]], { id: 'S2' }), strokes = [S1, S2];
+  const reachAt = zoom => 14 / zoom;
+  const zoomedIn = endTarget(strokes, [60, 10], reachAt(4), { id: 'S1', end: 'end' });           // 5 px away = 20 screen px
+  const zoomedOut = endTarget(strokes, [60, 10], reachAt(0.5), { id: 'S1', end: 'end' });        // 5 px = 2.5 screen px
+  const self = endTarget(strokes, [60, 10], 3, { id: 'S1', end: 'end' });
+  const miss = connectByGesture(strokes, [[60, 10], [90, 40]], reachAt(1)), hit = connectByGesture(strokes, [[60, 11], [64, 10]], reachAt(1));
+  check('ED8', 'Connect by dragging: the target is the end under the pen within 14 screen pixels at every zoom; the end the drag began on is never its own target; a drag that lifts away from every end joins nothing',
+    zoomedIn === null && zoomedOut && zoomedOut.id === 'S2' && self === null && miss === null && hit && hit.strokes.length === 1,
+    `zoom 4: ${zoomedIn ? zoomedIn.id : 'none'}; zoom 0.5: ${zoomedOut ? zoomedOut.id : 'none'}; own end: ${self ? 'itself' : 'none'}; lift away: ${miss ? 'joined' : 'nothing'}; lift on an end: ${hit ? 'joined' : 'nothing'}`);
 }
 
 let failed = 0;
