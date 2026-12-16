@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Pen.Document/Pen.Document.csproj" />
+    <Project Path="src/Pen.OpenRaster/Pen.OpenRaster.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Pen.Document.Tests/Pen.Document.Tests.csproj" />
+    <Project Path="tests/Pen.OpenRaster.Tests/Pen.OpenRaster.Tests.csproj" />
+    <Project Path="tests/Pen.OpenRaster.CrashHelper/Pen.OpenRaster.CrashHelper.csproj" />
+  </Folder>
+</Solution>

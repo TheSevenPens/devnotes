@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Pen.OpenRaster</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Pen.Document/Pen.Document.csproj" />
+    <InternalsVisibleTo Include="Pen.OpenRaster.Tests" />
+  </ItemGroup>
+</Project>

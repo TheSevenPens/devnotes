@@ -78,6 +78,8 @@ The foundation is built once, as a project of its own, then accepted, then froze
 
 **Where it lives:** in this repository, `docs/build-a-pen-windows-app/foundation/`, beside [the reference shell](reference-shell/README.md), with its own solution, tests and `README.md`. A run copies it into its app repository unchanged, as it does the shell, and records its version.
 
+**What is already there:** the parts that need no pen and no screen, as plain .NET libraries with their tests: [the foundation libraries](foundation/README.md). They hold the document model (layer pixels and masks, the layer tree and its layer contract, undo history, documents and tabs, and an exact compositor to test against) and the file format with atomic saves, autosave and recovery. A run does not stop at stage 2B for want of these: files, layers and documents for stages 3 to 5 are supplied from the start.
+
 **Where it starts from:** the second Windows run's app ([codex-winpendemo-2](https://github.com/TheSevenPens/codex-winpendemo-2), at the commit that fixed the edge crash), which already integrates the shell, WinPenKit, documents, tile history and the benchmark host. Its engine is removed and replaced by the stand-in brush, behind the interfaces above.
 
 **What it must show before it is released:**
@@ -94,5 +96,4 @@ The foundation is built once, as a project of its own, then accepted, then froze
 
 * **Platforms.** The first foundation is Windows 10 and 11 on x64, like the track. ARM64 Windows is the first likely foundation run.
 
-* **Whether the file codec ships with the first version** or before stage 3A. The second run's review proposed an [OpenRaster](../build-a-pen-web-app/documents/15-the-file-format.md) library supplied before 3A, kept separate from the engine's live storage.
 * **The time goal.** The second run's review proposed, from a foundation: 5 minutes to the first visible stroke, 15 to stage 1, 30 to 2A, 50 to 2B, 65 through acceptance, and 110 to 120 through full qualification. These are targets for the first foundation run to test, not limits.

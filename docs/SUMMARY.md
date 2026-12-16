@@ -140,6 +140,7 @@
   * [Testing](build-a-pen-windows-app/5-testing.md)
   * [Basic drawing acceptance](build-a-pen-windows-app/basic-drawing-acceptance.md)
   * [The foundation](build-a-pen-windows-app/foundation.md)
+    * [The foundation libraries](build-a-pen-windows-app/foundation/README.md)
   * [Stages and the brief](build-a-pen-windows-app/stages.md)
   * [The Avalonia shell](build-a-pen-windows-app/reference-shell/README.md)
 
