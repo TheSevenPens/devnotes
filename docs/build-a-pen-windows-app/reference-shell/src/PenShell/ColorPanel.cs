@@ -58,10 +58,17 @@ public sealed class HueTriangle : Control
     double ZeroDeg => Faults.Contains("wheelNoon") ? -90 : HueAtZeroDeg;
 
     readonly double diameter;
-    public HueTriangle(double diameter) { this.diameter = diameter; ClipToBounds = false; Cursor = new Cursor(StandardCursorType.Cross); AutomationProperties.SetName(this, "Hue ring and triangle"); }
+    readonly Func<double, double>? sizeFor;
+    /// <param name="sizeFor">The wheel's diameter for a given width, when it grows with its panel (the left dock's).</param>
+    public HueTriangle(double diameter, Func<double, double>? sizeFor = null) { this.diameter = diameter; this.sizeFor = sizeFor; ClipToBounds = false; Cursor = new Cursor(StandardCursorType.Cross); AutomationProperties.SetName(this, "Hue ring and triangle"); }
 
     // As wide as the tokens say, or narrower if the dock is: a square either way.
-    protected override Size MeasureOverride(Size available) { var d = Math.Min(diameter, double.IsFinite(available.Width) ? available.Width : diameter); return new Size(d, d); }
+    protected override Size MeasureOverride(Size available)
+    {
+        var w = double.IsFinite(available.Width) ? available.Width : diameter;
+        var d = sizeFor != null ? Math.Min(w, Math.Round(sizeFor(w))) : Math.Min(diameter, w);
+        return new Size(d, d);
+    }
 
     public void SetColor(Color c)
     {
@@ -207,8 +214,16 @@ public sealed class ColorPanel
     readonly Action<string> onColor; readonly Action<string?[]> onFavorites;
     int dragFrom = -1;
 
-    /// <param name="single">One color only (the paper's): no background color and no swap.</param>
-    public ColorPanel(bool plain, Action<string>? onColor = null, Action? onSwap = null, Action<string?[]>? onFavorites = null, Log? log = null, bool single = false)
+    /// <summary>The foreground and background swatches, which open the color flyout from 2B. For tests.</summary>
+    public Border FgSwatch => fgSwatch;
+    public Border BgSwatch => bgSwatch;
+    public Button? ResetButton { get; private set; }
+
+    /// <param name="single">One color only (the paper's, or the one a color flyout edits): no background color and no swap.</param>
+    /// <param name="onPick">From 2B in the dock: a swatch was tapped ("fg" or "bg"); the shell opens the color flyout beside it.</param>
+    /// <param name="onReset">The small black-and-white button: back to black on white.</param>
+    public ColorPanel(bool plain, Action<string>? onColor = null, Action? onSwap = null, Action<string?[]>? onFavorites = null, Log? log = null, bool single = false,
+        Action<string, Control>? onPick = null, Action? onReset = null)
     {
         this.plain = plain;
         this.onColor = c => { log?.Invoke("color " + c); onColor?.Invoke(c); };
@@ -230,17 +245,49 @@ public sealed class ColorPanel
             return;
         }
 
-        // The head: foreground over background, swap, hex. 40 high: its own kind of row.
-        fgSwatch.Width = fgSwatch.Height = 24; bgSwatch.Width = bgSwatch.Height = 24;
-        var pair = new Canvas { Width = 36, Height = 36, Children = { bgSwatch, fgSwatch } };
-        Canvas.SetLeft(bgSwatch, 12); Canvas.SetTop(bgSwatch, 12);
-        AutomationProperties.SetName(fgSwatch, "Foreground color"); AutomationProperties.SetName(bgSwatch, "Background color");
-        var swap = new IconButton("swap", "Swap colors (X)", onClick: onSwap);
-        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = UI.S("spacing.gap"), Height = 40, Classes = { "color-head" }, Children = { pair, swap.Button, hex } };
-        swap.Button.VerticalAlignment = VerticalAlignment.Center; hex.VerticalAlignment = VerticalAlignment.Center; pair.VerticalAlignment = VerticalAlignment.Center;
-        if (single) { bgSwatch.IsVisible = false; swap.Button.IsVisible = false; AutomationProperties.SetName(fgSwatch, "Color"); }
+        Control head;
+        var swap = new IconButton("swap", "Swap colors (X)", small: true, onClick: onSwap);
+        if (single)
+        {
+            // One color: its swatch and hex. 40 high: its own kind of row.
+            fgSwatch.Width = fgSwatch.Height = 24;
+            AutomationProperties.SetName(fgSwatch, "Color");
+            var one = new StackPanel { Orientation = Orientation.Horizontal, Spacing = UI.S("spacing.gap"), Height = 40, Classes = { "color-head" }, Children = { fgSwatch, hex } };
+            fgSwatch.VerticalAlignment = VerticalAlignment.Center; hex.VerticalAlignment = VerticalAlignment.Center;
+            head = one;
+        }
+        else
+        {
+            // The head, as the Mac run settled it: the foreground swatch over the background one, overlapping,
+            // swap above the background's corner, the reset (black on white) below the foreground's, and the
+            // hex field at the right. A tap on either swatch opens the color flyout for that color.
+            double sw = UI.S("controls.colorSwatch.width"), sh = UI.S("controls.colorSwatch.height"), off = UI.S("controls.colorSwatch.overlap");
+            fgSwatch.Width = bgSwatch.Width = sw; fgSwatch.Height = bgSwatch.Height = sh;
+            AutomationProperties.SetName(fgSwatch, "Foreground color"); AutomationProperties.SetName(bgSwatch, "Background color");
+            ToolTip.SetTip(fgSwatch, "Foreground color: tap to edit"); ToolTip.SetTip(bgSwatch, "Background color: tap to edit");
+            var reset = new IconButton("defaultColors", "Black on white", small: true, onClick: onReset);
+            reset.Button.Width = reset.Button.Height = 22; ResetButton = reset.Button;
+            var pair = new Canvas { Width = off + sw + 4 + 24, Height = 22 + sh, Children = { bgSwatch, fgSwatch, swap.Button, reset.Button } };
+            Canvas.SetLeft(bgSwatch, off); Canvas.SetTop(bgSwatch, 22);
+            Canvas.SetLeft(swap.Button, sw + 4); Canvas.SetTop(swap.Button, -2);
+            Canvas.SetLeft(reset.Button, 0); Canvas.SetTop(reset.Button, sh);
+            foreach (var (b, which) in new[] { (fgSwatch, "fg"), (bgSwatch, "bg") })
+            {
+                b.Cursor = new Cursor(StandardCursorType.Hand); b.Classes.Add("color-swatch");
+                b.PointerPressed += (_, e) => { e.Handled = true; log?.Invoke("pick " + which); onPick?.Invoke(which, b); };
+            }
+            hex.Width = 100; hex.VerticalAlignment = VerticalAlignment.Center;
+            var g = new DockPanel { Height = 22 + sh + 4, Classes = { "color-head" } };
+            pair.HorizontalAlignment = HorizontalAlignment.Left;
+            DockPanel.SetDock(hex, Dock.Right); g.Children.Add(hex); g.Children.Add(pair);
+            head = g;
+        }
 
-        wheel = new HueTriangle(UI.S("controls.colorWheel.diameter")) { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4) };
+        // In the dock the wheel is smaller (dockDiameter at the dock's 240 width, growing with it); in a flyout it is full size.
+        double full = UI.S("controls.colorWheel.diameter"), dockD = UI.S("controls.colorWheel.dockDiameter");
+        wheel = single || onPick == null
+            ? new HueTriangle(full) { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4) }
+            : new HueTriangle(full, w => (w - (UI.S("regions.leftDock.width") - UI.S("spacing.border") - 2 * UI.S("spacing.dockPadding") - full)) * dockD / full) { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4) };
         wheel.ColorPicked += (c, phase) => { fg = Hex.Of(c); ShowFg(fromWheel: true); if (phase == Phase.End) this.onColor(fg); };
 
         var rgbRow = new Grid { Height = UI.S("controls.settingRow"), ColumnDefinitions = new ColumnDefinitions("Auto,*,6,Auto,*,6,Auto,*"), Classes = { "row" } };

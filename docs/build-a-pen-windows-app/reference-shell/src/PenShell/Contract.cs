@@ -25,8 +25,31 @@ public sealed record BrushInfo(string Id, string Name, string Icon, bool Erases)
 public sealed record ChoiceOption(string Value, string Label);
 
 /// <summary>One setting of the current brush. Kind: slider, check or choice.</summary>
+/// <summary>
+/// One setting of the current brush. Kind: slider, check, choice, or modeAmount (a mode and an amount on one
+/// row, such as smoothing: Options are the modes, ChoiceValue the mode, Value the amount, with Min, Max and Unit
+/// for the current mode; the mode is set at Path, the amount at Path + ".amount").
+/// Group names the brush settings flyout's category (Basics, Stroke, Tip &amp; texture, Smoothing, Symmetry…);
+/// settings without one are listed together. Dynamics, when present, puts a DYN button on the row.
+/// </summary>
 public sealed record SettingInfo(string Path, string Label, string Kind, double Value, double Min = 0, double Max = 100,
-    double Step = 1, string Unit = "", IReadOnlyList<ChoiceOption>? Options = null, string? ChoiceValue = null, bool Promoted = true);
+    double Step = 1, string Unit = "", IReadOnlyList<ChoiceOption>? Options = null, string? ChoiceValue = null, bool Promoted = true,
+    string? Group = null, DynamicsInfo? Dynamics = null);
+
+/// <summary>
+/// A sensor driving a brush characteristic (shell-spec, Dynamics): which sensor (Sensor is "" or "off" for
+/// none), the sensors to choose from, and the response curve. The curve is 0 below Low, 1 above High, and
+/// ((x - Low) / (High - Low)) ^ (4 ^ -Bend) between them, with Low and High in 0..1 and Bend in -1..1.
+/// Extra rows (Minimum size, for Size) go at the bottom of the popup. The shell sets Path + ".dynamics.sensor",
+/// ".dynamics.low", ".dynamics.high", ".dynamics.bend", and ".dynamics.reset" (no value).
+/// </summary>
+public sealed record DynamicsInfo(string Sensor, IReadOnlyList<ChoiceOption> Sensors, double Low = 0, double High = 1, double Bend = 0,
+    IReadOnlyList<SettingInfo>? Extra = null)
+{
+    public bool Active => Sensor is not ("" or "off");
+    public static double Response(double x, double low, double high, double bend)
+        => Math.Pow(Math.Clamp((x - low) / Math.Max(1e-6, high - low), 0, 1), Math.Pow(4, -bend));
+}
 
 public sealed record ColorInfo(string Fg, string Bg, IReadOnlyList<string?> Favorites);
 
@@ -56,6 +79,18 @@ public sealed record Snapshot
     public SizeInfo? DocumentSize { get; init; }
     public ProgressInfo? Progress { get; init; }
     public IReadOnlyDictionary<string, string>? SettingsValues { get; init; }
+    /// <summary>
+    /// The blend modes a layer can take, in menu order, with null for a separator (from 3A). When present,
+    /// each layer row's blend mode opens them: hovering a mode previews it (SetValue "layer.blend" with
+    /// (id, mode), Change), choosing it keeps it (End), and closing the menu without a choice ends the
+    /// preview (End with (id, null)).
+    /// </summary>
+    public IReadOnlyList<string?>? BlendModes { get; init; }
+    /// <summary>
+    /// The pen's eraser end is in proximity (from 2B): the shell shows the Eraser brush as current while it
+    /// is, whatever the selected tool, and the selected tool comes back when it leaves.
+    /// </summary>
+    public bool PenEraser { get; init; }
     /// <summary>
     /// History steps ever added, in any document: up by exactly one per step, never down, unchanged
     /// by undo and redo. The benchmark reads it to prove a timed stroke added exactly one step.

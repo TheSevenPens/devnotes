@@ -114,6 +114,7 @@ public sealed partial class ShellView : Grid, IShell
         BuildMenuBar();
         BuildDocks();
         BuildStatusBar();
+        BuildDockEdges();
         AttachedToVisualTree += OnAttached;
         DetachedFromVisualTree += OnDetached;
         app.AttachCanvas(host, this);
@@ -206,7 +207,9 @@ public sealed partial class ShellView : Grid, IShell
 
     Surface OpenSurfaceControl(Control el, string kind, Rect? anchor = null, bool beside = false, Control? owner = null, Action? onClose = null)
     {
-        if (kind != "submenu") CloseAll();
+        // A submenu stays with its menu; a dynamics popup or a blend menu stays with the brush settings flyout it was opened from.
+        if (kind == "dynamics") { if (open.FirstOrDefault(o => o.Kind == "dynamics") is Surface d) CloseFrom(d); else if (open.Any(o => o.Kind != "flyout")) CloseAll(); }
+        else if (kind != "submenu") CloseAll();
         var back = top?.FocusManager?.GetFocusedElement() as InputElement;
         if (catcher == null && !faults.Contains("tapThrough"))
         {
@@ -376,7 +379,7 @@ public sealed partial class ShellView : Grid, IShell
     Dictionary<string, Action<object?>> ShellRuns => shellRuns ??= new()
     {
         ["view.themeSystem"] = _ => SetTheme("system"), ["view.themeLight"] = _ => SetTheme("light"), ["view.themeDark"] = _ => SetTheme("dark"),
-        ["view.hidePanels"] = _ => { panelsHidden = !panelsHidden; Main.ColumnDefinitions[0].Width = new GridLength(panelsHidden ? 0 : LeftDock.Width is double.NaN ? T.Size("regions.leftDock.width") : LeftDock.Width); LeftDock.IsVisible = RightDock.IsVisible = !panelsHidden; Main.ColumnDefinitions[2].Width = new GridLength(panelsHidden ? 0 : T.Size("regions.rightDock.width")); },
+        ["view.hidePanels"] = _ => { panelsHidden = !panelsHidden; LeftDock.IsVisible = RightDock.IsVisible = !panelsHidden; ArrangeDocks(); },
         ["help.shortcuts"] = _ => ShortcutsDialog(),
         ["help.notes"] = _ => _ = Dialog("Notes and known limitations", new TextBlock { Text = app.Notes(), TextWrapping = TextWrapping.Wrap, MaxWidth = 420 }, "Close"),
         ["brush.settings"] = _ => BrushFlyout(),

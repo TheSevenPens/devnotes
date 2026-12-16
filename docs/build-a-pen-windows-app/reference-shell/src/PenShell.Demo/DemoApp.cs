@@ -22,6 +22,7 @@ public sealed class DemoApp : IShellApp
     {
         public required string Id; public required string Name;
         public bool Visible = true, Locked, AlphaLocked; public double Opacity = 1; public int Changed;
+        public string Blend = "Normal";   // kept and shown, not drawn: the demo composites every layer as Normal
         public byte[] Px = new byte[W * H * 4];   // premultiplied BGRA
         public WriteableBitmap? Bitmap; public bool Dirty = true;
     }
@@ -33,7 +34,25 @@ public sealed class DemoApp : IShellApp
     {
         ["size"] = ("Size", 1, 300, "px", "slider"), ["opacity"] = ("Opacity", 0, 100, "%", "slider"), ["hardness"] = ("Hardness", 0, 100, "%", "slider"),
         ["flow"] = ("Flow", 1, 100, "%", "slider"), ["grain"] = ("Grain", 0, 100, "%", "slider"), ["spray"] = ("Spray still", 0, 1, "", "check"),
+        ["spacing"] = ("Spacing", 1, 100, "%", "slider"), ["position"] = ("Position", 0, 100, "", "modeAmount"), ["pressure"] = ("Pressure", 0, 100, "", "modeAmount"),
     };
+    // The brush settings flyout's categories, as the Mac run grouped them (by task).
+    static readonly Dictionary<string, string> Group = new()
+    {
+        ["size"] = "Basics", ["opacity"] = "Basics", ["hardness"] = "Basics", ["flow"] = "Basics", ["spray"] = "Basics",
+        ["spacing"] = "Stroke", ["grain"] = "Tip & texture", ["position"] = "Smoothing", ["pressure"] = "Smoothing",
+    };
+    // Dynamics: which settings a sensor can drive, and the sensors. The demo keeps them and draws nothing with them.
+    static readonly IReadOnlyList<ChoiceOption> Sensors = [new("off", "Dynamics off"), new("pressure", "Pressure"), new("tiltAmount", "Tilt amount"), new("tiltDirection", "Tilt direction"), new("twist", "Twist"), new("speed", "Speed"), new("random", "Random")];
+    static readonly IReadOnlyList<ChoiceOption> PositionModes = [new("off", "Off"), new("basic", "Basic"), new("pulled", "Pull")];
+    static readonly IReadOnlyList<ChoiceOption> PressureModes = [new("off", "Off"), new("basic", "Basic")];
+    public static readonly IReadOnlyList<string?> BlendList = ["Normal", null, "Multiply", "Darken", "Color burn", null, "Screen", "Lighten", "Color dodge", "Add", null, "Overlay", "Soft light", "Hard light", null, "Difference", "Exclusion", null, "Hue", "Saturation", "Color", "Luminosity"];
+    sealed class Dyn { public string Sensor = "off"; public double Low, High = 1, Bend; }
+    readonly Dictionary<(string brush, string setting), Dyn> dyns = [];
+    readonly Dictionary<(string brush, string setting), string> modes = [];
+    Dyn DynOf(string brush, string key) => dyns.TryGetValue((brush, key), out var d) ? d : dyns[(brush, key)] = new Dyn { Sensor = key == "size" ? "pressure" : "off" };
+    /// <summary>The blend being previewed from the blend menu, and the one to put back. For the tests.</summary>
+    public string? BlendPreview { get; private set; }
 
     IShell shell = null!; ICanvasHost host = null!;
     DemoCanvas view = null!;
@@ -44,10 +63,10 @@ public sealed class DemoApp : IShellApp
     string tool = "brush", brush = "round", lastPaintBrush = "round", paintOrErase = "paint";
     readonly List<Brush> brushes =
     [
-        new("round", "Round", "round", false, new() { ["size"] = 16, ["opacity"] = 100, ["hardness"] = 100 }),
+        new("round", "Round", "round", false, new() { ["size"] = 16, ["opacity"] = 100, ["hardness"] = 100, ["spacing"] = 10, ["position"] = 20, ["pressure"] = 0 }),
         new("airbrush", "Airbrush", "airbrush", false, new() { ["size"] = 60, ["opacity"] = 100, ["flow"] = 20, ["spray"] = 0 }),
         new("pencil", "Pencil", "pencil", false, new() { ["size"] = 4, ["opacity"] = 100, ["grain"] = 50 }),
-        new("eraser", "Eraser", "eraser", true, new() { ["size"] = 30, ["opacity"] = 100, ["hardness"] = 100 }),
+        new("eraser", "Eraser", "eraser", true, new() { ["size"] = 30, ["opacity"] = 100, ["hardness"] = 100, ["spacing"] = 10, ["position"] = 20, ["pressure"] = 0 }),
     ];
     Dictionary<string, List<string>> promoted = new() { ["round"] = ["size", "opacity"], ["airbrush"] = ["size", "opacity", "spray"], ["pencil"] = ["size", "opacity"], ["eraser"] = ["size", "opacity"] };
     string fg = "#141a24", bg = "#ffffff";
@@ -326,9 +345,10 @@ public sealed class DemoApp : IShellApp
             Documents = [new DocumentInfo("d1", "Untitled", undo.Count > 0)], CurrentDocumentId = "d1", Revision = revision,
             View = new ViewInfo(Zoom, Angle, MirrorX, MirrorY),
             Tool = tool, Brushes = brushes.Select(x => new BrushInfo(x.Id, x.Name, x.Icon, x.Erases)).ToList(), CurrentBrushId = brush, PaintOrErase = paintOrErase,
-            Settings = b.S.Select(kv => { var d = Setting[kv.Key]; return new SettingInfo("brush." + kv.Key, d.label, d.kind, kv.Value, d.min, d.max, 1, d.unit, Promoted: promoted.GetValueOrDefault(b.Id)?.Contains(kv.Key) == true); }).ToList(),
+            Settings = b.S.Select(kv => SettingOf(b, kv.Key, kv.Value)).ToList(),
+            BlendModes = BlendList, PenEraser = PenEraserNear,
             Color = new ColorInfo(fg, bg, favorites),
-            Layers = Layers.Select(l => new LayerInfo(l.Id, "paint", l.Name, l.Visible, l.Locked, l.AlphaLocked, l.Opacity, "Normal", l.Changed)).ToList(),
+            Layers = Layers.Select(l => new LayerInfo(l.Id, "paint", l.Name, l.Visible, l.Locked, l.AlphaLocked, l.Opacity, l.Blend, l.Changed)).ToList(),
             CurrentLayerId = Current, Paper = new PaperInfo(paper.color, paper.visible),
             Status = [$"{Math.Round(Zoom * 1000) / 10}%", $"{Angle}°", .. (MirrorX || MirrorY ? new[] { "mirrored" } : []), $"{b.Name} {b.S["size"]} px", L?.Name ?? ""],
             DocumentSize = new SizeInfo(W, H),
@@ -344,9 +364,55 @@ public sealed class DemoApp : IShellApp
     }
     public void Run(string id, object? args = null) { if (RunMap.TryGetValue(id, out var r)) r(); }
 
+    SettingInfo SettingOf(Brush b, string key, double value)
+    {
+        var d = Setting[key]; bool promotedHere = promoted.GetValueOrDefault(b.Id)?.Contains(key) == true;
+        if (d.kind == "modeAmount")
+        {
+            var mode = modes.GetValueOrDefault((b.Id, key), key == "position" ? "basic" : "off");
+            // Pulled string shows the same amount as a length in screen pixels, 0 to 50 in half-pixel steps.
+            var pulled = mode == "pulled";
+            return new SettingInfo("brush." + key, d.label, "modeAmount", pulled ? value / 2 : value, 0, pulled ? 50 : 100, pulled ? 0.5 : 1, pulled ? "px" : "",
+                key == "position" ? PositionModes : PressureModes, mode, promotedHere, Group.GetValueOrDefault(key));
+        }
+        DynamicsInfo? dyn = null;
+        if (key is "size" or "opacity" or "flow")
+        {
+            var y = DynOf(b.Id, key);
+            IReadOnlyList<SettingInfo>? extra = key == "size" ? [new SettingInfo("brush.minimum", "Minimum size", "slider", minimum.GetValueOrDefault(b.Id), 0, 300, 1, "px")] : null;
+            dyn = new DynamicsInfo(y.Sensor, Sensors, y.Low, y.High, y.Bend, extra);
+        }
+        return new SettingInfo("brush." + key, d.label, d.kind, value, d.min, d.max, 1, d.unit, Promoted: promotedHere, Group: Group.GetValueOrDefault(key), Dynamics: dyn);
+    }
+    readonly Dictionary<string, double> minimum = [];
+    /// <summary>The pen's eraser end is near (the tests set it; a real app reads it from the pen).</summary>
+    public bool PenEraserNear { get; set; }
+    /// <summary>A brush's dynamics for a setting, for the tests: sensor, low, high, bend.</summary>
+    public (string sensor, double low, double high, double bend) DynamicsOf(string brush, string key) { var d = DynOf(brush, key); return (d.Sensor, d.Low, d.High, d.Bend); }
+
     public void SetValue(string path, object? value, Phase phase)
     {
         var b = B;
+        if (path.StartsWith("brush.") && path.Contains(".dynamics."))
+        {
+            var parts = path[6..].Split(".dynamics."); var d = DynOf(b.Id, parts[0]);
+            switch (parts[1])
+            {
+                case "sensor": d.Sensor = (string)value!; break;
+                case "low": d.Low = Convert.ToDouble(value); break;
+                case "high": d.High = Convert.ToDouble(value); break;
+                case "bend": d.Bend = Convert.ToDouble(value); break;
+                case "reset": d.Low = 0; d.High = 1; d.Bend = 0; break;
+            }
+            Tell("settings"); return;
+        }
+        if (path == "brush.minimum") { minimum[b.Id] = Convert.ToDouble(value); Tell("settings"); return; }
+        if (path.StartsWith("brush.") && path.EndsWith(".amount") && b.S.ContainsKey(path[6..^7]))
+        {
+            var key = path[6..^7]; var v = Convert.ToDouble(value);
+            b.S[key] = modes.GetValueOrDefault((b.Id, key)) == "pulled" ? v * 2 : v; Tell("settings"); return;
+        }
+        if (path.StartsWith("brush.") && b.S.ContainsKey(path[6..]) && Setting[path[6..]].kind == "modeAmount") { modes[(b.Id, path[6..])] = (string)value!; Tell("settings"); return; }
         if (path.StartsWith("brush.") && b.S.ContainsKey(path[6..])) { b.S[path[6..]] = value is bool v ? (v ? 1 : 0) : Convert.ToDouble(value); Tell("settings", "status"); return; }
         switch (path)
         {
@@ -358,6 +424,16 @@ public sealed class DemoApp : IShellApp
                 if (on && !set.Contains(k)) set.Add(k); if (!on) set.Remove(k);
                 promoted[b.Id] = set; shell.Prefs.Set("demo.promoted", promoted); Tell("settings"); return;
             case "color.fg": fg = (string)value!; Tell("color"); return;
+            case "color.bg": bg = (string)value!; Tell("color"); return;
+            case "layer.blend":
+                {
+                    var (bid, mode) = ((string, string?))value!; var bl = Layers.First(l => l.Id == bid);
+                    if (phase == Phase.Change) { BlendPreview ??= bl.Blend; bl.Blend = mode!; Tell("layers"); return; }
+                    var before = BlendPreview ?? bl.Blend; BlendPreview = null;
+                    var after = mode ?? before; bl.Blend = after;
+                    if (after != before) Push(() => bl.Blend = before, () => bl.Blend = after);
+                    Tell("layers"); return;
+                }
             case "paper.color": paper.color = (string)value!; Tell("layers"); view.InvalidateVisual(); return;
             case "color.favorites": favorites = (string?[])value!; shell.Prefs.Set("demo.favorites", favorites); return;
             case "layer.current": Current = (string)value!; Tell("layers", "status", "commands"); return;

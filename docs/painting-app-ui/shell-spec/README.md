@@ -61,16 +61,18 @@ A shell loads them as they are. A change to the interface is a change to these f
 | --- | --- | --- |
 | Menu bar | full width × 28 | The menus, in the order of `menus` in commands.json |
 | Tab strip | full width × 30 | One tab per open document; **+** (from 4A) |
-| Left dock | 240 × the rest | Sections: Tools, Tool options, Color |
+| Left dock | 240 × the rest (the artist can widen it to 480) | Sections: Tools, Tool options, Color |
 | Canvas | everything left | The app's drawing surface (the canvas host, below) |
-| Right dock | 240 × the rest | Section: Layers, with the dock's whole height |
+| Right dock | 240 × the rest (the artist can widen it to 480) | Section: Layers, with the dock's whole height |
 | Status bar | full width × 28 | Left: what the artist works with. Then progress. Right: the view controls |
 
 **Measured at the reference window, 1240 × 800 units of client area** (the inside of the window, without borders the operating system draws), with no saved preferences, every default section open and the default text size, the canvas is at least **744 × 700**. Each dock and bar is exactly its size, ±1. Borders between regions are 1 unit, in the `border` color.
 
-**The canvas never moves or changes size** except when the window does, or panels are hidden (Tab). Folding a section, switching tools, opening a surface, a notice, a longer status line or a new layer row change nothing outside their own region.
+**The canvas never moves or changes size** except when the window does, panels are hidden (Tab), or the artist drags a dock's edge. Folding a section, switching tools, opening a surface, a notice, a longer status line or a new layer row change nothing outside their own region.
 
 **Smaller windows, down to 960 × 600:** the docks keep their widths and scroll vertically on their own; the menu bar, tab strip and status bar keep their heights; nothing is cut off sideways; the canvas takes what is left. Larger text (the platform's text-size setting): the same, with rows growing to fit their text.
+
+**Resizing the docks** (from 2A; the Mac run's, after Seven's Cintiq session). Each dock's inner edge is a drag handle 7 wide, with a short grip line in the middle and a left-right cursor. Dragging it widens the dock from 240 up to 480; double-clicking it puts the dock back to 240. Each dock's width is kept between sessions. The canvas always keeps at least 320 (`regions.canvasWhileResizing`): when the window is too narrow for both widths, the docks shrink together toward 240, in proportion to how much each was widened, and grow back when the window widens. Hidden panels (Tab) come back at their widths. Wider docks let the setting rows' sliders, the color wheel and the blend mode names grow; nothing else in them changes.
 
 ### Stage 1 is different
 
@@ -163,24 +165,43 @@ The title says what the options are for: **Brush options** for the brush and era
 
 | Order | Control | Stage | Notes |
 | --- | --- | --- | --- |
-| header | *Settings…* | 2B | A text button at the right of the header; opens the brush settings flyout |
+| header | Brush settings (gear) | 2B | A small icon button (24, the `settings` icon) at the right of the header; opens the brush settings flyout. The Mac run's: the text link took room the header needs |
 | 1 | The brushes: Round, Airbrush, Pencil, Eraser | 2B | Icon buttons, as the tools. 3B adds Smudge and Blender |
-| 2 | Paint / erase | 2B | A two-part switch, 28 high, icons, **at the panel's right edge**. Its icons are the brush icons' size, so directly under them at the left it reads as more brushes; at the right it reads as an option of the current brush. Hidden for the Eraser |
-| 3… | The **promoted settings** | 2A (fixed) / 2B (promoted) | One setting row each (below). 2A shows the fixed list from the 2A spec; 2B shows each brush's promoted set: size and opacity by default, and *Spray while held still* for the Airbrush |
+| 2… | The **promoted settings** | 2A (fixed) / 2B (promoted) | One setting row each (below). 2A shows the fixed list from the 2A spec; 2B shows each brush's promoted set: size and opacity by default, and *Spray while held still* for the Airbrush |
+| last | Paint / erase | 2B | A two-part switch, 28 high, icons, **at the panel's right edge, below the promoted settings**. Its icons are the brush icons' size, so directly under them at the left it reads as more brushes; at the right, after the settings, it reads as an option of the current brush. Hidden for the Eraser |
 
 **A setting row** is 28 high: the label (text `body`, `textMuted`, at the left, 64 wide), a slider filling the middle, and an editable number field 48 wide at the right, with the value's unit if it has one. The number is always visible and editable; test it with the widest value, sign included. A check box setting is the label and the box; a choice setting is the label and a drop-down 24 high.
 
+**A setting a sensor can drive** (from 3B, when the app gives the setting `dynamics`) ends in a **DYN** button, 48 × 24, after the unit: *DYN* with a plain border when no sensor drives it, *DYN ✓* highlighted when one does, with the tooltip "Size dynamics · Pressure". The label narrows to 52 so the slider keeps its room. The button opens the [dynamics popup](#dynamics). Pinning a setting to the dock pins its DYN too.
+
+**A mode and an amount** (`modeAmount`, smoothing) share one row: the label, a drop-down 66 wide with the modes (*Off*, *Basic*, *Pull*), then the slider and number as in any row. *Off* keeps the amount for later. A mode may have its own range and unit: Pulled string shows the same amount as a length in screen pixels, 0 to 50 in half-pixel steps.
+
 **Keep the rows when the tool changes.** Most brushes share settings (Size, Opacity). When the tool or brush changes, give the rows already shown the new brush's values and ranges, and build rows only for settings that were not shown before. Do not rebuild the panel on every switch: in the Windows track's first run, rebuilding ten controls on each switch made the first stroke after it late in every trial ([devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)). Check C13 tests it.
+
+### Dynamics
+
+The dynamics popup (from 3B) edits how a sensor drives one brush characteristic. It opens from a DYN button, in the dock or in the brush settings flyout, beside the flyout if it is open (else beside the left dock), level with the button. 280 wide, corners 10:
+
+1. The title names the **characteristic first**: *Size dynamics*. A close button at the right.
+2. **Sensor**: a drop-down: *Dynamics off*, Pressure, Tilt amount, Tilt direction, Twist, Speed, Random (the app gives the list). Each brush remembers one sensor per characteristic.
+3. **The curve**, 190 square, input across and output up, on a 4 × 4 grid. Two dots sit **on the curve**: the bottom one is the low threshold (below it the output is 0), the top one where the output reaches full strength. Each drags sideways only; a press in the lower half takes the bottom dot, in the upper half the top one.
+4. **Bend**, a setting row, −100 to 100%, shapes the curve between the dots.
+5. **Reset**: the full range and a straight response.
+6. Rows the app adds for this characteristic only, such as **Minimum size** (a pixel floor for nonzero diameters, taper included) under Size.
+
+Another DYN button switches the popup to its characteristic. Escape, the close button or a tap outside closes it. Nothing in it adds a history step.
 
 ### Color
 
 | Order | Control | Stage | Notes |
 | --- | --- | --- | --- |
-| 1 | Foreground and background swatches, swap | 2A: one plain color field; 2B: both swatches 24 × 24, overlapping, and swap (X) | |
-| 2 | Hex field | 2B | 72 wide, beside the swatches |
-| 3 | Hue ring and triangle | 2B | 200 across, centred ([Color picker](../colour-picker.md)) |
+| 1 | Foreground and background swatches, swap, reset | 2A: one plain color field; 2B: the swatches 38 × 32, the background's offset 26 right and 22 down under the foreground's; swap (X, a small icon button) above the background's corner; a small black-and-white button below the foreground's that resets to black on white | **A tap on either swatch opens the color flyout** for that color (below). The Mac run's: one wheel always in the dock could only edit the foreground |
+| 2 | Hex field | 2B | 100 wide, at the panel's right edge, level with the swatches |
+| 3 | Hue ring and triangle | 2B | `dockDiameter` (128) across at the dock's 240, centred, growing with the dock (64% of the room the full wheel's margins leave); 200 in the color flyout ([Color picker](../colour-picker.md)) |
 | 4 | R, G, B | 2B | Three number fields on **one row** |
-| 5 | Favorites | 2B | 8 swatches of 24, on one row, with `gap` between; a small label *Favorites* above |
+| 5 | Favorites | 2B | 8 swatches of 24, on one row, with `gap` between; a small label *Favorites* above. Shared by the dock and every color flyout |
+
+**The color flyout** (2B) edits one color: the foreground, the background or the paper. It opens beside what was tapped, 300 wide, with the color's name as its title, its swatch and hex, the full wheel, R, G, B and the favorites.
 
 ## The right dock: Layers
 
@@ -204,7 +225,11 @@ The title says what the options are for: **Brush options** for the brush and era
 | Mask thumbnail | 30 × 30, beside the layer's | 3A |
 | Name, and below it the blend mode and opacity | the rest; the name in `body`, the second line in `small`, `textMuted` | 2A (name and opacity) |
 
-Groups add a fold triangle and indent their children by 12 units; clipped layers are indented by 12 with a marker; markers (Reference, vector) sit after the name. The selected row has the `selected` background and an `accent` border, with the border's space always reserved. The paper is the last row: its visibility, a swatch and *Paper*. **Double-clicking the swatch opens the paper color flyout:** the color panel with one color (no background color, no swap), beside the swatch; its changes go to `setValue('paper.color', hex)`. Hidden, the app shows the transparency checkerboard inside the document's edges.
+**From 3A the second line is two small buttons.** The blend mode, in the `accent` color, opens the blend menu: hovering a mode previews it on the canvas, choosing it keeps it (one history step), and closing the menu without a choice puts the old mode back. In a 240 dock it shows a short form (N, M, CB, SL…); when the dock is wide enough it shows the full name. The percentage selects the layer and puts the cursor in the Opacity field. An isolated group shows its blend mode; a pass-through group shows *Pass*.
+
+Groups add a fold triangle and indent their children by 16 units a level, for the first **three** levels; deeper levels stay at the third. Clipped layers are indented with a marker; markers (Reference, vector) sit after the name.
+
+**Moving layers by dragging** (from 2B): the grip, the thumbnail or the name, once the pen has moved 4 units (a tap still selects). Over the top or bottom quarter of a row, a thin line shows where the layer will go, and it is reordered there. Over the middle half of a **group's** row, the whole row lights up: the layer goes **into** that group, as its top child, and the group unfolds. *Move out of group* is in the layer menu. Seven found group membership unclear until the Mac run drew the two drops differently. The selected row has the `selected` background and an `accent` border, with the border's space always reserved. The paper is the last row: its visibility, a swatch and *Paper*. **Tapping the swatch opens the paper color flyout:** the color flyout for the paper, beside the swatch; its changes go to `setValue('paper.color', hex)`. Hidden, the app shows the transparency checkerboard inside the document's edges.
 
 **The layer menu** opens on a right-click, the pen's barrel button, or a long press of 500 ms on a row. It selects the row first. Its items are the Layer commands that apply to one layer, in commands.json's order and groups, from *Duplicate* on ([Layer management](../layer-management.md#the-layer-menu)).
 
@@ -222,7 +247,8 @@ Groups add a fold triangle and indent their children by 12 units; clipped layers
 | --- | --- | --- | --- | --- |
 | **Menu** | A menu name, a ▾ button, right-click | Below its opener, inside the window | Escape, a choice, a tap outside | 2A |
 | **Popover** | A small control: the zoom menu, the + menu | Beside its opener | The same | 2B |
-| **Flyout panel** | *Settings…* (brush settings), an adjustment's settings | Beside the left dock, over the canvas's edge, 300 wide, as tall as needed up to the canvas's height | ✕, Escape, a tap outside | 2B |
+| **Flyout panel** | The gear (brush settings), a color swatch (the color flyout), an adjustment's settings | Beside the left dock (or beside the swatch), over the canvas's edge, 300 wide, as tall as needed up to the canvas's height | ✕, Escape, a tap outside | 2B |
+| **Dynamics popup** | A DYN button | Beside the brush settings flyout if open, else beside the left dock; 280 wide | ✕, Escape, a tap outside, another DYN (switches) | 3B |
 | **Dialog, modal** | Keyboard shortcuts, notes, a new document, a question | Centred over the window, the rest dimmed and blocked | Its buttons, Escape (as Cancel) | 2A |
 | **Tooltip** | Hover for 500 ms over anything with one | Below the pointer, inside the window | Moving away, any input | 2A |
 
@@ -232,7 +258,9 @@ Rules for every surface:
 * **A tap outside closes it and is used up by closing it.** No part of that contact, even if the pen drags before it lifts, reaches the canvas ([Closing a panel with the pen](../README.md#closing-a-panel-with-the-pen)).
 * **Opening and closing it changes nothing in the document**, the layer, the view or the brush.
 * **Focus:** opening moves keyboard focus into it (the first control, or the dialog's default button); closing returns it to the control that opened it.
-* **One at a time,** except a tooltip and a menu opened from inside a flyout. Opening another closes the first.
+* **One at a time,** except a tooltip, a menu opened from inside a flyout, and the dynamics popup beside the brush settings flyout. Opening another closes the first.
+
+**The brush settings flyout** (2B), as the Mac run settled it after Seven's sessions: the title (*Round settings*) and close at the top; the app's panel (a stroke preview) under it; then the **categories**, as buttons two to a row (the last alone across both columns if it is odd), and the current one highlighted; then the rows of that category, which alone scroll. The title, the preview and the categories never scroll away. The categories come from the settings' `group`, in the order they first appear; the Mac run's are **Basics** (size, opacity and the brush's own: hardness, flow, strength…), **Stroke** (spacing, scatter, taper), **Tip & texture**, **Smoothing** (position and pressure, each a mode and an amount) and **Symmetry**. A category with no settings for the current brush is not shown. The one chosen stays chosen. Each row starts with its eye (show it in the dock). Without groups, the rows are one list, as before.
 
 ## Telling the artist things
 
