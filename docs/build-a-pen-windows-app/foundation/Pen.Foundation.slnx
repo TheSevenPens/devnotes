@@ -2,10 +2,12 @@
   <Folder Name="/src/">
     <Project Path="src/Pen.Document/Pen.Document.csproj" />
     <Project Path="src/Pen.OpenRaster/Pen.OpenRaster.csproj" />
+    <Project Path="src/Pen.Strokes/Pen.Strokes.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Pen.Document.Tests/Pen.Document.Tests.csproj" />
     <Project Path="tests/Pen.OpenRaster.Tests/Pen.OpenRaster.Tests.csproj" />
     <Project Path="tests/Pen.OpenRaster.CrashHelper/Pen.OpenRaster.CrashHelper.csproj" />
+    <Project Path="tests/Pen.Strokes.Tests/Pen.Strokes.Tests.csproj" />
   </Folder>
 </Solution>

@@ -40,11 +40,24 @@ import { TILE } from './document.js';
 const curve = () => ({ low: 0, high: 1, bend: 0 });
 const basic = amount => ({ mode: 'basic', amount });
 export const BRUSHES = {
-  round:    { kind: 'round', size: 16, opacity: 1, antialias: 'medium', spacing: 0.1, minWidth: 1, taper: 0, endTaper: false, curve: curve(), smoothing: basic(50), pressureSmoothing: basic(30) },
+  round:    { kind: 'round', size: 16, opacity: 1, antialias: 'medium', spacing: 0.1, inkSpacing: true, minWidth: 1, taper: 0, endTaper: false, curve: curve(), smoothing: basic(50), pressureSmoothing: basic(30) },
   airbrush: { kind: 'air', size: 80, opacity: 1, flow: 0.04, spacing: 0.15, rateHz: 60, timed: false, minWidth: 2, taper: 0, endTaper: false, curve: curve(), smoothing: basic(10), pressureSmoothing: basic(30) },
   pencil:   { kind: 'pencil', size: 5, opacity: 0.85, spacing: 0.15, minWidth: 0.8, grain: 0.55, taper: 0, endTaper: false, curve: curve(), smoothing: basic(15), pressureSmoothing: basic(30) },
-  eraser:   { kind: 'round', size: 40, opacity: 1, antialias: 'medium', spacing: 0.1, minWidth: 1, taper: 0, endTaper: false, erase: true, curve: curve(), smoothing: basic(10), pressureSmoothing: basic(30) },
+  eraser:   { kind: 'round', size: 40, opacity: 1, antialias: 'medium', spacing: 0.1, inkSpacing: true, minWidth: 1, taper: 0, endTaper: false, erase: true, curve: curve(), smoothing: basic(10), pressureSmoothing: basic(30) },
 };
+
+// Ink spacing, for hard round brushes (round and the eraser), from the Mac painter
+// (codex-macpendemo-1, shared/vectors/Spacing.swift). A row of overlapping discs of
+// diameter d, s apart, leaves scallops along each edge about s² / (4 d) deep. A fixed
+// fraction of the diameter makes that depth grow with the brush: at 10%, a 16 px brush
+// scallops by 0.04 px and a 300 px one by 0.75 px, which shows as a beaded edge.
+// Spacing by sqrt(0.2 d) keeps the depth at 0.05 px for every size; below about 56 px,
+// 6% of the diameter is closer still, so small brushes use that. Never closer than
+// 0.35 px. Turn inkSpacing off to use the brush's own Spacing fraction instead.
+export function dabInterval(st, d) {
+  if (st.inkSpacing && st.kind === 'round') return Math.max(0.35, Math.min(0.06 * d, Math.sqrt(0.2 * d)));
+  return Math.max(0.5, st.spacing * d);
+}
 
 export class BrushEngine {
   constructor(doc, settings = BRUSHES.round) {
@@ -79,12 +92,19 @@ export class BrushEngine {
   add(s) {
     if (!this.active) return;
     const a = this.last, dx = s.x - a.x, dy = s.y - a.y, len = Math.hypot(dx, dy);
+    if (len === 0) {
+      // Pressing harder without moving: the dot grows, so stamp the bigger dab here.
+      // (Lighter pressure in place changes nothing: the larger dab already covers it.)
+      if (s.pressure > a.pressure) this.#dabAt(s, true, this.along);
+      this.last = s;
+      return;
+    }
     let travelled = 0;
     while (true) {
       // Space dabs for the size the last one actually had, taper included, so the
       // thin start of a tapered stroke gets dabs close enough together to join up.
       const ref = this.diameter(this.lastDabP ?? a.pressure, this.lastDabAlong) || this.settings.minWidth;
-      const step = Math.max(0.5, this.settings.spacing * ref) - this.carry;
+      const step = dabInterval(this.settings, ref) - this.carry;
       if (travelled + step > len) break;
       travelled += step;
       const t = len > 0 ? travelled / len : 0;
@@ -156,7 +176,7 @@ export class BrushEngine {
       for (const d of this.dabs) {
         if (prev) {
           const gap = Math.hypot(d.x - prev.x, d.y - prev.y);
-          const step = Math.max(0.5, st.spacing * (size(prev) || st.minWidth));
+          const step = dabInterval(st, size(prev) || st.minWidth);
           const n = Math.ceil(gap / step - 1e-6) - 1;
           for (let k = 1; k <= n; k++) { const m = lerpDab(prev, d, k / (n + 1)); stamp(m, size(m)); }
         }
@@ -235,13 +255,47 @@ export function stampRound(doc, cx, cy, dia, antialias = 'medium') {
   // square root, so compare squared distances first. With no edge (e = 0), a pixel is
   // covered when its centre is within r.
   const inner = r > h ? (r - h) * (r - h) : -1, outer = e === 0 ? r * r : (r + h) * (r + h);
+  // Each row's fully covered middle is filled in one operation; only the soft fringe on
+  // either side is computed pixel by pixel (the Mac painter does the same). With ink
+  // spacing a big brush stamps several times more dabs, and this keeps them cheap. The
+  // result is exactly the pixel-by-pixel one (PS4).
+  const inside = (x, dy2) => { const dx = x + 0.5 - cx; return dx * dx + dy2 <= inner; };
+  const known = doc.solidRows();
+  // Fill [a, b) of a row with 1, skipping what the row's known covered span already holds.
+  const fillCore = (y, row, a, b) => {
+    const L = known.lo[y], H = known.hi[y];
+    if (L < H && a <= H && b >= L) {
+      if (a < L) m.fill(1, row + a, row + L);
+      if (b > H) m.fill(1, row + H, row + b);
+      known.lo[y] = Math.min(a, L); known.hi[y] = Math.max(b, H);
+    } else {
+      m.fill(1, row + a, row + b);
+      if (b - a > H - L) { known.lo[y] = a; known.hi[y] = b; }
+    }
+  };
   for (let y = y0; y < y1; y++) {
-    const dy = y + 0.5 - cy;
-    for (let x = x0; x < x1; x++) {
-      const dx = x + 0.5 - cx, d2 = dx * dx + dy * dy;
+    const dy = y + 0.5 - cy, dy2 = dy * dy, row = y * w;
+    let a = x1, b = x1;                         // the covered middle is [a, b)
+    if (inner - dy2 >= 0 && e > 0) {
+      const core = Math.sqrt(inner - dy2);
+      a = Math.max(x0, Math.ceil(cx - 0.5 - core)); b = Math.min(x1, Math.floor(cx - 0.5 + core) + 1);
+      while (a < b && !inside(a, dy2)) a++;     // settle rounding at the exact boundary
+      while (a > x0 && inside(a - 1, dy2)) a--;
+      while (b > a && !inside(b - 1, dy2)) b--;
+      while (b < x1 && inside(b, dy2)) b++;
+      if (a < b) fillCore(y, row, a, b);
+      else a = b = x1;
+    }
+    // Only the pixels that can be inside the outer circle, with a pixel's margin for ties.
+    if (outer - dy2 < 0) continue;
+    const reach = Math.sqrt(outer - dy2);
+    const lo = Math.max(x0, Math.floor(cx - 0.5 - reach) - 1), hi = Math.min(x1, Math.ceil(cx - 0.5 + reach) + 2);
+    for (let x = lo; x < hi; x++) {
+      if (x === a) { x = b - 1; continue; }
+      const dx = x + 0.5 - cx, d2 = dx * dx + dy2;
       if (e === 0 ? d2 > outer : d2 >= outer) continue;
       const c = e === 0 || d2 <= inner ? 1 : clamp01((r + h - Math.sqrt(d2)) / e);
-      const i = y * w + x;
+      const i = row + x;
       if (c > m[i]) m[i] = c;
     }
   }

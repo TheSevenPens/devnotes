@@ -16,6 +16,7 @@
     * [Checks](processing-pen-data/pressure-curves/checks.md)
   * [Pressure Quantization](processing-pen-data/pressure-quantization.md)
   * [Smoothing: what the artist feels](processing-pen-data/smoothing-what-the-artist-feels.md)
+  * [From pen samples to a good stroke](processing-pen-data/pen-data-to-strokes.md)
   * [Freehand curve reconstruction](processing-pen-data/curve-reconstruction.md)
   * [Position Smoothing](processing-pen-data/position-smoothing.md)
 

@@ -7,7 +7,7 @@ The working app for [Part 2: a painter's core](../painter/README.md). Plain ES m
 * **Self-test in the page:** `index.html?selftest&doc=1200x900`. It includes the smoothing chapter's checks SF1 to SF8 ([Pressure and smoothing](../painter/3-pressure-and-smoothing.md#checks)).
 * **Self-test headless at several display scales:** `node run-selftest.mjs` (needs Node and Playwright with Chromium). It also screenshots the page and checks that, at 100%, a 300 × 200 picture covers exactly 300 × 200 device pixels (V9).
 * **Trusted pen input:** `node run-pen-cdp.mjs` draws through a zoomed, rotated, flipped view with Chrome DevTools Protocol pen events, which use pointer capture and coalesced events like a real pen.
-* **Confirm the checks can fail:** `node check-faults.mjs` puts 59 known mistakes back one at a time and expects the matching check to fail.
+* **Confirm the checks can fail:** `node check-faults.mjs` puts 64 known mistakes back one at a time and expects the matching check to fail.
 * **The worst case for speed (PF8):** `node run-stress.mjs [scales]` draws with every brush at its largest size on 4000 × 3000 and reports each second's frame work ([Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size)).
 * **Target browser:** Chromium (Chrome, Edge).
 
@@ -16,8 +16,9 @@ The working app for [Part 2: a painter's core](../painter/README.md). Plain ES m
 | `src/view.js` | Pan, zoom, rotate and flip; screen ↔ document mapping; filtering choice; tilt direction through the view |
 | `src/document.js` | Layers (8-bit), the stroke mask, compositing, the real eraser, tile bookkeeping, undo and redo |
 | `src/pressure.js` | Pressure curve; smoothing as [Smoothing: what the artist feels](../../processing-pen-data/smoothing-what-the-artist-feels.md#how-it-is-built) builds it: position None, Basic or Pulled string, pressure None or Basic, each with an amount from 0 to 100, timed in milliseconds with bursts spread; the catch-up at the end of a stroke |
-| `src/brushes.js` | Round, airbrush, pencil and eraser brushes, each with its own settings, pressure curve and smoothing; taper and minimum width |
-| `src/app.js` | Wiring: input → view → smoothing → brush → document → screen; tools; export |
+| `src/curve.js` | [Freehand curve reconstruction](../../processing-pen-data/curve-reconstruction.md): the curve between the pipeline's points, on with every smoothing mode (checks CR1 to CR3, PS3) |
+| `src/brushes.js` | Round, airbrush, pencil and eraser brushes, each with its own settings, pressure curve and smoothing; taper and minimum width; ink spacing for round brushes and the fast middle fill (PS1, PS2, PS4) |
+| `src/app.js` | Wiring: input → view → smoothing → curve → brush → document → screen; tools; export ([From pen samples to a good stroke](../../processing-pen-data/pen-data-to-strokes.md)) |
 | `src/selftest.js` | The checks |
 | `strokes/` | One recording from [Stroke Corpus](https://github.com/TheSevenPens/StrokeCorpus), *Four loops* (Wacom PTK-870), copied unchanged from the shell spec's [strokes](../../painting-app-ui/shell-spec/strokes/README.md), for check SF1. Stroke Corpus is by TheSevenPens, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 

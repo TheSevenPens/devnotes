@@ -9,9 +9,11 @@ dotnet test Pen.Foundation.slnx
 | Project | What it is |
 | --- | --- |
 | `src/Pen.Document` | The document model: layer pixels and masks (sparse, copy-on-write tiles), the layer tree and its layer contract, undo history, open documents and tabs, the exact reference compositor, selection geometry, and vector strokes with their spatial index |
+| `src/Pen.Strokes` | The path between pen reports ([From pen samples to a good stroke](../../processing-pen-data/pen-data-to-strokes.md)): `StrokeCurve` and `CurveFeeder` (freehand curve reconstruction, the same points as the web reference painter's `curve.js`), `InkSpacing` and `DabWalker` (dabs by distance with the leftover carried, ink spacing, pressing harder in place) |
 | `src/Pen.OpenRaster` | The file format ([page 15](../../build-a-pen-web-app/documents/15-the-file-format.md)) and saving ([Files and autosave](../4-files-and-autosave.md)): zip, PNG, `stack.xml`, reading and writing, the vector layer codec, atomic saves, autosave and recovery |
 | `tests/Pen.Document.Tests` | Edges and partial tiles, copy-on-write, the layer contract, history, DC1–DC6, selections against the web selections reference, vector data and drawing against the vectors reference (VS12), the stroke index |
 | `tests/Pen.OpenRaster.Tests` | OR1–OR10, SV1–SV5, WF1–WF5, stage 4B's combined tests, compatibility with the web reference's files, and vector layers in the file |
+| `tests/Pen.Strokes.Tests` | CR1–CR3, PS1, PS2, spacing that does not depend on how the path is cut, and the web reference painter's curve point for point (fixture from `tools/web-fixtures/make-curve-fixture.mjs`) |
 | `tests/Pen.OpenRaster.CrashHelper` | A process the WF5 test starts and kills in the middle of a snapshot |
 | `tools/web-fixtures` | Writes the compatibility files with the web reference: `node tools/web-fixtures/make-fixtures.mjs` |
 
@@ -21,7 +23,7 @@ dotnet test Pen.Foundation.slnx
 
 | Stage | Use | The agent still builds |
 | --- | --- | --- |
-| 0–2B | `TiledPixels` for layers and undo snapshots, `UndoHistory` with `PixelsCommand`, `Workspace` with one document | Strokes, dabs, rendering, the frame loop |
+| 0–2B | `TiledPixels` for layers and undo snapshots, `UndoHistory` with `PixelsCommand`, `Workspace` with one document; from 2A, `CurveFeeder` and `InkSpacing` as tested helpers (a run may write its own and pass the same checks) | The sample pipeline, dabs and stamping, rendering, the frame loop |
 | 3A | `LayerDocument`, `GroupLayer`, `AdjustmentLayer`, masks, clipping flags, `LayerCommands`; `ReferenceCompositor` as the oracle its own compositor is tested against | The fast compositor, its caches, live-stroke preview |
 | 3C | `Mask` as the selection's storage (`OpenDocument.Selection`), `MaskCommand`, `Selections` (shapes, lasso, combine, feather, grow, magic wand, marching-ants outline), `Affine` | Selection tools and their on-canvas handles, fill, the transform tool and its resampling |
 | 4A | `Workspace`, `OpenDocument` (view, history, selection, unsaved state), the memory budget | The tabs and dialogs |

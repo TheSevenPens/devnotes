@@ -10,6 +10,16 @@ import { fileURLToPath } from 'url';
 
 const guide = fileURLToPath(new URL('..', import.meta.url));
 const faults = [
+  { check: 'PS4', file: 'src/brushes.js', what: 'the fast middle fill one pixel too wide',
+    edits: [['if (a < b) fillCore(y, row, a, b);', 'if (a < b) fillCore(y, row, Math.max(x0, a - 1), b);']] },
+  { check: 'CR1', file: 'src/curve.js', what: 'straight chords between samples: no curve',
+    edits: [['if (span < 1e-8 || (l > 0', 'if (true || span < 1e-8 || (l > 0']] },
+  { check: 'PS3', file: 'src/app.js', what: 'the app hands the pipeline\'s points straight to the brush, skipping the curve',
+    edits: [['for (const pt of points) this.#paint(this.curve.push(pt, now));', 'this.#paint(points);']] },
+  { check: 'PS1', file: 'src/brushes.js', what: 'ink spacing ignored: every brush uses its Spacing fraction',
+    edits: [['if (st.inkSpacing && st.kind', 'if (false && st.kind']] },
+  { check: 'PS2', file: 'src/brushes.js', what: 'pressing harder in place stamps nothing',
+    edits: [['if (s.pressure > a.pressure) this.#dabAt(s, true, this.along);', '']] },
   { check: 'V1', file: 'src/view.js', what: 'screen to document inverts the wrong matrix entry',
     edits: [['(d * vx - c * vy) / det', '(d * vx - b * vy) / det']] },
   { check: 'V2', file: 'src/view.js', what: 'zoom and rotate about the cursor without moving the pan',

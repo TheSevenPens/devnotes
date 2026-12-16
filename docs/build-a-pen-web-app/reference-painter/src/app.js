@@ -17,6 +17,7 @@ import { View, tiltToAzimuthAltitude } from './view.js';
 import { PaintDocument } from './document.js';
 import { BrushEngine, BRUSHES } from './brushes.js';
 import { SamplePipeline, spreadBursts, applyCurve, stringLength } from './pressure.js';
+import { CurveFeeder } from './curve.js';
 
 export const isEraser = s => s.pointerType === 'pen' && (s.buttons & 32) !== 0;
 
@@ -29,6 +30,7 @@ export class PainterApp {
     this.brushSettings = structuredClone(BRUSHES);
     this.brush = new BrushEngine(this.doc, this.brushSettings.round);
     this.pipeline = new SamplePipeline();        // given the brush's curve and smoothing at each stroke
+    this.curve = new CurveFeeder();               // the path between the pipeline's points (curve.js)
     this.burstBefore = null;                      // arrival time of the last contact sample, ms
     this.color = [0.1, 0.1, 0.15];
     this.queue = []; this.history = [];          // history: recent samples for the pressure graph
@@ -164,6 +166,8 @@ export class PainterApp {
     this.#stampTimes(this.queue);
     for (const s of this.queue) this.#handle(s), hover = s;
     this.queue.length = 0;
+    // A pause with the pen down: draw the segment waiting for its next point (curve.js).
+    if (this.stroke && this.tool === 'paint') this.#paint(this.curve.idle(performance.now()));
     this.stroke?.tick(now);
     this.present();
     if (hover !== null || this.overlayDirty) this.#drawOutline(hover ?? this.lastHover);
@@ -220,6 +224,7 @@ export class PainterApp {
       this.pipeline.smoothing = settings.smoothing;
       this.pipeline.pressureSmoothing = settings.pressureSmoothing;
       this.pipeline.begin({ zoom: this.view.zoom });
+      this.curve.begin({ zoom: this.view.zoom });
       this.lag = { now: null, avg: 0, max: 0, speed: 0, n: 0 };
       this.recent = [];
       this.history.push({ start: true });
@@ -233,6 +238,7 @@ export class PainterApp {
         // The release sample is a contact point only if it still has pressure (Layer 6).
         if (s.pressure > 0) this.#draw(this.#process(s));
         this.#draw(this.pipeline.catchUp());          // always on: the line reaches the pen
+        this.#paint(this.curve.flush());              // and the last segment of the curve
         if (this.strokeBegun) this.stroke.end();
       }
       this.lag.now = null;
@@ -244,9 +250,17 @@ export class PainterApp {
     }
   }
 
-  // Hand points from the pipeline to the brush. The brush begins at the first one: with a
-  // pulled string that is when the string first goes taut, or the catch-up of a tap.
+  // Hand points from the pipeline to the curve, and the curve's points to the brush.
+  // The curve runs whatever the smoothing, None included: it fills in the path between
+  // the pipeline's points, so a fast arc stays round (curve.js).
   #draw(points) {
+    const now = performance.now();
+    for (const pt of points) this.#paint(this.curve.push(pt, now));
+  }
+
+  // The brush begins at the first point: with a pulled string that is when the string
+  // first goes taut, or the catch-up of a tap.
+  #paint(points) {
     for (const pt of points) {
       if (this.strokeBegun) this.stroke.add(pt);
       else { this.stroke.begin(pt, this.strokeStyle); this.strokeBegun = true; }
