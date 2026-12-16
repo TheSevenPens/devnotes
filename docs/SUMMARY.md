@@ -138,6 +138,7 @@
   * [Frames and speed](build-a-pen-windows-app/3-frames-and-speed.md)
   * [Files and autosave](build-a-pen-windows-app/4-files-and-autosave.md)
   * [Testing](build-a-pen-windows-app/5-testing.md)
+  * [The check manifest](build-a-pen-windows-app/checks/README.md)
   * [Basic drawing acceptance](build-a-pen-windows-app/basic-drawing-acceptance.md)
   * [The foundation](build-a-pen-windows-app/foundation.md)
   * [Stages and the brief](build-a-pen-windows-app/stages.md)

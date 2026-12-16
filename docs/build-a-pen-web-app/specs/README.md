@@ -18,7 +18,7 @@ From stage 2A, the app's window is **not** built by the agent. Each platform has
 | Platform | Shell | Its checks |
 | --- | --- | --- |
 | Web | [The web shell](../reference-shell/README.md): copy `src/` (not `demo-app.js` or `gallery.js`) into `shell/src/`, and the spec's three JSON files into `shell/spec/` | `conformance.mjs --root <the repository> --page /stage-2b/ --tokens <the repository>/shell/spec/tokens.json --stage 2B` |
-| Windows | [The Avalonia shell](../../build-a-pen-windows-app/reference-shell/README.md): reference `PenShell`, and `PenShell.Conformance` from the tests | `Checks.Run` on the app, for C1 to C15 |
+| Windows | [The Avalonia shell](../../build-a-pen-windows-app/reference-shell/README.md): reference `PenShell`, and `PenShell.Conformance` from the tests | `Checks.Run` on the app, for each id in `Checks.Ids` (C1 to C17, K3, K4) |
 
 **The benchmark comes with the shell,** from stage 0 ([The benchmark](../../painting-app-ui/shell-spec/benchmark.md)): fixed recorded strokes, a replay that plays them into the canvas, and a runner that measures every workload the same way and writes one JSON result file. Do not build your own speed harness.
 

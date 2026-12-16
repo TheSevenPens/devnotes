@@ -14,7 +14,7 @@ public class ConformanceTests
         return d;
     }
 
-    /// <summary>All thirteen checks pass, at each stage, in each theme.</summary>
+    /// <summary>Every check passes, at each stage, in each theme.</summary>
     [AvaloniaTheory, MemberData(nameof(Runs))]
     public void AllPass(string stage, string theme)
     {
@@ -28,6 +28,7 @@ public class ConformanceTests
     {
         { "wideDock", "C1" }, { "noShortcut", "C2" }, { "noTip", "C3" }, { "tallRows", "C4" }, { "narrowField", "C5" }, { "statusPushes", "C6" },
         { "menuOffscreen", "C7" }, { "tapThrough", "C8" }, { "clash", "C9" }, { "themeLeak", "C10" }, { "minCut", "C11" }, { "keysInFields", "C12" }, { "rebuildRows", "C13" }, { "noDocSize", "C14" }, { "paintEraseLeft", "C15" },
+        { "sliderClipped", "C16" }, { "slotDropped", "C17" }, { "hexSixOnly", "K3" }, { "wheelNoon", "K4" }, { "wheelRezone", "K4" },
     };
 
     /// <summary>Each rule broken on purpose is caught by its own check.</summary>

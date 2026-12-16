@@ -75,6 +75,7 @@ public sealed partial class ShellView : Grid, IShell
         this.app = app;
         CloseApp = () => { if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime d) d.Shutdown(); else (TopLevel.GetTopLevel(this) as Window)?.Close(); };
         faults = options.Faults;
+        Hex.SixOnly = faults.Contains("hexSixOnly"); HueTriangle.Faults = faults;   // the color panel's own faults, for checks K3 and K4
         Spec = options.Spec ?? Spec.Load();
         Stage = options.Stage;
         Prefs = options.Prefs;
@@ -84,7 +85,7 @@ public sealed partial class ShellView : Grid, IShell
         UI.T = T; UI.P = Palette;
         Icons.Init(Spec);
         Styles.Add(ShellStyles.Build(Palette, T));
-        Resources.MergedDictionaries.Add(ShellStyles.Resources(Palette, T));
+        Resources.MergedDictionaries.Add(ShellStyles.Resources(Palette, T, sliderMargins: !faults.Contains("sliderClipped")));
         ClipToBounds = true;
         SetValue(TextElementFontSize, T.Size("text.body"));
         TextElementForeground(this, Palette["text"]);

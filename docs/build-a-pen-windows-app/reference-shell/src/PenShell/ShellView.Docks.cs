@@ -153,15 +153,22 @@ public sealed partial class ShellView
     public StackPanel ViewControls => viewControls;
 
     // ---- the brush settings flyout ----
+    /// <summary>The app's panel in the open brush settings flyout, for check C17; null when none is open.</summary>
+    public Control? BrushSettingsAppPanel { get; private set; }
+    public ColorPanel ColorUi => colorUi;
+
     void BrushFlyout()
     {
         var list = new StackPanel();
+        var extra = app.BrushSettingsPanel();
+        var content = new StackPanel { Children = { list } };
+        if (extra != null && !faults.Contains("slotDropped")) { extra.Margin = new Thickness(0, T.Size("spacing.gap"), 0, 0); extra.Classes.Add("brush-settings-app"); content.Children.Add(extra); }
         var el = new Border
         {
             Classes = { "flyout" }, Width = T.Size("controls.flyoutWidth"), Background = Palette["panelRaised"], BorderBrush = Palette["border"], BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(T.Size("spacing.radius")), Padding = new Thickness(T.Size("spacing.dockPadding"), 0, T.Size("spacing.dockPadding"), T.Size("spacing.dockPadding")),
             BoxShadow = new BoxShadows(new BoxShadow { OffsetY = 4, Blur = 16, Color = T.Color(ResolvedTheme, "shadow") }),
-            Child = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = list },
+            Child = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = content },
             MaxHeight = Math.Max(100, HostPanel.Bounds.Height),
         };
         AutomationProperties.SetName(el, "Brush settings");
@@ -188,7 +195,9 @@ public sealed partial class ShellView
         }
         Draw();
         var r = RectIn(LeftDock);
-        fly = OpenSurfaceControl(el, "flyout", new Rect(r.Left, r.Top, r.Width, r.Height), beside: true);
+        BrushSettingsAppPanel = extra;
+        fly = OpenSurfaceControl(el, "flyout", new Rect(r.Left, r.Top, r.Width, r.Height), beside: true,
+            onClose: () => { content.Children.Remove(extra!); BrushSettingsAppPanel = null; if (extra != null) app.BrushSettingsClosed(); });
         fly.Redraw = Draw;
     }
 

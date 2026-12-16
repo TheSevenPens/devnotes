@@ -1,4 +1,5 @@
-// The shell spec's conformance checks, C1 to C15 (painting-app-ui/shell-spec/README.md),
+// The shell spec's conformance checks, C1 to C17 (painting-app-ui/shell-spec/README.md), and the color
+// picker's K3 and K4 (painting-app-ui/colour-picker.md), which the shell's color panel must meet,
 // against the Avalonia shell in the headless platform, with any app behind it. The same checks as the web shell's
 // conformance.mjs; each returns what failed, so a test can also show a fault is caught.
 using Avalonia;
@@ -17,7 +18,7 @@ namespace PenShell.Conformance;
 
 public static class Checks
 {
-    public static readonly string[] Ids = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C15"];
+    public static readonly string[] Ids = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C15", "C16", "C17", "K3", "K4"];
 
     public static List<string> Run(Opened o, string id)
     {
@@ -27,6 +28,7 @@ public static class Checks
             {
                 "C1" => C1(o), "C2" => C2(o), "C3" => C3(o), "C4" => C4(o), "C5" => C5(o), "C6" => C6(o),
                 "C7" => C7(o), "C8" => C8(o), "C9" => C9(o), "C10" => C10(o), "C11" => C11(o), "C12" => C12(o), "C13" => C13(o), "C14" => C14(o), "C15" => C15(o),
+                "C16" => C16(o), "C17" => C17(o), "K3" => K3(o), "K4" => K4(o),
                 _ => throw new ArgumentException(id),
             };
             o.Shell.CloseAll(); o.Settle(1);
@@ -301,5 +303,137 @@ public static class Checks
         var right = row.TranslatePoint(new Point(row.Bounds.Width, 0), body)!.Value.X;
         var edge = body.Bounds.Width - ((body as Panel)?.Margin.Right ?? 0);
         return Near(right, edge) ? [] : [$"Paint / erase ends at {right:0}, the panel at {edge:0}"];
+    }
+
+    // C16: every slider's thumb is drawn whole inside the slider, centered on it and on its row's number field (#159).
+    static List<string> C16(Opened o)
+    {
+        var f = new List<string>();
+        void Look(string where)
+        {
+            foreach (var sl in o.All<Slider>().Where(o.Shown))
+            {
+                var thumb = sl.GetVisualDescendants().OfType<Thumb>().FirstOrDefault(t => o.Shown(t));
+                if (thumb == null) continue;
+                var R = o.RectOf(sl); var t = o.RectOf(thumb); var name = $"{where}{AutomationProperties.GetName(sl)}";
+                if (t.Top < R.Top - 0.5 || t.Bottom > R.Bottom + 0.5) f.Add($"{name}: the thumb ({t.Top:0.#} to {t.Bottom:0.#}) is cut off by the slider ({R.Top:0.#} to {R.Bottom:0.#})");
+                else if (!Near(t.Center.Y, R.Center.Y)) f.Add($"{name}: the thumb's middle is {t.Center.Y - R.Center.Y:0.#} from the slider's");
+                if (sl.Parent is Grid g && g.Children.OfType<TextBox>().FirstOrDefault(o.Shown) is TextBox n && !Near(t.Center.Y, o.RectOf(n).Center.Y))
+                    f.Add($"{name}: the thumb's middle is {t.Center.Y - o.RectOf(n).Center.Y:0.#} from its number field's");
+            }
+        }
+        Look("");
+        if (o.Shell.Registry.Get("brush.settings") != null && o.Shell.Run("brush.settings")) { o.Settle(); Look("brush settings, "); o.Shell.CloseAll(); o.Settle(1); }
+        return f.Distinct().ToList();
+    }
+
+    // C17: the app's part of the brush settings flyout is inside the flyout; a drag on it neither
+    // closes the flyout nor adds a history step; it goes when the flyout closes. Passes when the app has none.
+    static List<string> C17(Opened o)
+    {
+        if (o.Shell.Registry.Get("brush.settings") == null || !o.Shell.Run("brush.settings")) return [];
+        o.Settle();
+        var panel = o.Shell.BrushSettingsAppPanel;
+        if (panel == null) return [];
+        var fly = o.Shell.OpenSurfaceControls.LastOrDefault();
+        if (fly == null || !panel.GetVisualAncestors().Contains(fly)) return ["the app's panel is not in the brush settings flyout"];
+        var f = new List<string>();
+        var pr = o.RectOf(panel); var fr = o.RectOf(fly);
+        if (pr.Width <= 0 || pr.Height <= 0 || !fr.Contains(pr.Center)) f.Add("the app's panel is not shown inside the flyout");
+        var rev = o.App.Snapshot().Revision;
+        o.Drag(new Point(pr.X + pr.Width * 0.2, pr.Center.Y), new Point(pr.X + pr.Width * 0.8, pr.Y + 4));
+        o.Settle();
+        if (!o.Shell.OpenSurfaceControls.Contains(fly)) f.Add("a drag on the app's panel closed the flyout");
+        if (rev != o.App.Snapshot().Revision) f.Add("a drag on the app's panel added a history step");
+        o.Shell.CloseAll(); o.Settle(1);
+        if (panel.GetVisualParent() != null) f.Add("the app's panel stayed after the flyout closed");
+        return f;
+    }
+
+    static string Fg(Opened o) => o.App.Snapshot().Color?.Fg?.ToLowerInvariant() ?? "";
+
+    // K3: the hex field takes #rgb and #rrggbb, with or without #, and rejects anything else without changing the color.
+    static List<string> K3(Opened o)
+    {
+        var hex = o.Shell.ColorUi.HexField;
+        if (!o.Shown(hex)) return [];
+        var f = new List<string>();
+        void Type(string t) { hex.Focus(); o.Settle(1); hex.Text = t; o.Key(Key.Enter); }
+        foreach (var (t, want) in new[] { ("#f00", "#ff0000"), ("0a0", "#00aa00"), ("#123456", "#123456"), ("ABCDEF", "#abcdef"), (" #0F0 ", "#00ff00") })
+        { Type(t); if (Fg(o) != want) f.Add($"\"{t}\" gave {Fg(o)}, not {want}"); }
+        foreach (var bad in new[] { "#12", "#1234", "#12345", "#ggg", "", "#1234567", "red" })
+        {
+            var before = Fg(o); Type(bad);
+            if (Fg(o) != before) f.Add($"\"{bad}\" changed the color to {Fg(o)}");
+            else if (!string.Equals(hex.Text, before, StringComparison.OrdinalIgnoreCase)) f.Add($"after \"{bad}\" the field shows \"{hex.Text}\", not the color");
+        }
+        o.Shell.Focus(); o.Settle(1);
+        return f;
+    }
+
+    static (double h, double s, double v) Hsv(string hex)
+    {
+        var c = PenShell.Hex.Parse(hex); double r = c.R / 255.0, g = c.G / 255.0, b = c.B / 255.0, max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b)), d = max - min;
+        double h = d == 0 ? 0 : max == r ? 60 * (((g - b) / d) % 6) : max == g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+        return ((h + 360) % 360, max == 0 ? 0 : d / max, max);
+    }
+    static double HueGap(double a, double b) { var d = Math.Abs(a - b) % 360; return Math.Min(d, 360 - d); }
+
+    // K4: the wheel. Hue on the ring, red at 10 o'clock, yellow at 12, blue at 6; the triangle's pure hue at the
+    // right, white top left, black bottom left; the zone where the pen lands holds for the whole drag; clamped
+    // past the edges; nothing painted; the wheel is round.
+    static List<string> K4(Opened o)
+    {
+        var w = o.Shell.ColorUi.Wheel;
+        if (w == null || !o.Shown(w)) return [];
+        var f = new List<string>();
+        if (!Near(w.Bounds.Width, w.Bounds.Height)) f.Add($"the wheel is {w.Bounds.Width:0} × {w.Bounds.Height:0}, not round");
+        var hex = o.Shell.ColorUi.HexField;
+        hex.Focus(); o.Settle(1); hex.Text = "#ff0000"; o.Key(Key.Enter); o.Shell.Focus(); o.Settle();
+        var box = o.RectOf(w); var c = box.Center; double outer = Math.Min(box.Width, box.Height) / 2;
+        Point At(double deg, double radius) => new(c.X + radius * Math.Cos(deg * Math.PI / 180), c.Y + radius * Math.Sin(deg * Math.PI / 180));
+        var frame = o.Frame(); double k = frame.PixelSize.Width / o.Window.Bounds.Width;
+        bool bgra = frame.Format == Avalonia.Platform.PixelFormat.Bgra8888;
+        var full = new byte[frame.PixelSize.Width * frame.PixelSize.Height * 4];
+        var hnd = System.Runtime.InteropServices.GCHandle.Alloc(full, System.Runtime.InteropServices.GCHandleType.Pinned);
+        try { frame.CopyPixels(new PixelRect(frame.PixelSize), hnd.AddrOfPinnedObject(), full.Length, frame.PixelSize.Width * 4); } finally { hnd.Free(); }
+        (int r, int g, int b) Px(Point p) { int x = (int)(p.X * k), y = (int)(p.Y * k), i = (y * frame.PixelSize.Width + x) * 4; return bgra ? (full[i + 2], full[i + 1], full[i]) : (full[i], full[i + 1], full[i + 2]); }
+        // The ring, sampled at its middle (8 in from the edge), at clock positions worked out here, not from the wheel.
+        foreach (var (clock, deg, name, ok) in new (string, double, string, Func<(int r, int g, int b), bool>)[]
+        {
+            ("10 o'clock", -150, "red", p => p.r > 200 && p.g < 60 && p.b < 60),
+            ("12 o'clock", -90, "yellow", p => p.r > 200 && p.g > 200 && p.b < 60),
+            ("6 o'clock", 90, "blue", p => p.b > 200 && p.r < 60 && p.g < 60),
+        })
+        { var p = Px(At(deg, outer - 8)); if (!ok(p)) f.Add($"the ring at {clock} is rgb({p.r},{p.g},{p.b}), not {name}"); }
+        // The triangle, sampled near each corner, with red chosen.
+        double inner = outer - 20;
+        foreach (var (where, deg, name, ok) in new (string, double, string, Func<(int r, int g, int b), bool>)[]
+        {
+            ("right", 0, "the pure hue (red)", p => p.r > 200 && p.g < 70 && p.b < 70),
+            ("top-left", -120, "white", p => p.r > 200 && p.g > 200 && p.b > 200),
+            ("bottom-left", 120, "black", p => p.r < 60 && p.g < 60 && p.b < 60),
+        })
+        { var p = Px(At(deg, inner * 0.8)); if (!ok(p)) f.Add($"the triangle's {where} corner is rgb({p.r},{p.g},{p.b}), not {name}"); }
+
+        var rev = o.App.Snapshot().Revision;
+        // Landing on the ring: hue only, even when the pen crosses the triangle.
+        hex.Focus(); o.Settle(1); hex.Text = "#996633"; o.Key(Key.Enter); o.Shell.Focus(); o.Settle();
+        var (_, s0, v0) = Hsv(Fg(o));
+        var a = At(-90, outer - 8); o.Window.MouseMove(a); o.Window.MouseDown(a, MouseButton.Left);
+        foreach (var p in new[] { At(-60, outer * 0.5), c, At(120, inner * 0.6), At(30, outer - 8) }) o.Window.MouseMove(p);
+        o.Window.MouseUp(At(30, outer - 8), MouseButton.Left); o.Settle();
+        var (h1, s1, v1) = Hsv(Fg(o));
+        if (Math.Abs(s1 - s0) > 0.02 || Math.Abs(v1 - v0) > 0.02) f.Add($"a drag that landed on the ring changed saturation or value ({s0:0.00},{v0:0.00} to {s1:0.00},{v1:0.00})");
+        if (HueGap(h1, 30 + 150) > 4) f.Add($"a drag ending at 4 o'clock on the ring gave hue {h1:0}, not 180");
+        // Landing in the triangle: saturation and value only, even far outside the wheel; clamped to the triangle.
+        var t0 = At(0, inner * 0.2); o.Window.MouseMove(t0); o.Window.MouseDown(t0, MouseButton.Left);
+        foreach (var p in new[] { At(-90, outer - 8), At(-60, outer + 60), At(10, outer * 3) }) o.Window.MouseMove(p);
+        o.Window.MouseUp(At(10, outer * 3), MouseButton.Left); o.Settle();
+        var (h2, s2, v2) = Hsv(Fg(o));
+        if (HueGap(h2, h1) > 2) f.Add($"a drag that landed in the triangle changed the hue ({h1:0} to {h2:0})");
+        if (v2 < 0.95 || s2 < 0.9) f.Add($"a drag far past the triangle's right corner gave saturation {s2:0.00} and value {v2:0.00}, not its corner");
+        if (rev != o.App.Snapshot().Revision) f.Add("picking a color added a history step");
+        return f;
     }
 }

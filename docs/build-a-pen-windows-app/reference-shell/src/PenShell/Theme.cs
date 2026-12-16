@@ -113,12 +113,12 @@ public static class ShellStyles
     }
 
     /// <summary>The Fluent theme's own sizes for the plain controls it draws, set to the tokens.</summary>
-    public static ResourceDictionary Resources(Palette p, Tokens t)
+    public static ResourceDictionary Resources(Palette p, Tokens t, bool sliderMargins = true)
     {
-        double thumb = t.Size("controls.sliderThumb");
-        return new ResourceDictionary
+        double thumb = t.Size("controls.sliderThumb"), h = t.Size("controls.height");
+        var d = new ResourceDictionary
         {
-            ["SliderHorizontalHeight"] = t.Size("controls.height"),
+            ["SliderHorizontalHeight"] = h,
             ["SliderHorizontalThumbWidth"] = thumb, ["SliderHorizontalThumbHeight"] = thumb,
             ["SliderThumbCornerRadius"] = new CornerRadius(thumb / 2),
             ["SliderTrackThemeHeight"] = t.Size("controls.sliderTrack"),
@@ -127,6 +127,15 @@ public static class ShellStyles
             ["SliderThumbBackground"] = p["accent"], ["SliderThumbBackgroundPointerOver"] = p["accent"], ["SliderThumbBackgroundPressed"] = p["accent"],
             ["SliderTrackFill"] = p["border"], ["SliderTrackFillPointerOver"] = p["border"], ["SliderTrackFillPressed"] = p["border"],
         };
+        // Fluent's slider puts 15 above and 15 below the thumb's row (SliderPreContentMargin and
+        // SliderPostContentMargin). In a control 24 high that pushes the track 9 below the middle
+        // and cuts the thumb's bottom off (devnotes #159). Split what the thumb leaves evenly instead.
+        if (sliderMargins)
+        {
+            var m = new GridLength(Math.Max(0, (h - thumb) / 2));
+            d["SliderPreContentMargin"] = m; d["SliderPostContentMargin"] = m;
+        }
+        return d;
     }
 }
 

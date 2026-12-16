@@ -14,17 +14,32 @@ using Avalonia.Platform;
 
 namespace PenShell;
 
+/// <summary>Hex colors as the artist types them: #rgb or #rrggbb, with or without the #, any case (check K3).</summary>
 public static class Hex
 {
-    public static Color Parse(string? s) => s != null && Color.TryParse(s.StartsWith('#') ? s : "#" + s, out var c) ? c : Colors.Black;
+    /// <summary>For the conformance tests' own test only: accept six digits only, as the shell did before #148.</summary>
+    internal static bool SixOnly;
+    public static bool TryParse(string? text, out Color c)
+    {
+        c = Colors.Black;
+        var t = (text ?? "").Trim(); if (t.StartsWith('#')) t = t[1..];
+        if (!System.Text.RegularExpressions.Regex.IsMatch(t, SixOnly ? "^[0-9a-fA-F]{6}$" : "^([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")) return false;
+        if (t.Length == 3) t = string.Concat(t.Select(ch => new string(ch, 2)));
+        c = Color.FromRgb(Convert.ToByte(t[..2], 16), Convert.ToByte(t[2..4], 16), Convert.ToByte(t[4..], 16));
+        return true;
+    }
+    public static Color Parse(string? s) => TryParse(s, out var c) ? c : Colors.Black;
     public static string Of(Color c) => $"#{c.R:x2}{c.G:x2}{c.B:x2}";
-    public static bool Valid(string s) => System.Text.RegularExpressions.Regex.IsMatch(s, "^#?[0-9a-fA-F]{6}$");
+    public static bool Valid(string s) => TryParse(s, out _);
 }
 
 /// <summary>
-/// The hue ring and the triangle. The triangle's corners are the pure hue, white and black, so a
-/// point in it is a value (how far from black) and a saturation (how far from white). The hue is
-/// kept when the color is grey, so dragging to grey and back does not lose it.
+/// The hue ring and the triangle, laid out as the color picker page says (check K4). Hue goes
+/// round the ring clockwise, red at 10 o'clock, yellow at 12, blue at 6. The triangle does not
+/// turn: its right corner is the pure hue, its top-left white, its bottom-left black, so a point
+/// in it is a value (how far from black) and a saturation (how far from white). The hue is kept
+/// when the color is grey, so dragging to grey and back does not lose it. Where the pen lands
+/// (ring or triangle) decides the whole drag.
 /// </summary>
 public sealed class HueTriangle : Control
 {
@@ -32,10 +47,15 @@ public sealed class HueTriangle : Control
     public double Sat { get; private set; }          // 0..1
     public double Val { get; private set; }          // 0..1
     public event Action<Color, Phase>? ColorPicked;
-    WriteableBitmap? triangle; double triangleHue = -1; double triangleScale;
+    WriteableBitmap? triangle; double triangleHue = -1; double triangleScale; Rect triangleBox;
     enum Drag { None, Ring, Triangle }
     Drag drag;
     readonly double ring = 16;
+    /// <summary>The screen angle of hue 0 (red), from 3 o'clock, y down: 10 o'clock.</summary>
+    public const double HueAtZeroDeg = -150;
+    /// <summary>For the conformance tests' own test only: each name breaks one K4 rule on purpose.</summary>
+    internal static IReadOnlySet<string> Faults = new HashSet<string>();
+    double ZeroDeg => Faults.Contains("wheelNoon") ? -90 : HueAtZeroDeg;
 
     readonly double diameter;
     public HueTriangle(double diameter) { this.diameter = diameter; ClipToBounds = false; Cursor = new Cursor(StandardCursorType.Cross); AutomationProperties.SetName(this, "Hue ring and triangle"); }
@@ -62,8 +82,11 @@ public sealed class HueTriangle : Control
     Point Center => new(Bounds.Width / 2, Bounds.Height / 2);
     double Outer => Math.Min(Bounds.Width, Bounds.Height) / 2;
     double Inner => Outer - ring - 4;
-    // The corners: hue at the hue's angle, then white and black a third of a turn on.
-    Point Corner(int i) { var a = (Hue - 90 + i * 120) * Math.PI / 180; return new(Center.X + Inner * Math.Cos(a), Center.Y + Inner * Math.Sin(a)); }
+    // The corners, fixed: the hue at 3 o'clock, white a third of a turn back (top left), black a third on (bottom left).
+    Point Corner(int i) { var a = (i == 0 ? 0 : i == 1 ? -120 : 120) * Math.PI / 180; return new(Center.X + Inner * Math.Cos(a), Center.Y + Inner * Math.Sin(a)); }
+    /// <summary>The ring's middle at a hue, and the triangle's corners (hue, white, black), in this control's coordinates. For tests.</summary>
+    public Point RingPoint(double hue) { var a = (hue + ZeroDeg) * Math.PI / 180; double m = Outer - ring / 2; return new(Center.X + m * Math.Cos(a), Center.Y + m * Math.Sin(a)); }
+    public Point TriangleCorner(int i) => Corner(i);
 
     public override void Render(DrawingContext ctx)
     {
@@ -73,7 +96,7 @@ public sealed class HueTriangle : Control
             var g = new StreamGeometry();
             using (var s = g.Open())
             {
-                double a0 = (i - 90 - 0.6) * Math.PI / 180, a1 = (i + 2 - 90 + 0.6) * Math.PI / 180, ro = Outer, ri = Outer - ring;
+                double a0 = (i + ZeroDeg - 0.6) * Math.PI / 180, a1 = (i + 2 + ZeroDeg + 0.6) * Math.PI / 180, ro = Outer, ri = Outer - ring;
                 s.BeginFigure(new Point(c.X + ri * Math.Cos(a0), c.Y + ri * Math.Sin(a0)), true);
                 s.LineTo(new Point(c.X + ro * Math.Cos(a0), c.Y + ro * Math.Sin(a0)));
                 s.LineTo(new Point(c.X + ro * Math.Cos(a1), c.Y + ro * Math.Sin(a1)));
@@ -83,17 +106,28 @@ public sealed class HueTriangle : Control
             ctx.DrawGeometry(new SolidColorBrush(FromHsv(i, 1, 1)), null, g);
         }
         var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
-        if (triangle == null || triangleHue != Hue || triangleScale != scale) BuildTriangle(scale);
+        if (triangle == null || triangleHue != Hue || triangleScale != scale || triangleBox != TriangleBox()) BuildTriangle(scale);
         var box = TriangleBox();
         ctx.DrawImage(triangle!, new Rect(0, 0, triangle!.PixelSize.Width, triangle.PixelSize.Height), box);
         // The markers: on the ring at the hue, in the triangle at the color.
-        var ha = (Hue - 90) * Math.PI / 180; var hm = new Point(c.X + (Outer - ring / 2) * Math.Cos(ha), c.Y + (Outer - ring / 2) * Math.Sin(ha));
+        var ha = (Hue + ZeroDeg) * Math.PI / 180; var hm = new Point(c.X + (Outer - ring / 2) * Math.Cos(ha), c.Y + (Outer - ring / 2) * Math.Sin(ha));
         var pen = new Pen(Brushes.White, 2); var dark = new Pen(Brushes.Black, 1);
         ctx.DrawEllipse(null, dark, hm, ring / 2 + 1, ring / 2 + 1); ctx.DrawEllipse(null, pen, hm, ring / 2, ring / 2);
         var p = PointOf(Sat, Val);
         ctx.DrawEllipse(null, dark, p, 6, 6); ctx.DrawEllipse(null, new Pen(Val > 0.5 && Sat < 0.5 ? Brushes.Black : Brushes.White, 2), p, 5, 5);
     }
 
+    Point NearestOnTriangle(Point p)
+    {
+        Point best = p; double bd = double.MaxValue;
+        foreach (var (P, Q) in new[] { (Corner(0), Corner(1)), (Corner(1), Corner(2)), (Corner(2), Corner(0)) })
+        {
+            double dx = Q.X - P.X, dy = Q.Y - P.Y, t = Math.Clamp(((p.X - P.X) * dx + (p.Y - P.Y) * dy) / (dx * dx + dy * dy), 0, 1);
+            var q = new Point(P.X + t * dx, P.Y + t * dy); var d = Point.Distance(p, q);
+            if (d < bd) { bd = d; best = q; }
+        }
+        return best;
+    }
     Rect TriangleBox() { var c = Center; return new Rect(c.X - Inner, c.Y - Inner, Inner * 2, Inner * 2); }
     Point PointOf(double s, double v) { Point h = Corner(0), w = Corner(1), k = Corner(2); double a = s * v, b = (1 - s) * v, cc = 1 - v; return new(a * h.X + b * w.X + cc * k.X, a * h.Y + b * w.Y + cc * k.Y); }
     (double a, double b, double c) Bary(Point p)
@@ -124,27 +158,31 @@ public sealed class HueTriangle : Control
                 row[x] = 0xFF000000u | (uint)R << 16 | (uint)G << 8 | B;
             }
         }
-        triangleHue = Hue; triangleScale = scale;
+        triangleHue = Hue; triangleScale = scale; triangleBox = box;
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         var p = e.GetPosition(this); var d = Point.Distance(p, Center);
-        drag = d >= Outer - ring - 2 && d <= Outer + 2 ? Drag.Ring : d < Inner ? Drag.Triangle : Drag.None;
+        drag = d > Outer + 1 ? Drag.None : d >= Outer - ring - 2 ? Drag.Ring : Drag.Triangle;
         if (drag == Drag.None) return;
         e.Pointer.Capture(this); e.Handled = true;
         Move(p, Phase.Begin);
     }
     protected override void OnPointerMoved(PointerEventArgs e) { if (drag != Drag.None) Move(e.GetPosition(this), Phase.Change); }
-    protected override void OnPointerReleased(PointerReleasedEventArgs e) { if (drag == Drag.None) return; Move(e.GetPosition(this), Phase.End); drag = Drag.None; e.Pointer.Capture(null); }
+    protected override void OnPointerReleased(PointerReleasedEventArgs e) { if (drag == Drag.None) return; Move(e.GetPosition(this), Phase.End); drag = Drag.None; e.Pointer.Capture(null); e.Handled = true; }
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e) { if (drag == Drag.None) return; drag = Drag.None; ColorPicked?.Invoke(FromHsv(Hue, Sat, Val), Phase.End); }
 
     void Move(Point p, Phase phase)
     {
-        if (drag == Drag.Ring) Hue = (Math.Atan2(p.Y - Center.Y, p.X - Center.X) * 180 / Math.PI + 90 + 360) % 360;
+        if (Faults.Contains("wheelRezone") && phase == Phase.Change) { var d = Point.Distance(p, Center); drag = d >= Outer - ring - 2 ? Drag.Ring : Drag.Triangle; }
+        if (drag == Drag.Ring) Hue = Math.Min(359.999, ((Math.Atan2(p.Y - Center.Y, p.X - Center.X) * 180 / Math.PI - ZeroDeg) % 360 + 360) % 360);
         else
         {
-            var (a, b, _) = Bary(p);
-            a = Math.Max(0, a); b = Math.Max(0, b); if (a + b > 1) { var t = a + b; a /= t; b /= t; }
+            var (a, b, c) = Bary(p);
+            if (a < 0 || b < 0 || c < 0) (a, b, c) = Bary(NearestOnTriangle(p));   // clamped: the nearest point on the edge
+            a = Math.Max(0, a); b = Math.Max(0, b); c = Math.Max(0, c);
+            var t = a + b + c; a /= t; b /= t;
             Val = a + b; Sat = Val > 0 ? a / Val : Sat;
         }
         InvalidateVisual();
@@ -155,6 +193,9 @@ public sealed class HueTriangle : Control
 public sealed class ColorPanel
 {
     public Control Root { get; }
+    /// <summary>The hue ring and triangle (null in the plain panel), and the hex field. For checks K3 and K4.</summary>
+    public HueTriangle? Wheel => wheel;
+    public TextBox HexField => hex;
     readonly bool plain;
     readonly Border fgSwatch = new(), bgSwatch = new();
     readonly TextBox hex = new() { Classes = { "field" } };

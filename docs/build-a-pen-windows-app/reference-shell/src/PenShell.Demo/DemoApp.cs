@@ -395,6 +395,32 @@ public sealed class DemoApp : IShellApp
         else if (held && !k.wasEraser) { brush = k.wasBrush; Tell("tool", "brush", "settings", "status"); }   // held: back to what it was
     }
 
+    // The brush settings flyout's own part: a pressure curve with one handle. It is a preference
+    // of the brush, never a document change, so it adds no history step (check C17).
+    double curveBend = 0.5;
+    /// <summary>How many times the flyout closed with this app's panel in it. For the tests.</summary>
+    public int SettingsPanelsClosed { get; private set; }
+    public Control? BrushSettingsPanel() => new CurvePanel(() => curveBend, v => curveBend = v);
+    public void BrushSettingsClosed() => SettingsPanelsClosed++;
+
+    sealed class CurvePanel : Control
+    {
+        readonly Func<double> get; readonly Action<double> set; bool down;
+        public CurvePanel(Func<double> get, Action<double> set) { this.get = get; this.set = set; Height = 120; Avalonia.Automation.AutomationProperties.SetName(this, "Pressure curve"); }
+        public override void Render(DrawingContext ctx)
+        {
+            var r = new Rect(Bounds.Size); ctx.FillRectangle(new SolidColorBrush(Color.FromRgb(40, 44, 52)), r);
+            var g = new StreamGeometry(); double k = get();
+            using (var c = g.Open()) { c.BeginFigure(r.BottomLeft, false); c.QuadraticBezierTo(new Point(r.Width * k, r.Height * (1 - k)), r.TopRight); c.EndFigure(false); }
+            ctx.DrawGeometry(null, new Pen(Brushes.White, 2), g);
+            ctx.DrawEllipse(Brushes.White, null, new Point(r.Width * k, r.Height * (1 - k)), 5, 5);
+        }
+        protected override void OnPointerPressed(PointerPressedEventArgs e) { down = true; e.Pointer.Capture(this); Move(e.GetPosition(this)); e.Handled = true; }
+        protected override void OnPointerMoved(PointerEventArgs e) { if (down) Move(e.GetPosition(this)); }
+        protected override void OnPointerReleased(PointerReleasedEventArgs e) { down = false; e.Pointer.Capture(null); e.Handled = true; }
+        void Move(Point p) { set(Math.Clamp(p.X / Math.Max(1, Bounds.Width), 0.05, 0.95)); InvalidateVisual(); }
+    }
+
     public Bitmap? Thumbnail(string layerId, int width, int height)
     {
         var l = Layers.FirstOrDefault(x => x.Id == layerId); if (l == null) return null;

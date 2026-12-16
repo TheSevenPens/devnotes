@@ -25,6 +25,7 @@ The app holds the truth. The shell **asks** the app for a **snapshot** (a plain 
 | `keyHeld(commandId, down)` | nothing | For `held` and `hold` keys: down and up. The tap-or-hold decision for the Eraser is the app's, since only it knows whether a stroke was drawn |
 | `submenu(commandId)` | `[{ label, run }]` | The items of a `submenu` command, such as Open recent. Asked for when the submenu opens |
 | `notes()` | text | The app's notes and known limitations, shown by Help ▸ Notes |
+| `brushSettingsPanel()` | a control, or null | Optional. The app's own part of the brush settings flyout, below the setting rows: a pressure curve with handles, a stroke preview on a small canvas of its own. Asked for each time the flyout opens. Contacts on it belong to the flyout: they never paint and never close it, and nothing done in it changes the document or its history. The shell removes it when the flyout closes, then calls `brushSettingsClosed()` (check C17). In the Avalonia shell, `BrushSettingsPanel` and `BrushSettingsClosed`; not yet in the web shell |
 
 ## Commands the shell runs itself
 
