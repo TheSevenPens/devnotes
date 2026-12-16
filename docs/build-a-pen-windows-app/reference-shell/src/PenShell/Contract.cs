@@ -80,6 +80,15 @@ public interface IShellApp
     void AttachCanvas(ICanvasHost host, IShell shell);
     void KeyHeld(string commandId, bool down);
     IReadOnlyList<SubmenuItem> Submenu(string commandId) => [];
+    /// <summary>
+    /// The app's own part of the brush settings flyout, shown below the setting rows: a pressure
+    /// curve with handles, a stroke preview on a small canvas of its own. Asked for each time the
+    /// flyout opens; null for none. Contacts on it belong to the flyout: they never paint, and never
+    /// close it. Nothing done in it changes the document or its history (check C17). The shell removes
+    /// it when the flyout closes, then calls BrushSettingsClosed.
+    /// </summary>
+    Control? BrushSettingsPanel() => null;
+    void BrushSettingsClosed() { }
     string Notes() => "No notes yet.";
 }
 

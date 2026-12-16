@@ -1,5 +1,5 @@
 ---
-description: The Avalonia shell - the painting app's window built to the shell spec in C# on .NET 11 and Avalonia 12, around a small demo app that keeps the contract; with a gallery of every control and the spec's conformance checks C1 to C15 as headless xUnit tests, with faults to show each check catches what it should.
+description: The Avalonia shell - the painting app's window built to the shell spec in C# on .NET 11 and Avalonia 12, around a small demo app that keeps the contract; with a gallery of every control and the spec's conformance checks C1 to C17 and the color panel's K3 and K4 as headless xUnit tests, with faults to show each check catches what it should.
 ---
 
 # The Avalonia shell
@@ -31,7 +31,7 @@ An agent building the Windows app starts from it and builds what is behind it. B
 | `src/PenShell/Controls.cs`, `ColorPanel.cs`, `LayerList.cs` | The controls, each knowing nothing of the app: icon button, section, setting row, check and choice rows, segmented switch, the color picker (hue ring and triangle), the layer list |
 | `src/PenShell/Theme.cs` | One brush per color in `tokens.json`, whose colors change with the theme; the controls' styles; the icons |
 | `src/PenShell.Demo/` | The demo app and a program that opens it in a window |
-| `src/PenShell.Conformance/` | The checks C1 to C15, for this shell with any app behind it: `Opened.Open(() => new MyApp())`, then `Checks.Run(opened, "C1")` and so on. An app's own test project references it |
+| `src/PenShell.Conformance/` | The checks C1 to C17, K3 and K4 (`Checks.Ids`), for this shell with any app behind it: `Opened.Open(() => new MyApp())`, then `Checks.Run(opened, "C1")` and so on. An app's own test project references it |
 | `src/PenShell.Bench/` | [The benchmark](../../painting-app-ui/shell-spec/benchmark.md): the replay of the spec's recorded strokes into the canvas host, and the runner that plays the fixed workloads, measures them and writes the result file. The spec's `benchmark.json` and recordings are built in. An app references it ([below](#the-benchmark)) |
 | `src/PenShell.Gallery/` | Every control alone ([Galleries](../../painting-app-ui/shell-spec/README.md#galleries)) |
 | `tests/PenShell.Tests/` | The checks run with the demo app, the faults, the gallery checks, what an artist does end to end, and screenshots |
@@ -53,7 +53,7 @@ dotnet test
 ## Using it for an app
 
 1. Reference `PenShell` from the app's project.
-2. Write the app as a class that implements `IShellApp`: `Snapshot`, `IsEnabled`, `Run`, `SetValue`, `Thumbnail`, `AttachCanvas`, `KeyHeld`, and optionally `Submenu` and `Notes`. `DemoApp.cs` shows each in the smallest form.
+2. Write the app as a class that implements `IShellApp`: `Snapshot`, `IsEnabled`, `Run`, `SetValue`, `Thumbnail`, `AttachCanvas`, `KeyHeld`, and optionally `Submenu`, `Notes` and `BrushSettingsPanel` (the app's own part of the brush settings flyout, such as a pressure curve and a stroke preview; `BrushSettingsClosed` is called when it goes). `DemoApp.cs` shows each in the smallest form.
 3. Put `new ShellView(app, new ShellOptions { Stage = "2B", Prefs = new Prefs(Prefs.DefaultPath("MyApp")) })` in the window. The shell calls `app.AttachCanvas(host, shell)` once. Add the app's canvas control to `host.Surface`, and keep `shell` to call `Changed`, `Notice`, `Error`, `Ask` and `PickFile`.
 4. Paint only on contacts the host owns: `if (!host.Owns(e)) return;` at the top of the canvas's `OnPointerPressed`. That is how a tap that closes a menu never paints.
 5. Run the checks on your app: reference `PenShell.Conformance` from your test project, whose Avalonia application uses Skia and the headless platform with `UseHeadlessDrawing = false` (see `tests/PenShell.Tests/TestApp.cs`), and run `Checks.Run(Opened.Open(() => new MyApp(), stage, theme), id)` for each id in `Checks.Ids`.
@@ -86,6 +86,8 @@ dotnet test
 * **The zoom level is a button that opens a shell menu**, not a `ComboBox`. The `ComboBox`'s fixed drop-down column cut "72.2%" in a 64-unit field.
 * **Number fields are checked by measuring the widest value with the field's own font**, with its padding and border, because a fixed-width `TextBox` scrolls its text instead of growing.
 * **Keys are read in the tunnelling phase at the window**, before any control: Tab and Space are commands, and a focused button would otherwise take Space as a click. In a text field, keys are left to the field. Printed symbols (`?`, `[`, `+`) are matched by the symbol typed, with Shift ignored, since Shift is how `?` and `+` are typed.
+* **Fluent's slider reserves 15 above and 15 below its thumb** (`SliderPreContentMargin`, `SliderPostContentMargin`). Squeezed into a 24-unit control, that put the track 9 below the row's middle and cut the bottom off the thumb, while the control itself still fit its row ([devnotes #159](https://github.com/TheSevenPens/devnotes/issues/159)). The theme now splits what the thumb leaves evenly above and below it, and check C16 measures the thumb itself, not the control.
+* **The wheel follows the color picker page exactly:** red at 10 o'clock, a triangle that does not turn, the zone chosen where the pen lands, clamped to the nearest edge; hex takes `#rgb` too. The first version had red at noon and a turning triangle, and took six digits only; C1 to C15 could not see it, so K3 and K4 now run with the shell's checks.
 
 ## The checks
 
@@ -93,8 +95,8 @@ dotnet test
 
 | Tests | What they do |
 | --- | --- |
-| `ConformanceTests.AllPass` | All fifteen checks, C1 to C15, at stages 2A, 2B, 3C, 4B and 5B, in the dark and light themes |
-| `ConformanceTests.FaultIsCaught` | Thirteen faults, each breaking one rule on purpose, each caught by its own check |
+| `ConformanceTests.AllPass` | All the checks, C1 to C17, K3 and K4, at stages 2A, 2B, 3C, 4B and 5B, in the dark and light themes |
+| `ConformanceTests.FaultIsCaught` | Twenty faults, each breaking one rule on purpose, each caught by its own check |
 | `GalleryTests` | Every control, at widths of 210, 240, 260, 320 and 380 units, in both themes, with usual data, data at its limits, and none: nothing drawn past its box, and no number cut. One more test shows that this check catches a control that is too wide |
 | `BehaviourTests` | End to end: painting and undo, a hidden layer refusing paint with a notice, the eraser key tapped and held, Space panning, renaming from the layer menu, the brush panel's controls staying across tool changes, a disabled command giving its reason, the theme kept and shown in the menu. One test makes sure each check has something to look at, since a check that finds nothing passes |
 | `BenchTests` | [The benchmark](#the-benchmark) with the demo app: the fast stroke reaches the app as pen input and each stroke commits once; then five faults put back (a stroke that commits nothing, one that commits twice, a 40 ms stall inside the app's frame work every 20 frames, a 40 ms stall outside it three times a second, focus lost mid-stroke), each caught by the check that guards against it. One more runs every workload when `PEN_BENCH_OUT` names a result file |

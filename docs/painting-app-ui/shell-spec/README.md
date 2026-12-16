@@ -293,6 +293,12 @@ Every shell is measured against this page by the same checks, at the reference w
 | C13 | Switching tools and brushes, and changing a setting with the keys, updates the brush panel's controls in place: the same controls stay, with new values and ranges. Only a different set of settings builds new ones |
 | C14 | The status bar starts with the document's exact size, `W × H px`, equal to the snapshot's `documentSize` |
 | C15 | Paint / erase ends at the brush panel's right edge |
+| C16 | Every slider's thumb is drawn whole inside the slider, with its middle on the slider's and on its row's number field, ±1 ([devnotes #159](https://github.com/TheSevenPens/devnotes/issues/159): a control can fit its row while its own template cuts the thumb off) |
+| C17 | The app's part of the brush settings flyout ([the contract](contract.md), `brushSettingsPanel`) is inside the flyout; a drag on it neither closes the flyout nor adds a history step; it goes when the flyout closes. Passes when the app has none |
+
+**The color panel's checks are the shell's too.** The shell draws the color panel, so the [color picker's](../colour-picker.md#checks) K3 (hex) and K4 (the wheel) are run with the shell's conformance checks, not left to the app. The second Windows run found the Avalonia shell failing both while C1 to C15 passed ([devnotes #148](https://github.com/TheSevenPens/devnotes/issues/148)).
+
+C16, C17, K3 and K4 run in the Avalonia shell's `PenShell.Conformance` from December 2026; the web shell's `conformance.mjs` runs C1 to C15 for now.
 
 ## Platform conventions
 
