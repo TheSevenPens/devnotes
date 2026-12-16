@@ -15,6 +15,17 @@ The second Windows run built stages 0 to 2B and passed 259 automated cases, 108 
 
 So the parts every app needs, and that are easy to get subtly wrong, are now written once, tested once, accepted with a real pen once, and given to every run. The run's time goes to what the guide is really about: how a stroke is turned into pixels, how fast, and how it feels.
 
+## The guide still teaches the foundation
+
+Supplying the foundation does not retire the pages that teach it. [The solution](0-the-solution.md), [The surface and the display](1-surface-and-display.md), [Live input](2-live-input.md), [Frames and speed](3-frames-and-speed.md), [Files and autosave](4-files-and-autosave.md) and [Testing](5-testing.md) remain **how to build a foundation and how to measure it**. The foundation is one tested result of following them, not a replacement for them.
+
+So there are two kinds of run:
+
+* **An app run** starts from the foundation and builds the drawing engine on it. This is the default, and what [the brief](stages.md#the-brief) describes.
+* **A foundation run** rebuilds the foundation itself, from these pages, for a reason worth measuring: a new architecture (an ARM-based Windows PC, say), a new framework version, or a new design that may be faster. It is held to the same bar as the foundation it would replace: the same interfaces, [basic drawing acceptance](basic-drawing-acceptance.md), the foundation's own tests, the benchmark with the stand-in brush, and Seven's real-pen sign-off. It reports what changed, and the before and after numbers on the same machine.
+
+A run can do both: build the app on the supplied foundation, then rebuild the foundation in a separate session in search of more speed, and compare the two with the app on top.
+
 ## What is supplied, and what the agent builds
 
 | Role | What belongs here | The rule |
@@ -80,6 +91,8 @@ The foundation is built once, as a project of its own, then accepted, then froze
 **Its tests are the foundation's.** A run does not have to re-prove the foundation; it runs basic drawing acceptance on its own build, which includes the foundation.
 
 ## Open questions
+
+* **Platforms.** The first foundation is Windows 10 and 11 on x64, like the track. ARM64 Windows is the first likely foundation run.
 
 * **Whether the file codec ships with the first version** or before stage 3A. The second run's review proposed an [OpenRaster](../build-a-pen-web-app/documents/15-the-file-format.md) library supplied before 3A, kept separate from the engine's live storage.
 * **The time goal.** The second run's review proposed, from a foundation: 5 minutes to the first visible stroke, 15 to stage 1, 30 to 2A, 50 to 2B, 65 through acceptance, and 110 to 120 through full qualification. These are targets for the first foundation run to test, not limits.
