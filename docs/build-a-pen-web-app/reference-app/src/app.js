@@ -19,6 +19,9 @@ const SETTINGS = [
   { key: 'timed', label: 'Spray while held still', kind: 'check' },
   { key: 'grain', label: 'Grain', min: 0, max: 100, unit: '%', scale: 100 },
   { key: 'spacing', label: 'Spacing', min: 5, max: 100, unit: '%', scale: 100 },
+  // Ink spacing: round brushes space dabs by sqrt(0.2 x size), so the edge never beads
+  // (reference-painter/src/brushes.js, dabInterval). Off: the Spacing above.
+  { key: 'inkSpacing', label: 'Ink spacing', kind: 'check' },
   { key: 'curve.low', label: 'Low', min: 0, max: 100, unit: '%', scale: 100 },
   { key: 'curve.high', label: 'High', min: 0, max: 100, unit: '%', scale: 100 },
   { key: 'curve.bend', label: 'Bend', min: -100, max: 100, unit: '', scale: 100 },

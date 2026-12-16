@@ -7,6 +7,7 @@ const PainterAppSteps = PainterApp.ZOOM_STEPS;
 import { PaintDocument, TILE } from './document.js';
 import { BrushEngine, BRUSHES, stampPencil, stampRound } from './brushes.js';
 import { applyCurve, SamplePipeline, spreadBursts } from './pressure.js';
+import { CurveFeeder, StrokeCurve } from './curve.js';
 
 export async function runSelfTest(app) {
   const results = [];
@@ -245,6 +246,25 @@ export async function runSelfTest(app) {
     app.color = before;
   }
 
+  {
+    // PS3: the app itself draws through the curve. A 17-point circle stroked with pen
+    // events: halfway between samples, the ink's centre must be near the circle, not on
+    // the chord 1.92 px inside it.
+    layer.px.fill(0); doc.markAllDirty();
+    app.selectBrush('round'); app.setBrush({ size: 3, opacity: 1, taper: 0, minWidth: 1 });
+    show({ zoom: 1, angle: 0, flipped: false, panX: 0, panY: 0 });
+    const C = 300, R = 100;
+    strokeDoc(Array.from({ length: 17 }, (_, i) => [C + R * Math.cos(i * Math.PI / 8), C + R * Math.sin(i * Math.PI / 8)]), { pressure: 1 });
+    let worst = 0;
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) * Math.PI / 8;
+      let sum = 0, w = 0;
+      for (let r = 94; r <= 106; r += 0.05) { const v = alphaAt(layer, C + r * Math.cos(a), C + r * Math.sin(a)); sum += v * r; w += v; }
+      worst = Math.max(worst, w > 0 ? Math.abs(sum / w - R) : Infinity);
+    }
+    check('PS3', 'the app draws through the curve: halfway between the samples of a 16-chord circle, the ink is within 1.25 px of the circle (a chord is 1.92 px inside)',
+      worst < 1.25, `furthest ink centre from the circle between samples: ${worst.toFixed(2)} px`);
+  }
   // ---- Layers, eraser, undo ---------------------------------------------------------
   const smallDoc = () => { const d = new PaintDocument(256, 256); d.addLayer('Top', { record: false }); return d; };
   const composeAt = (d, x, y) => { const o = { data: new Uint8ClampedArray(4), width: 1 }; d.compose({ x0: x, y0: y, x1: x + 1, y1: y + 1 }, o); return Array.from(o.data.slice(0, 3)); };
@@ -648,6 +668,120 @@ export async function runSelfTest(app) {
       const miss = toPath(peak, drawn);
       check('SF8', 'a fast capital A\'s peak, at the sketching brush\'s default smoothing: the line passes within 6 px of the peak',
         miss <= 6, `Pencil, ${def.mode} ${def.amount}: closest ${miss.toFixed(2)} px`);
+    }
+  }
+
+  // ---- The path between samples: CR1 to CR3, PS1 and PS2 -------------------------------
+  // "Freehand curve reconstruction" (CR) and "From pen samples to a good stroke" (PS).
+  {
+    // Draw points through a fresh curve into a fresh brush; `pause` maps an index to a
+    // simulated idle before that sample. Returns the engine (its dabs) and the document.
+    const R = 100, C = 130;
+    const circle = () => Array.from({ length: 17 }, (_, i) => ({ x: C + R * Math.cos(i * Math.PI / 8), y: C + R * Math.sin(i * Math.PI / 8), pressure: 1, time: i * 10 }));
+    const draw = (pts, { curve = true, size = 3, zoom = 1, batches = null } = {}) => {
+      const d = new PaintDocument(300, 300);
+      const e = new BrushEngine(d, { ...BRUSHES.round, size, minWidth: 1, taper: 0 });
+      const f = new CurveFeeder({ zoom });
+      let begun = false;
+      const paint = out => { for (const p of out) { if (begun) e.add(p); else { e.begin(p, { color: [0, 0, 0] }); begun = true; } } };
+      for (const p of pts) paint(curve ? f.push(p, p.time) : [p]);
+      paint(f.flush());
+      e.end();
+      return { d, e };
+    };
+    const radial = dabs => Math.max(...dabs.map(q => Math.abs(Math.hypot(q.x - C, q.y - C) - R)));
+    const chordError = R * (1 - Math.cos(Math.PI / 16));
+    {
+      const withCurve = radial(draw(circle()).e.dabs), without = radial(draw(circle(), { curve: false }).e.dabs);
+      check('CR1', 'a sparse circle (16 chords of a 100 px radius): dab centres stay within 65% of the straight-chord error, and bypassing the curve fails',
+        withCurve < 0.65 * chordError && without >= 0.65 * chordError,
+        `peak radial error ${withCurve.toFixed(3)} px with the curve, ${without.toFixed(3)} px along the chords (chord midpoint ${chordError.toFixed(3)} px)`);
+    }
+    {
+      // Geometry: a straight line stays straight, uneven spacing and coincident samples stay
+      // finite, a reversal never loops past its turning point, an isolated jump is kept
+      // straight, and a bend is cut finer at 8x zoom.
+      const pts = xs => xs.map(([x, y], i) => ({ x, y, pressure: 1, time: i * 10 }));
+      const path = list => { const f = new CurveFeeder(); const out = []; for (const p of list) out.push(...f.push(p, p.time)); out.push(...f.flush()); return out; };
+      const straight = path(pts([[10, 10], [20, 20], [45, 45], [50, 50], [90, 90]])).every(q => Math.abs(q.x - q.y) < 1e-9);
+      const uneven = path(pts([[0, 0], [1, 0], [40, 3], [41, 3], [41, 3], [80, 30], [80.5, 30]]));
+      const finite = uneven.every(q => Number.isFinite(q.x) && Number.isFinite(q.y));
+      const rev = path(pts([[0, 0], [50, 0], [100, 1], [50, 2], [0, 3]]));
+      const noLoop = rev.every(q => q.x <= 100 + 1e-9 && q.x >= -1e-9);
+      const ends = rev.filter(q => !q.synthetic).map(q => `${q.x},${q.y}`).join(' ') === '0,0 50,0 100,1 50,2 0,3';
+      const jump = new StrokeCurve({ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 60, y: 40 }, { x: 61, y: 40 }, 1);
+      const bend = (z) => new StrokeCurve({ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 30, y: 15 }, { x: 30, y: 35 }, z).steps;
+      check('CR2', 'geometry: straight stays straight, uneven and repeated samples stay finite, a reversal does not overshoot, every real sample is drawn exactly, an isolated jump stays straight, 8x zoom cuts a bend finer',
+        straight && finite && noLoop && ends && jump.steps === 1 && bend(8) > bend(1),
+        `straight ${straight}, finite ${finite}, reversal x within 0..100 ${noLoop}, real samples exact ${ends}, jump pieces ${jump.steps}, bend pieces at 1x ${bend(1)} and 8x ${bend(8)}`);
+    }
+    {
+      // Lifecycle: a tap is one dab where it landed; two points are a straight line; the
+      // pending segment is drawn after a pause and on lift, never twice; cancel leaves nothing.
+      const tap = draw([{ x: 50, y: 50, pressure: 1, time: 0 }]).e.dabs;
+      const two = draw([{ x: 20, y: 20, pressure: 1, time: 0 }, { x: 80, y: 20, pressure: 1, time: 10 }]).e.dabs;
+      const twoStraight = two.every(q => q.y === 20) && two.at(-1).x >= 79;
+      const f = new CurveFeeder();
+      const a = f.push({ x: 0, y: 0, pressure: 1, time: 0 }, 0), b = f.push({ x: 10, y: 5, pressure: 1, time: 8 }, 8);
+      const early = f.idle(20), late = f.idle(50), again = f.flush();
+      const paused = a.length === 1 && b.length === 0 && early.length === 0 && late.at(-1)?.x === 10 && again.length === 0;
+      const g = new CurveFeeder(); g.push({ x: 0, y: 0, pressure: 1, time: 0 }); g.push({ x: 30, y: 0, pressure: 1, time: 200 });
+      const afterPause = g.pending === null;
+      check('CR3', 'lifecycle: a tap makes one dab, two points draw a straight line, a pause draws the waiting segment once (after 35 ms, not before), a report after a 100 ms gap is drawn at once',
+        tap.length === 1 && tap[0].x === 50 && twoStraight && paused && afterPause,
+        `tap dabs ${tap.length}; two-point line straight ${twoStraight}; idle at 20 ms drew ${early.length}, at 50 ms ended at x=${late.at(-1)?.x}, then ${again.length}; after a gap pending ${afterPause ? 'drawn' : 'waiting'}`);
+    }
+    {
+      // PS1, ink spacing: a 300 px opaque round line's top edge, measured to a hundredth of
+      // a pixel from the coverage of each column, must not bead: at a fixed 10% the dabs are
+      // 30 px apart and the edge scallops by about 0.75 px.
+      const edge = inkSpacing => {
+        const d = new PaintDocument(1400, 400), e = new BrushEngine(d, { ...BRUSHES.round, size: 300, inkSpacing, taper: 0 });
+        e.begin({ x: 200, y: 200, pressure: 1 }, { color: [0, 0, 0] });
+        for (let x = 210; x <= 1200; x += 10) e.add({ x, y: 200, pressure: 1 });
+        let lo = Infinity, hi = -Infinity;
+        for (let x = 400; x < 1000; x++) { let cover = 0; for (let y = 0; y < 200; y++) cover += d.mask[y * d.width + x]; lo = Math.min(lo, cover); hi = Math.max(hi, cover); }
+        return { depth: hi - lo, dabs: e.dabs.length };
+      };
+      const ink = edge(true), fixed = edge(false);
+      check('PS1', 'ink spacing: a 300 px round line\'s edge varies by under 0.25 px; a fixed 10% spacing does not',
+        ink.depth < 0.25 && fixed.depth >= 0.25, `ink spacing: edge varies ${ink.depth.toFixed(3)} px with ${ink.dabs} dabs; 10%: ${fixed.depth.toFixed(3)} px with ${fixed.dabs} dabs`);
+    }
+    {
+      // PS4: the round dab's fast middle fill gives exactly the pixel-by-pixel result, at
+      // every anti-aliasing width, for big and small dabs at fractional positions.
+      const slow = (doc, cx, cy, dia, e) => {
+        const r = dia / 2, w = doc.width, m = doc.mask, h = e / 2;
+        const inner = r > h ? (r - h) * (r - h) : -1, outer = e === 0 ? r * r : (r + h) * (r + h);
+        for (let y = Math.max(0, Math.floor(cy - r - h - 1)); y < Math.min(doc.height, Math.ceil(cy + r + h + 1)); y++)
+          for (let x = Math.max(0, Math.floor(cx - r - h - 1)); x < Math.min(w, Math.ceil(cx + r + h + 1)); x++) {
+            const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d2 = dx * dx + dy * dy;
+            if (e === 0 ? d2 > outer : d2 >= outer) continue;
+            const c = e === 0 || d2 <= inner ? 1 : Math.min(1, Math.max(0, (r + h - Math.sqrt(d2)) / e));
+            if (c > m[y * w + x]) m[y * w + x] = c;
+          }
+      };
+      let differ = 0, stamped = 0;
+      for (const [name, e] of [['none', 0], ['weak', 0.5], ['medium', 1], ['strong', 2]])
+        for (const [cx, cy, dia] of [[100, 100, 300], [60.3, 77.7, 41.5], [20.5, 20.5, 9], [150.25, 40.75, 3.2], [10, 10, 1], [200, 199.5, 120]]) {
+          const a = new PaintDocument(320, 320), b = new PaintDocument(320, 320);
+          a.beginStroke({ color: [0, 0, 0], opacity: 1 }); b.beginStroke({ color: [0, 0, 0], opacity: 1 });
+          stampRound(a, cx, cy, dia, name); slow(b, cx, cy, dia, e);
+          for (let i = 0; i < a.mask.length; i++) { if (a.mask[i] !== b.mask[i]) differ++; if (a.mask[i] > 0) stamped++; }
+        }
+      check('PS4', 'a round dab\'s fast middle fill matches the pixel-by-pixel result exactly, at all four anti-aliasing widths', differ === 0,
+        `${differ} of ${stamped} covered pixels differ`);
+    }
+    {
+      // PS2: pressing harder without moving grows the dot; easing off changes nothing.
+      const d = new PaintDocument(200, 200), e = new BrushEngine(d, { ...BRUSHES.round, size: 40, taper: 0, minWidth: 1 });
+      e.begin({ x: 100, y: 100, pressure: 0.2 }, { color: [0, 0, 0] });
+      const small = d.mask[100 * 200 + 112];
+      e.add({ x: 100, y: 100, pressure: 1 });
+      const big = d.mask[100 * 200 + 112], n = e.dabs.length;
+      e.add({ x: 100, y: 100, pressure: 0.5 });
+      check('PS2', 'pressing harder in place grows the dot; easing off in place adds nothing',
+        small === 0 && big === 1 && e.dabs.length === n, `12 px from the centre: ${small} at 20%, ${big} at 100%; dabs ${n} then ${e.dabs.length}`);
     }
   }
 

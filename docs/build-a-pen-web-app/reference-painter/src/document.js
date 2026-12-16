@@ -66,6 +66,16 @@ export class PaintDocument {
   // ---- the stroke mask --------------------------------------------------------------
   beginStroke({ color, opacity = 1, erase = false }) {
     this.stroke = { color, opacity, erase, tiles: new Set() };
+    this.solid = null;
+  }
+
+  // For each row, one span of the stroke mask already known to be fully covered (1), so a
+  // round dab only fills the part of its middle that is new (brushes.js, stampRound). With
+  // ink spacing a 500 px brush's dabs overlap by 98%, and refilling the overlap was most of
+  // the cost. Forgotten whenever the mask is cleared.
+  solidRows() {
+    if (!this.solid) this.solid = { lo: new Int32Array(this.height), hi: new Int32Array(this.height) };
+    return this.solid;
   }
 
   // Record that a dab touched this rectangle. Brushes call this for every dab.
@@ -86,6 +96,7 @@ export class PaintDocument {
   }
 
   #clearMaskTiles(tiles, { redisplay = true } = {}) {
+    this.solid = null;
     for (const t of tiles) {
       const r = this.#tileRect(t);
       for (let y = r.y0; y < r.y1; y++) this.mask.fill(0, y * this.width + r.x0, y * this.width + r.x1);
