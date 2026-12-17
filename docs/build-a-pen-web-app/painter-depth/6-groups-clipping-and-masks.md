@@ -1,12 +1,15 @@
 ---
-description: Part 3, page 6. Compositing a layer tree in a painting app's engine - isolated and pass-through groups, clipping, layer masks - with the live stroke right on every kind of layer, and a cache of the picture below the layer being painted that keeps strokes fast.
+description: >-
+  Part 3, page 6. Compositing a layer tree in a painting app's engine - isolated
+  and pass-through groups, clipping, layer masks - with the live stroke right on
+  every kind of layer, and a cache of the pi
 ---
 
-# 6. Groups, clipping and masks in the engine
+# 6. Groups, clipping and masks
 
 > **Read alongside this page:** [Layer management](../../painting-app-ui/layer-management.md#groups), which describes how groups, clipping and masks behave for the artist; [5. Blend modes and color](5-blend-modes-and-colour.md), for the formula every layer goes through; and [Performance](../performance.md), because this page is as much about speed as about pixels.
 
-Part 2's document was a flat list of layers, put on the paper one after another. Artists organise layers into **groups**, **clip** layers to the one below so shading stays inside the flat color, and hide parts of a layer with a **mask** instead of erasing them. *Layer management* describes how those behave; this page is about building them into the engine: getting the pixels right at 4000 × 3000, keeping the stroke in progress right on every kind of layer, and keeping strokes fast when there are many layers.
+Part 2's document was a flat list of layers, put on the paper one after another. Artists organise layers into **groups**, **clip** layers to the one below so shading stays inside the flat color, and hide parts of a layer with a **mask** instead of erasing them. _Layer management_ describes how those behave; this page is about building them into the engine: getting the pixels right at 4000 × 3000, keeping the stroke in progress right on every kind of layer, and keeping strokes fast when there are many layers.
 
 ## Groups: isolated and pass-through
 
@@ -15,7 +18,7 @@ A group holds layers and other groups, so the stack becomes a **tree**. A group 
 * **Isolated.** The group's children are composited together first, onto a transparent picture of their own. The result is then put on the picture below **once**, with the group's opacity, blend mode and mask, like a single layer.
 * **Pass-through.** The children go straight onto the picture below, as if the group were not there. The group's opacity and mask apply to each child. A pass-through group has no blend mode of its own.
 
-![Two overlapping black squares in a group at 50% opacity on white. Isolated: grey everywhere, the overlap the same as the rest. Pass-through: the overlap darker.](images/isolated-and-pass-through.png)
+![Two overlapping black squares in a group at 50% opacity on white. Isolated: grey everywhere, the overlap the same as the rest. Pass-through: the overlap darker.](../../.gitbook/assets/isolated-and-pass-through.png)
 
 Where it shows: two overlapping black shapes in a group at 50%. Isolated, the overlap is the same 50% grey as the rest; pass-through, each shape is 50%, and where they overlap the result is 75% black (check GM1). Blend modes inside an isolated group blend only with the group's own content; inside a pass-through group, with everything below.
 
@@ -25,12 +28,12 @@ Where it shows: two overlapping black shapes in a group at 50%. Isolated, the ov
 
 A tree is naturally composited by a recursive function. This guide does something slightly different, because it makes the cache later on this page simple: it turns the tree into a **flat list of operations** and runs them in order, with a **stack of pictures**:
 
-| Operation | What it does |
-| --- | --- |
-| `push` | An isolated group starts: put a new, transparent picture on the stack |
-| `layer` | Composite a layer onto the top picture (page 5's two steps) |
-| `adjust` | Change the top picture (an adjustment layer, page 7) |
-| `pop` | An isolated group ends: take its picture off the stack and composite it onto the one below, like a layer |
+| Operation | What it does                                                                                             |
+| --------- | -------------------------------------------------------------------------------------------------------- |
+| `push`    | An isolated group starts: put a new, transparent picture on the stack                                    |
+| `layer`   | Composite a layer onto the top picture (page 5's two steps)                                              |
+| `adjust`  | Change the top picture (an adjustment layer, page 7)                                                     |
+| `pop`     | An isolated group ends: take its picture off the stack and composite it onto the one below, like a layer |
 
 A pass-through group adds no operations of its own: its children's operations carry its opacity and mask with them. Hidden layers and groups add none at all. For a document of paper, a sketch, an isolated group of three color layers, a pass-through group and an ink layer, the list is `layer, push, layer, layer, layer, pop, layer, layer` and the stack never holds more than two pictures.
 
@@ -40,14 +43,14 @@ The list is rebuilt whenever the tree changes (a layer added, moved, hidden, a g
 
 A **clipped** layer is shown only where the layer below it has paint. The layer below is its **clipping base**; several layers in a row can clip to the same base. It is how artists shade: flat color on one layer, a multiply layer of shadow clipped to it, and the shadow can be painted freely without going over the edge.
 
-![Flat color; a multiply layer of shadow on top, spilling over; the same shadow clipped to the flats, shown only inside the shape.](images/clipping.png)
+![Flat color; a multiply layer of shadow on top, spilling over; the same shadow clipped to the flats, shown only inside the shape.](../../.gitbook/assets/clipping.png)
 
 How the engine does it: when it composites a clipping base, it keeps the base's alpha (its own alpha times its mask) for the area being drawn. Each clipped layer above it then has its alpha multiplied by that kept alpha before step 2 of page 5. So at a pixel where the base is half transparent, the clipped layer shows at half strength (check GM2). Rules:
 
 * **A hidden base hides the layers clipped to it.** They have nothing to clip to.
 * **A group can be a base**, if it is isolated: its finished picture's alpha is the base. A pass-through group has no single picture of its own, so it cannot be a base.
 * **A layer that is not clipped ends the run.** Clipped layers above it clip to it instead, if they are marked as clipped.
-* **Only a layer or an isolated group can be a base.** An adjustment layer has no pixels, and a pass-through group has no picture of its own, so neither has an alpha to clip to. An adjustment that is not clipped ends the run like a layer; a layer marked clipped directly above it has no base and is not shown. The app should not offer *Clip* there (grey it out), rather than let the artist make an invisible layer.
+* **Only a layer or an isolated group can be a base.** An adjustment layer has no pixels, and a pass-through group has no picture of its own, so neither has an alpha to clip to. An adjustment that is not clipped ends the run like a layer; a layer marked clipped directly above it has no base and is not shown. The app should not offer _Clip_ there (grey it out), rather than let the artist make an invisible layer.
 * **The base's opacity does not fade the clipped layers** in this reference: only the base's pixels and mask set where they show. Apps differ here. Decide, and say which you chose.
 
 ## Masks
@@ -98,16 +101,16 @@ Erasing removes paint from the layer being painted, as in Part 2, wherever that 
 
 ## Checks
 
-From the [compositing reference](../reference-compositing/README.md):
+From the [compositing reference](../reference-compositing/):
 
-| Check | What it tests | Catches |
-| --- | --- | --- |
-| GM1 | A group at 50%: isolated gives 0.5 at the overlap, pass-through 0.25 | Groups always treated one way |
-| GM2 | A clipped multiply layer shows only where its base has paint, at the base's alpha; a hidden base hides it; an isolated group can be a base | Clipping that ignores the base, or uses only "has paint or not" |
-| GM3 | A mask of 0, 128 and 255 shows none, half and all; removing it restores every pixel; the eraser on a mask hides | Masks ignored; masks that change the pixels; the eraser revealing |
-| GM4 | The live stroke is within 2/255 of the committed one, in nine places in the tree | The stroke drawn on top of the picture, or a mask stroke not shown until committed |
-| GM5 | Resuming from the cache gives exactly the full composite, running only the operations from the painted node on | A cache that starts one step too late, or misses a clipped or masked dependency |
-| GM6 | A cache kept in 8 bits stays within 1/255 | A cache stored too coarsely |
+| Check | What it tests                                                                                                                              | Catches                                                                            |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| GM1   | A group at 50%: isolated gives 0.5 at the overlap, pass-through 0.25                                                                       | Groups always treated one way                                                      |
+| GM2   | A clipped multiply layer shows only where its base has paint, at the base's alpha; a hidden base hides it; an isolated group can be a base | Clipping that ignores the base, or uses only "has paint or not"                    |
+| GM3   | A mask of 0, 128 and 255 shows none, half and all; removing it restores every pixel; the eraser on a mask hides                            | Masks ignored; masks that change the pixels; the eraser revealing                  |
+| GM4   | The live stroke is within 2/255 of the committed one, in nine places in the tree                                                           | The stroke drawn on top of the picture, or a mask stroke not shown until committed |
+| GM5   | Resuming from the cache gives exactly the full composite, running only the operations from the painted node on                             | A cache that starts one step too late, or misses a clipped or masked dependency    |
+| GM6   | A cache kept in 8 bits stays within 1/255                                                                                                  | A cache stored too coarsely                                                        |
 
 ## Things that go wrong
 

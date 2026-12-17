@@ -1,5 +1,8 @@
 ---
-description: How Moko, an Electron painting app, models and paints brushes, read from its shipped code and default brush pack. A Photoshop-style dab engine with Photoshop and Clip Studio import, mip-filtered tips, and smudge, pigment mixing, watercolor and bristle simulations on top.
+description: >-
+  How Moko, an Electron painting app, models and paints brushes, read from its
+  shipped code and default brush pack. A Photoshop-style dab engine with
+  Photoshop and Clip Studio import, mip-filtered tips,
 ---
 
 # Moko's brush engine
@@ -29,18 +32,18 @@ This explains how a brush with zero stabilization can still draw smooth fast arc
 
 **Brush pack.** The default pack (`mb-foundations`, a 10 MB zip) is a manifest plus one image per tip: 77 brushes in nine groups, such as Pencil Wands, Ink Quills, Watercolor Potions and Bristle Beasts. Each brush has about 60 settings:
 
-| Group | Settings |
-| --- | --- |
-| Tip | `tip` (59 of the 77 use an image, `sampled`; 8 are `round`; others `chalk`, `dots`, `splatter`, `bristle`), hardness, roundness, angle, flip, follow direction, tilt scale |
-| Spacing | `spacing` as a percentage of the tip; most defaults are 1 to 10% |
-| Dynamics | size, angle, roundness, opacity, flow, scatter and count, each with a `control` (pressure, direction, fade, off), a `jitter` and a `minimum` |
-| Transfer | opacity, flow, build-up, wet edges |
-| Color dynamics | foreground/background, hue, saturation and brightness jitter, purity, per tip or per stroke |
-| Texture | a pattern, scale, brightness, contrast, blend, depth with its own pressure and tilt curves, per tip or per stroke, and a `coverageModel` (`csp`, Clip Studio's way of applying texture, on most) |
-| Dual brush | a second tip with its own size, spacing, scatter, count and blend |
-| Pressure curve | five points; 72 of the brushes use a straight line |
-| Stabilizer | `smooth` mode, with an amount; 0 on 71 of the brushes |
-| Paint modules | `smudge`, `mixer`, `watercolor`, `natural`, `relief`, `pose`, `taper`, `correction` (below) |
+| Group          | Settings                                                                                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tip            | `tip` (59 of the 77 use an image, `sampled`; 8 are `round`; others `chalk`, `dots`, `splatter`, `bristle`), hardness, roundness, angle, flip, follow direction, tilt scale                       |
+| Spacing        | `spacing` as a percentage of the tip; most defaults are 1 to 10%                                                                                                                                 |
+| Dynamics       | size, angle, roundness, opacity, flow, scatter and count, each with a `control` (pressure, direction, fade, off), a `jitter` and a `minimum`                                                     |
+| Transfer       | opacity, flow, build-up, wet edges                                                                                                                                                               |
+| Color dynamics | foreground/background, hue, saturation and brightness jitter, purity, per tip or per stroke                                                                                                      |
+| Texture        | a pattern, scale, brightness, contrast, blend, depth with its own pressure and tilt curves, per tip or per stroke, and a `coverageModel` (`csp`, Clip Studio's way of applying texture, on most) |
+| Dual brush     | a second tip with its own size, spacing, scatter, count and blend                                                                                                                                |
+| Pressure curve | five points; 72 of the brushes use a straight line                                                                                                                                               |
+| Stabilizer     | `smooth` mode, with an amount; 0 on 71 of the brushes                                                                                                                                            |
+| Paint modules  | `smudge`, `mixer`, `watercolor`, `natural`, `relief`, `pose`, `taper`, `correction` (below)                                                                                                      |
 
 Every pressure-driven setting has a minimum, as Photoshop's do: a Pixie pencil's size goes from 29% to 100% of its size with pressure.
 
@@ -52,7 +55,7 @@ Every pressure-driven setting has a minimum, as Photoshop's do: a Pixie pencil's
 
 * **Mip-filtered tips.** The shader works out how many tip texels fall in one screen pixel and samples the matching mip level. The comment gives the reason: "Minifying a sampled tip at level zero aliases its fine grain into holes."
 * **A Photoshop-matching shrink.** An optional `photoshopTipShrink` filter shrinks a tip the way Photoshop does, instead of using mips.
-* **Nozzles.** Tips can come from an atlas of several images (*nozzles*), used in sequence; atlas tiles keep level 0, so a neighboring image cannot bleed in through a smaller mip.
+* **Nozzles.** Tips can come from an atlas of several images (_nozzles_), used in sequence; atlas tiles keep level 0, so a neighboring image cannot bleed in through a smaller mip.
 * **Tips can carry color.** A tip with `tipColor` other than `mask` paints the tip image's own colors.
 
 ## Paint simulations
@@ -67,7 +70,7 @@ These change the dab from "stamp a color" to "move paint".
 
 ## Compared with these notes
 
-* [The brush engine](../build-a-pen-web-app/5-brush-engine.md) places dabs by distance and separates opacity from flow. Moko does the same, at much denser spacing (1 to 10% of the tip, against the guide's 15%). That density only works because opacity is a cap. Moko's cap rises toward each dab's own opacity, the *wash* model the guide now describes and checks (B11).
+* [The brush engine](../build-a-pen-web-app/5-brush-engine.md) places dabs by distance and separates opacity from flow. Moko does the same, at much denser spacing (1 to 10% of the tip, against the guide's 15%). That density only works because opacity is a cap. Moko's cap rises toward each dab's own opacity, the _wash_ model the guide now describes and checks (B11).
 * [Dynamics, tips and textures](../build-a-pen-web-app/painter-depth/9-dynamics-tips-and-textures.md): Moko's dynamics are Photoshop's (control, jitter, minimum per setting). It also has **mip-filtered image tips**, which the chapter now covers (check TP1), following Moko.
 * Moko draws **small round dabs by exact area** (`roundPixelArea`), which [the brush engine](../build-a-pen-web-app/5-brush-engine.md#small-dabs-coverage-by-area) now does too (check B13).
 * [Smudge and mixing](../build-a-pen-web-app/painter-depth/8-smudge-and-mixing.md) now describes smearing and dulling. Moko's smudge is a smear: each dab samples the patch the previous dab left, swept along the direction of travel. The guide mixes in RGB. Moko adds **pigment mixing** through Mixbox, and a brush that carries and runs out of paint.

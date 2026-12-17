@@ -1,10 +1,13 @@
 ---
-description: Draft. The spec for stage 3C of the agent-build exercise - selections and transforms - selecting with the pen, painting inside a selection, moving, scaling and rotating, the magic wand and the fill bucket.
+description: >-
+  Draft. The spec for stage 3C of the agent-build exercise - selections and
+  transforms - selecting with the pen, painting inside a selection, moving,
+  scaling and rotating, the magic wand and the fill bu
 ---
 
 # Stage 3C: selections and transforms
 
-> **Draft.** Its guide pages are written ([Part 3](../painter-depth/README.md), pages 11 to 13). Review them, and this spec, before briefing an agent.
+> **Draft.** Its guide pages are written ([Part 3](../painter-depth/), pages 11 to 13). Review them, and this spec, before briefing an agent.
 
 **Folder:** `stage-3c/` · **Starts from:** your own `stage-3b-done` tag · **Ends with:** `stage-3c-done` · **Overview:** [Stage 3](stage-3-painter-depth.md)
 
@@ -27,15 +30,15 @@ In the shell ([The app shell](../../painting-app-ui/app-shell.md)): a new **Sele
 
 ### Selection tools
 
-| Tool | What it does |
-| --- | --- |
-| Rectangle, ellipse | Drag to select. A modifier keeps it square or round, another draws from the centre |
-| Lasso | Draw the outline with the pen; lifting closes it. A self-crossing outline, or one drawn twice round, selects everything it encloses (the non-zero rule) |
-| Polygon | Tap corners; tap the first point (or double-tap) to close |
-| Magic wand | Tap to select pixels of similar color. Settings: tolerance; **contiguous** (only the area connected to where you tapped) or not (every matching pixel on the layer); sample the current layer or all layers |
-| Mode | New, add, subtract, intersect: as buttons on the tool bar, **and** as keyboard modifiers. A pen has no Shift key: the buttons must work alone |
-| Options | Anti-aliased edges on or off; feather (a soft edge of N pixels) |
-| Select menu | All (Ctrl+A), none (Ctrl+D), **reselect** (Ctrl+Shift+D: brings back the last selection after *none*, so a stray deselect never loses a careful lasso), invert (Ctrl+Shift+I), grow and shrink by N pixels, feather, hide the selection's outline |
+| Tool               | What it does                                                                                                                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rectangle, ellipse | Drag to select. A modifier keeps it square or round, another draws from the centre                                                                                                                                                                |
+| Lasso              | Draw the outline with the pen; lifting closes it. A self-crossing outline, or one drawn twice round, selects everything it encloses (the non-zero rule)                                                                                           |
+| Polygon            | Tap corners; tap the first point (or double-tap) to close                                                                                                                                                                                         |
+| Magic wand         | Tap to select pixels of similar color. Settings: tolerance; **contiguous** (only the area connected to where you tapped) or not (every matching pixel on the layer); sample the current layer or all layers                                       |
+| Mode               | New, add, subtract, intersect: as buttons on the tool bar, **and** as keyboard modifiers. A pen has no Shift key: the buttons must work alone                                                                                                     |
+| Options            | Anti-aliased edges on or off; feather (a soft edge of N pixels)                                                                                                                                                                                   |
+| Select menu        | All (Ctrl+A), none (Ctrl+D), **reselect** (Ctrl+Shift+D: brings back the last selection after _none_, so a stray deselect never loses a careful lasso), invert (Ctrl+Shift+I), grow and shrink by N pixels, feather, hide the selection's outline |
 
 The selection is shown as "marching ants" on the overlay. Drawing them never touches the document canvas and never slows a stroke.
 
@@ -46,28 +49,28 @@ The selection is shown as "marching ants" on the overlay. Drawing them never tou
 
 ### Transform
 
-| Element | What it does |
-| --- | --- |
-| Transform (Ctrl+T) | Puts a box with handles round the selection, or round the whole layer's paint if nothing is selected |
-| Handles | Drag inside to move; corners to scale (a modifier or a toggle keeps proportions); a handle outside the box to rotate; flip buttons. Sized for a pen at every display scale and zoom |
-| Numbers | Position, scale and angle as numbers you can type |
-| Resampling | Nearest, bilinear, bicubic. Nearest by default for exact whole-pixel moves and 90° turns, bilinear otherwise; the choice is shown |
-| Apply, cancel | Enter or a tap on Apply; Escape or Cancel. While transforming, the preview is drawn from the original pixels each time: quality is lost once, when applied. One undo step |
-| The selection | Moves with the pixels: on Apply, the selection is transformed too, so its outline still surrounds what was moved; on Cancel, it is restored |
-| Pivot | By default the centre of the box, **rounded to a pixel corner**, so quarter turns are exact for odd sizes too ([Resampling](../painter-depth/12-transforms.md#resampling)) |
-| Speed | Large selections drag smoothly: the preview may be drawn by the graphics card while dragging, with the exact resampling on release and Apply ([Speed](../painter-depth/12-transforms.md#speed)) |
+| Element            | What it does                                                                                                                                                                                    |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Transform (Ctrl+T) | Puts a box with handles round the selection, or round the whole layer's paint if nothing is selected                                                                                            |
+| Handles            | Drag inside to move; corners to scale (a modifier or a toggle keeps proportions); a handle outside the box to rotate; flip buttons. Sized for a pen at every display scale and zoom             |
+| Numbers            | Position, scale and angle as numbers you can type                                                                                                                                               |
+| Resampling         | Nearest, bilinear, bicubic. Nearest by default for exact whole-pixel moves and 90° turns, bilinear otherwise; the choice is shown                                                               |
+| Apply, cancel      | Enter or a tap on Apply; Escape or Cancel. While transforming, the preview is drawn from the original pixels each time: quality is lost once, when applied. One undo step                       |
+| The selection      | Moves with the pixels: on Apply, the selection is transformed too, so its outline still surrounds what was moved; on Cancel, it is restored                                                     |
+| Pivot              | By default the centre of the box, **rounded to a pixel corner**, so quarter turns are exact for odd sizes too ([Resampling](../painter-depth/12-transforms.md#resampling))                      |
+| Speed              | Large selections drag smoothly: the preview may be drawn by the graphics card while dragging, with the exact resampling on release and Apply ([Speed](../painter-depth/12-transforms.md#speed)) |
 
 **While transforming, the selection floats.** It can be dragged off the document's edge and back, scaled and rotated, as often as you like, and nothing is lost until you apply. **Applying clips it at the document's edges**: anything outside is gone. If any pixels would be cut off, say so in the transform's bar before Apply (for example "12% of the selection is outside the canvas and will be cut off"). This is a known limitation, below.
 
 ### Fill bucket
 
-| Setting | What it does |
-| --- | --- |
-| Reference | The current layer, or all visible layers (fill under lineart on another layer) |
-| Tolerance | How different a color can be and still be filled |
-| Expand | Grow the fill by 0 to 4 pixels, under anti-aliased line edges |
-| Close gaps | A gap size, **on by default** (a few pixels), or off: gaps in lines up to that size are treated as closed for the fill. Essential for flats under hand-drawn lineart |
-| Anti-aliasing | The fill's edge, on or off |
+| Setting       | What it does                                                                                                                                                         |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reference     | The current layer, or all visible layers (fill under lineart on another layer)                                                                                       |
+| Tolerance     | How different a color can be and still be filled                                                                                                                     |
+| Expand        | Grow the fill by 0 to 4 pixels, under anti-aliased line edges                                                                                                        |
+| Close gaps    | A gap size, **on by default** (a few pixels), or off: gaps in lines up to that size are treated as closed for the fill. Essential for flats under hand-drawn lineart |
+| Anti-aliasing | The fill's edge, on or off                                                                                                                                           |
 
 ## Rules
 

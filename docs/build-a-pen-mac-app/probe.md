@@ -1,5 +1,8 @@
 ---
-description: The brief for the first Mac run - a probe that measures what macOS really delivers from a pen and how its frames are timed, then builds stage 0 in Swift, AppKit and Metal, and logs every place the dev notes assumed the web or Windows.
+description: >-
+  The brief for the first Mac run - a probe that measures what macOS really
+  delivers from a pen and how its frames are timed, then builds stage 0 in
+  Swift, AppKit and Metal, and logs every place the dev
 ---
 
 # The Mac probe
@@ -12,7 +15,7 @@ description: The brief for the first Mac run - a probe that measures what macOS 
 
 The dev notes say they are cross-platform. This run tests that on a new platform, with a language and a user interface framework no earlier run used. It has three parts, in this order:
 
-1. **The probe:** measure what the Mac really delivers from a pen, and how its frames reach the screen. The answers rewrite the [Mac track](README.md).
+1. **The probe:** measure what the Mac really delivers from a pen, and how its frames reach the screen. The answers rewrite the [Mac track](./).
 2. **Stage 0:** build the guide's [stage 0](../build-a-pen-web-app/specs/stage-0-foundations.md) in Swift, AppKit and Metal.
 3. **The assumptions log:** every place where the dev notes assumed the browser, Windows, C# or Avalonia, and what you did instead. **This is as important as the code.**
 
@@ -41,7 +44,7 @@ Seven is not watching each step; he looks when the run is finished. Do not stop 
 
 Then:
 
-1. **Read**, in this order: the [Vision](../vision.md); the [Mac track](README.md); [Using this guide with an AI agent](../build-a-pen-web-app/using-with-an-ai-agent.md); the [stage specs' overview](../build-a-pen-web-app/specs/README.md) and [Implementation order and testing](../build-a-pen-web-app/specs/implementation-order.md); [stage 0's spec](../build-a-pen-web-app/specs/stage-0-foundations.md) and the pages it lists under *Read first*; [the benchmark](../painting-app-ui/shell-spec/benchmark.md).
+1. **Read**, in this order: the [Vision](../vision.md); the [Mac track](./); [Using this guide with an AI agent](../build-a-pen-web-app/using-with-an-ai-agent.md); the [stage specs' overview](../build-a-pen-web-app/specs/) and [Implementation order and testing](../build-a-pen-web-app/specs/implementation-order.md); [stage 0's spec](../build-a-pen-web-app/specs/stage-0-foundations.md) and the pages it lists under _Read first_; [the benchmark](../painting-app-ui/shell-spec/benchmark.md).
 2. **Note the guide's commit** you start from, in `LAUNCHER.md`.
 3. **Keep a reading log**: which pages you read, in what order, and which you skipped.
 4. **Do not read other agents' work** or their repositories. The guide's reference folders hold working JavaScript; their tests name the expected values, and you port a check by its ID and numbers, not by translating the code.
@@ -50,7 +53,7 @@ Then:
 
 **Rules for the machine.** Seven's Mac is his own. Never change a system setting or a display setting, and never grant a permission yourself. Install nothing system-wide: no Homebrew packages, no Xcode components. Use only what is installed and Swift packages. Build with **Swift Package Manager** (`swift build`, `swift test`, `swift run -c release`), and compile Metal shaders **at run time from source** (`makeLibrary(source:options:)`), so that Xcode's separate Metal Toolchain is not needed.
 
-**Permissions.** Before the run, Seven grants the Codex app (and Terminal) **Accessibility** and **Screen & System Audio Recording**, and optionally **Input Monitoring** ([the Mac track](README.md#permissions)). If a test finds one missing, skip it and say so.
+**Permissions.** Before the run, Seven grants the Codex app (and Terminal) **Accessibility** and **Screen & System Audio Recording**, and optionally **Input Monitoring** ([the Mac track](./#permissions)). If a test finds one missing, skip it and say so.
 
 ## Part 1: the probe
 

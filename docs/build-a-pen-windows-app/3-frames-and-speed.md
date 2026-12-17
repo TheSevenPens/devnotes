@@ -1,5 +1,8 @@
 ---
-description: Frames and speed for the Windows track - one frame loop driven by Avalonia's RequestAnimationFrame, what runs on which thread, uploading only changed tiles, measuring app work and dropped frames in a Release build, allocations and the JIT, and the Performance page's PF checks on Windows.
+description: >-
+  Frames and speed for the Windows track - one frame loop driven by Avalonia's
+  RequestAnimationFrame, what runs on which thread, uploading only changed
+  tiles, measuring app work and dropped frames in a
 ---
 
 # Frames and speed
@@ -46,11 +49,11 @@ The list is an order of preference: the first that works is used, so the app sti
 
 **Measure both, early, on the target machine, and choose by how evenly frames arrive, not only by how fast the work is.** In the first Windows run (RTX 3060, 225%, [devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)), with the same stage 1 workloads:
 
-| Five Release runs each | ANGLE | WGL first |
-| --- | ---: | ---: |
-| Runs passing every check | 0 of 5 | 5 of 5 |
-| Late frames across all modes | 30 | 2 |
-| Longest gap between frames | 33.14 ms | 28.16 ms |
+| Five Release runs each       |    ANGLE | WGL first |
+| ---------------------------- | -------: | --------: |
+| Runs passing every check     |   0 of 5 |    5 of 5 |
+| Late frames across all modes |       30 |         2 |
+| Longest gap between frames   | 33.14 ms |  28.16 ms |
 
 In the painters, late frames fell from 262 to 7 (2A) and from 1,673 to 799 (2B). That is one GPU and one driver; integrated GPUs often have weaker OpenGL drivers. Do not prescribe WGL everywhere: keep ANGLE and software in the list as fallbacks, offer a switch to compare (the run used `--renderer=angle`), and record which path was used with every measurement.
 
@@ -82,6 +85,7 @@ AppBuilder.Configure<App>()
 ```
 
 **Work the number out; do not copy it.** 128 MiB was right for that document on that card (an RTX 3060 with 12 GB). Add up what is drawn each frame:
+
 * the tiles visible at the largest view the app allows;
 * the reduced copy used at Fit ([The surface and the display](1-surface-and-display.md)), and any filtering levels;
 * the window's own surfaces: the docks, the overlay, the menus.
@@ -100,7 +104,7 @@ Then set the limit a little above the sum. Say the sum and the limit in the repo
 
 A frame whose work took 3 ms can still reach the screen late. In that run the canvas finished drawing in under 4 ms, frame after frame, while the next frame callback still came 30 ms later. A pass on question 2 says nothing about question 3.
 
-**The benchmark measures this for you.** The Avalonia shell comes with [the benchmark](../painting-app-ui/shell-spec/benchmark.md)'s runner (`PenShell.Bench`, [how to use it](reference-shell/README.md#the-benchmark)): fixed recorded strokes replayed into your app, the work, intervals, late frames and pen-up cost below measured one way, each stroke proved to have committed once, and one result file. Report its result file; do not build a harness of your own. What follows says what it measures and why, and what to trace when it fails.
+**The benchmark measures this for you.** The Avalonia shell comes with [the benchmark](../painting-app-ui/shell-spec/benchmark.md)'s runner (`PenShell.Bench`, [how to use it](reference-shell/#the-benchmark)): fixed recorded strokes replayed into your app, the work, intervals, late frames and pen-up cost below measured one way, each stroke proved to have committed once, and one result file. Report its result file; do not build a harness of your own. What follows says what it measures and why, and what to trace when it fails.
 
 Measure in a **Release build, run without the debugger** (`dotnet run -c Release`, or the built `.exe`), in a visible window on Seven's PC. A Debug build, or one with Visual Studio attached, can be several times slower and slow in different places.
 
@@ -114,6 +118,7 @@ What to record, with `Stopwatch.GetTimestamp()`:
 **Repeat, and keep the failures.** One passing run can hide an intermittent late frame. In the speed gate, run each speed test **five times in a row** in Release, require every run to pass, and keep every result, the failed runs included.
 
 **The speed gate.** It runs at the end of stage 0 (the baseline) and of stage 2A, again after any change to how frames are drawn or presented, and for every stage's app in [final qualification](../build-a-pen-web-app/specs/implementation-order.md#final-qualification). Every other stage ends with one Release trial of its own speed checks ([Which checks to run, when](../build-a-pen-web-app/specs/implementation-order.md#which-checks-to-run-when)). The gate is:
+
 * five speed trials in a row (WP4), each within the limits, the first interval of each test included;
 * the sustained minute (WP5): drawing and hovering in turn, ten seconds each, with zero late frames, every stroke completed, and a clean last lift;
 * the same limits as before. Never raise a limit, or run again until a run happens to pass. If the gate fails, keep the failure, then trace the input, the drawing, the scheduling and the presenting separately (below) to find the cause.
@@ -143,16 +148,16 @@ When a measure fails, **break it down**, as the web page says: drain, dabs, comp
 
 The PF checks of [Performance](../build-a-pen-web-app/performance.md#checks-for-each-layer) apply with the same sizes, strokes and limits, driven by **replay** (the stroke fed through the app's frame loop at its recorded timing) rather than by browser input. PF3 becomes "a 64 × 64 change at 100% and at 300% copies one tile's bytes, and costs under 0.5 ms"; the `willReadFrequently` part has no Windows form. Two more:
 
-| Check | What it tests | Catches |
-| --- | --- | --- |
-| WP1 | A 64 × 64 change in one corner copies at most four tiles into bitmaps, at 100% and 300% scale; a hover sweep copies none | One bitmap for the whole canvas; marking everything dirty |
-| WP2 | After a warm-up, replaying the fast stroke with each brush allocates under 64 KB on the UI thread, whatever the stroke's length | Allocations per point or per dab, so garbage collections land mid-stroke |
-| WP3 | No `DispatcherTimer` drives drawing, and frames stop being requested when nothing changes (no callbacks for a second of idle) | A timer loop out of step with the display; an idle app that keeps drawing |
-| WP4 | Five Release runs in a row each pass the speed checks, with no late frame while hovering or drawing with any brush; the results of all five are kept | An intermittent late frame hidden by one lucky run |
-| WP5 | A sustained minute of alternating drawing and hovering, with every brush, has no late frame, and every stroke drawn is in the history | Late frames that only appear over time; strokes lost under load |
-| WP6 | A tool held still for two seconds keeps frames arriving on time, and the app goes idle after the pen lifts | A held airbrush that stalls the display; a loop that never stops |
-| WP7 | The report names the graphics path in use (WGL, ANGLE or software), and the speed checks have been run on both WGL and ANGLE at least once on the machine | A path chosen by default and never compared |
-| WP8 | The report gives the renderer's GPU cache limit and the sum it was worked out from; the render thread's time for the canvas, while hovering and painting at Fit and at 200%, is under 1 ms | A canvas larger than the cache, uploaded again every frame |
+| Check | What it tests                                                                                                                                                                              | Catches                                                                   |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| WP1   | A 64 × 64 change in one corner copies at most four tiles into bitmaps, at 100% and 300% scale; a hover sweep copies none                                                                   | One bitmap for the whole canvas; marking everything dirty                 |
+| WP2   | After a warm-up, replaying the fast stroke with each brush allocates under 64 KB on the UI thread, whatever the stroke's length                                                            | Allocations per point or per dab, so garbage collections land mid-stroke  |
+| WP3   | No `DispatcherTimer` drives drawing, and frames stop being requested when nothing changes (no callbacks for a second of idle)                                                              | A timer loop out of step with the display; an idle app that keeps drawing |
+| WP4   | Five Release runs in a row each pass the speed checks, with no late frame while hovering or drawing with any brush; the results of all five are kept                                       | An intermittent late frame hidden by one lucky run                        |
+| WP5   | A sustained minute of alternating drawing and hovering, with every brush, has no late frame, and every stroke drawn is in the history                                                      | Late frames that only appear over time; strokes lost under load           |
+| WP6   | A tool held still for two seconds keeps frames arriving on time, and the app goes idle after the pen lifts                                                                                 | A held airbrush that stalls the display; a loop that never stops          |
+| WP7   | The report names the graphics path in use (WGL, ANGLE or software), and the speed checks have been run on both WGL and ANGLE at least once on the machine                                  | A path chosen by default and never compared                               |
+| WP8   | The report gives the renderer's GPU cache limit and the sum it was worked out from; the render thread's time for the canvas, while hovering and painting at Fit and at 200%, is under 1 ms | A canvas larger than the cache, uploaded again every frame                |
 
 Log one row per layer, as the web page asks, with the machine, the GPU, the display's scale and refresh rate, the graphics path, the input API and driver, and Release or Debug.
 

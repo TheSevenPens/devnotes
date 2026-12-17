@@ -1,5 +1,8 @@
 ---
-description: Basic drawing acceptance for the Windows track - launch the ordinary app with no test flags, draw through the operating system, and prove the stroke appears, stays, and lets the next one start. Checks BD1 to BD12, when they run, what counts as evidence, and the human sign-off with a real pen.
+description: >-
+  Basic drawing acceptance for the Windows track - launch the ordinary app with
+  no test flags, draw through the operating system, and prove the stroke
+  appears, stays, and lets the next one start. Checks
 ---
 
 # Basic drawing acceptance
@@ -18,20 +21,20 @@ description: Basic drawing acceptance for the Windows track - launch the ordinar
 
 ## The checks
 
-| Check | What it does | Fails when |
-| --- | --- | --- |
-| BD1 | Cold start, then one full-pressure stroke with the left mouse button | No ink under the path while drawing, or none after the lift |
-| BD2 | Ten distinct strokes in a row | Any stroke missing, merged with the previous one, or erasing an earlier one |
-| BD3 | Ten seconds of continuous drawing | Ink stops, lags behind by more than the brush's smoothing, or the app hangs |
-| BD4 | Hold still for two seconds mid-stroke, then continue | The stroke ends, a blob grows where the brush has no build-up, or the continuation is missing |
-| BD5 | Cross every edge and every corner of the page and of the canvas, and come back | A crash, a stroke cut where it should continue, or ink outside the page |
-| BD6 | Release outside the canvas, then start another stroke | The first stroke never ends, or the second does not start |
-| BD7 | Rapid zigzags | Missing segments, straight chords across turns, or a crash |
-| BD8 | Switch brush and draw at once | The first stroke after the switch is missing or uses the old brush |
-| BD9 | Paint, erase, undo and redo | Any step without its visible result |
-| BD10 | Alt+Tab away and back, then draw at once | The first stroke after coming back is missing |
-| BD11 | Resize the window, zoom, pan and rotate the view, then draw | Ink not under the pointer, or missing |
-| BD12 | Leave the app idle for one minute, then draw | The first stroke after idling is missing or late |
+| Check | What it does                                                                   | Fails when                                                                                    |
+| ----- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| BD1   | Cold start, then one full-pressure stroke with the left mouse button           | No ink under the path while drawing, or none after the lift                                   |
+| BD2   | Ten distinct strokes in a row                                                  | Any stroke missing, merged with the previous one, or erasing an earlier one                   |
+| BD3   | Ten seconds of continuous drawing                                              | Ink stops, lags behind by more than the brush's smoothing, or the app hangs                   |
+| BD4   | Hold still for two seconds mid-stroke, then continue                           | The stroke ends, a blob grows where the brush has no build-up, or the continuation is missing |
+| BD5   | Cross every edge and every corner of the page and of the canvas, and come back | A crash, a stroke cut where it should continue, or ink outside the page                       |
+| BD6   | Release outside the canvas, then start another stroke                          | The first stroke never ends, or the second does not start                                     |
+| BD7   | Rapid zigzags                                                                  | Missing segments, straight chords across turns, or a crash                                    |
+| BD8   | Switch brush and draw at once                                                  | The first stroke after the switch is missing or uses the old brush                            |
+| BD9   | Paint, erase, undo and redo                                                    | Any step without its visible result                                                           |
+| BD10  | Alt+Tab away and back, then draw at once                                       | The first stroke after coming back is missing                                                 |
+| BD11  | Resize the window, zoom, pan and rotate the view, then draw                    | Ink not under the pointer, or missing                                                         |
+| BD12  | Leave the app idle for one minute, then draw                                   | The first stroke after idling is missing or late                                              |
 
 **Then the same with injected pen input,** where it applies, so the pen path is checked as well as the mouse's: with pressure, and with the eraser end.
 
@@ -52,7 +55,7 @@ It takes about a minute. Run it before the speed gate, never after: a stage that
 Automated acceptance uses the mouse and injected pen input, and injection reaches only one input API ([Testing](5-testing.md#pen-input-without-a-person)). So:
 
 * **A person confirms the first physical pen stroke on the default input API** before a stage is called ready. On Seven's PC the default was Wintab, which no automated path reached in the second run.
-* Until then, the stage's real-pen status is *pending*, and the report says so in its first lines.
+* Until then, the stage's real-pen status is _pending_, and the report says so in its first lines.
 
 ## Reporting
 

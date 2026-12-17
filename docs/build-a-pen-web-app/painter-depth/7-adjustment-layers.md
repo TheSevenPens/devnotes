@@ -1,5 +1,8 @@
 ---
-description: Part 3, page 7. Adjustment layers - invert, hue/saturation/lightness and levels - which change the picture below them without touching any pixels, where they apply in a tree, and what they cost while painting.
+description: >-
+  Part 3, page 7. Adjustment layers - invert, hue/saturation/lightness and
+  levels - which change the picture below them without touching any pixels,
+  where they apply in a tree, and what they cost while
 ---
 
 # 7. Adjustment layers
@@ -12,11 +15,11 @@ An **adjustment layer** has no pixels. It changes the picture **below** it: shif
 
 A painting app usually has many; these three cover the common ideas, and the rest are built the same way. Each works on the color as it looks (divided by alpha, as blend modes do), and keeps alpha.
 
-| Adjustment | Settings | What it does |
-| --- | --- | --- |
-| **Invert** | None | Each channel `c` becomes `1 − c` |
-| **Hue / saturation / lightness** | Hue shift in degrees; saturation and lightness, −1 to 1 | Convert to HSL; add the shift to the hue; multiply saturation by `1 + saturation`; move lightness towards white (positive) or black (negative) by that fraction; convert back |
-| **Levels** | In black, in white, gamma, out black, out white (0 to 1) | Stretch the range from *in black* to *in white* to fill 0 to 1, apply the gamma (`t^(1/gamma)`: above 1 lightens the middle tones), then fit into *out black* to *out white* |
+| Adjustment                       | Settings                                                 | What it does                                                                                                                                                                  |
+| -------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Invert**                       | None                                                     | Each channel `c` becomes `1 − c`                                                                                                                                              |
+| **Hue / saturation / lightness** | Hue shift in degrees; saturation and lightness, −1 to 1  | Convert to HSL; add the shift to the hue; multiply saturation by `1 + saturation`; move lightness towards white (positive) or black (negative) by that fraction; convert back |
+| **Levels**                       | In black, in white, gamma, out black, out white (0 to 1) | Stretch the range from _in black_ to _in white_ to fill 0 to 1, apply the gamma (`t^(1/gamma)`: above 1 lightens the middle tones), then fit into _out black_ to _out white_  |
 
 Worked values (check AJ1): invert turns `(0.2, 0.4, 0.6)` into `(0.8, 0.6, 0.4)`. Levels with in black 0.2 and in white 0.8 turn 0.2, 0.5 and 0.8 into 0, 0.5 and 1; with gamma 2, 0.5 becomes `0.5^0.5` = 0.707. A hue shift of 120° turns red into green; saturation −1 turns red into grey 0.5; lightness +0.5 turns dark red `(0.5, 0, 0)` into `(1, 0.25, 0.25)`.
 
@@ -44,13 +47,13 @@ An adjustment **below** the painted layer costs nothing per frame: it is inside 
 
 ## Checks
 
-From the [compositing reference](../reference-compositing/README.md):
+From the [compositing reference](../reference-compositing/):
 
-| Check | What it tests | Catches |
-| --- | --- | --- |
-| AJ1 | Invert, levels and hue/saturation/lightness give the worked values | Mistakes in the color maths (a hue shift turning the wrong way) |
-| AJ2 | An adjustment changes only what is below it; hidden or at 0 the picture is exactly as without it; in an isolated group it leaves the paper alone | An adjustment applied to the whole picture, or to layers above it |
-| AJ3 | A mask of 255 applies the adjustment fully, 128 half | An adjustment's mask ignored |
+| Check | What it tests                                                                                                                                    | Catches                                                           |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| AJ1   | Invert, levels and hue/saturation/lightness give the worked values                                                                               | Mistakes in the color maths (a hue shift turning the wrong way)   |
+| AJ2   | An adjustment changes only what is below it; hidden or at 0 the picture is exactly as without it; in an isolated group it leaves the paper alone | An adjustment applied to the whole picture, or to layers above it |
+| AJ3   | A mask of 255 applies the adjustment fully, 128 half                                                                                             | An adjustment's mask ignored                                      |
 
 ## Things that go wrong
 

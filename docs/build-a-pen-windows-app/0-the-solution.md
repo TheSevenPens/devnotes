@@ -1,25 +1,28 @@
 ---
-description: How the Windows app's repository and .NET solution are laid out - the three layers of the guide's architecture as separate projects, which may reference which, the stage apps, and a test that keeps the core free of Avalonia.
+description: >-
+  How the Windows app's repository and .NET solution are laid out - the three
+  layers of the guide's architecture as separate projects, which may reference
+  which, the stage apps, and a test that keeps th
 ---
 
 # The solution
 
 > **Read first:** [Architecture: three layers](../build-a-pen-web-app/architecture.md). This page turns its three layers into .NET projects.
 
-The web track lays out one folder per stage and a `shared/` folder for code more than one stage uses ([Stage specs](../build-a-pen-web-app/specs/README.md#the-repository)). The Windows track does the same with **projects** in one .NET **solution** (a `.slnx` file listing the projects, which Visual Studio and `dotnet build` both read).
+The web track lays out one folder per stage and a `shared/` folder for code more than one stage uses ([Stage specs](../build-a-pen-web-app/specs/#the-repository)). The Windows track does the same with **projects** in one .NET **solution** (a `.slnx` file listing the projects, which Visual Studio and `dotnet build` both read).
 
 ## The three layers as projects
 
 The guide's architecture has three layers: the **document model** (what is saved), the **interaction model** (tools, commands, the current state), and the **presentation** (windows, controls, keys, the screen). In .NET the boundary between layers can be made physical: each layer is its own project, and a project can only use what it references. A mistake that would be a quiet import in JavaScript becomes a build error.
 
-| Project | Layer | References | Holds |
-| --- | --- | --- | --- |
-| `Pen.Core` | 1, document model | nothing but .NET | Pixel buffers, dabs, the brush engine, pressure and smoothing, the layer stack, tiles and undo, compositing, selections, the file format, vector strokes. The guide's Parts 1 to 5, minus input and display |
-| `Pen.Interaction` | 2, interaction model | `Pen.Core` | Commands and the shortcut registry's command list, tools, modifiers held by sources, the current state, the view's maths (pan, zoom, rotate, mirror) |
-| `Pen.Replay` | below the presentation | `Pen.Core`, WinPenKit | Reading recordings and pen samples into the core's sample type, so recordings and live input take the same path |
-| `Pen.App.Stage1`, `Pen.App.Stage2A`, … | 3, presentation | all of the above, Avalonia, WinPenKit.Avalonia | One Avalonia app per stage: its window, its controls, its keys, the WinPenKit session, the surface |
-| `Pen.Core.Tests`, `Pen.Interaction.Tests` | | the project they test, a test framework | The guide's checks, by ID ([Testing](5-testing.md)) |
-| `Pen.App.Tests` | | the app projects, `Avalonia.Headless` | Checks that need the interface: commands, menus, the shell holding still |
+| Project                                   | Layer                  | References                                     | Holds                                                                                                                                                                                                       |
+| ----------------------------------------- | ---------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Pen.Core`                                | 1, document model      | nothing but .NET                               | Pixel buffers, dabs, the brush engine, pressure and smoothing, the layer stack, tiles and undo, compositing, selections, the file format, vector strokes. The guide's Parts 1 to 5, minus input and display |
+| `Pen.Interaction`                         | 2, interaction model   | `Pen.Core`                                     | Commands and the shortcut registry's command list, tools, modifiers held by sources, the current state, the view's maths (pan, zoom, rotate, mirror)                                                        |
+| `Pen.Replay`                              | below the presentation | `Pen.Core`, WinPenKit                          | Reading recordings and pen samples into the core's sample type, so recordings and live input take the same path                                                                                             |
+| `Pen.App.Stage1`, `Pen.App.Stage2A`, …    | 3, presentation        | all of the above, Avalonia, WinPenKit.Avalonia | One Avalonia app per stage: its window, its controls, its keys, the WinPenKit session, the surface                                                                                                          |
+| `Pen.Core.Tests`, `Pen.Interaction.Tests` |                        | the project they test, a test framework        | The guide's checks, by ID ([Testing](5-testing.md))                                                                                                                                                         |
+| `Pen.App.Tests`                           |                        | the app projects, `Avalonia.Headless`          | Checks that need the interface: commands, menus, the shell holding still                                                                                                                                    |
 
 **The rule: nothing below the presentation references Avalonia or WinPenKit's UI packages.** `Pen.Core` and `Pen.Interaction` must build and run their tests on a machine with no window and no pen. This is the guide's architecture rule 5 ("nothing below the top layer touches the platform"), and it is what lets the [tablet app](../build-a-pen-web-app/specs/tablet-app-13.md) idea, or a second platform, reuse them. PenDynamicsPaint, Seven's earlier Avalonia painting app, enforces it with a test (`FrameworkIndependenceTests`) that fails if a core type mentions a framework type, and checks that it looked at enough types to mean anything. Do the same: one test that loads `Pen.Core` and `Pen.Interaction` and fails if they reference any assembly whose name starts with `Avalonia` or `WinPenKit` (check AR2 of the architecture page, for .NET).
 
@@ -93,8 +96,8 @@ Templates can fail before the first line of the app runs. In the first Windows r
 
 ## Checks
 
-| Check | What it tests |
-| --- | --- |
-| WA1 | `Pen.Core` and `Pen.Interaction` reference no Avalonia or WinPenKit assembly, and the check really inspected their types (more than a stated minimum) |
-| WA2 | The core reads no clock: a scan of `Pen.Core` for `DateTime.Now`, `DateTime.UtcNow`, `Stopwatch` and `Environment.TickCount` finds none |
-| WA3 | A recording replayed through `Pen.Replay` and drawn by the core gives the same pixels as the same samples fed by hand |
+| Check | What it tests                                                                                                                                         |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| WA1   | `Pen.Core` and `Pen.Interaction` reference no Avalonia or WinPenKit assembly, and the check really inspected their types (more than a stated minimum) |
+| WA2   | The core reads no clock: a scan of `Pen.Core` for `DateTime.Now`, `DateTime.UtcNow`, `Stopwatch` and `Environment.TickCount` finds none               |
+| WA3   | A recording replayed through `Pen.Replay` and drawn by the core gives the same pixels as the same samples fed by hand                                 |

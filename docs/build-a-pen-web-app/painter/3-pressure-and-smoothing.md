@@ -1,10 +1,13 @@
 ---
-description: Process each pen sample before the brush sees it - a pressure curve with a dead zone and a cap, separate pressure and position smoothing (None, Basic or a pulled string, timed in milliseconds, set per brush), a catch-up so smoothed strokes still end where the pen lifted, and taper with a minimum width.
+description: >-
+  Process each pen sample before the brush sees it - a pressure curve with a
+  dead zone and a cap, separate pressure and position smoothing (None, Basic or
+  a pulled string, timed in milliseconds, set per
 ---
 
 # 3. Pressure and smoothing
 
-> **Read alongside this page:** [Live pen input](../6-live-input.md) and [Brush engine](../5-brush-engine.md) from Part 1, which this page builds on, [Pressure curves](../../processing-pen-data/pressure-curves/README.md) for the curve shapes and [Editing a curve](../../processing-pen-data/pressure-curves/editing-a-curve.md) for the editor artists expect, and [Smoothing: what the artist feels](../../processing-pen-data/smoothing-what-the-artist-feels.md) for what smoothing is for, its words and its checks. This page builds what that chapter describes.
+> **Read alongside this page:** [Live pen input](../6-live-input.md) and [Brush engine](../5-brush-engine.md) from Part 1, which this page builds on, [Pressure curves](../../processing-pen-data/pressure-curves/) for the curve shapes and [Editing a curve](../../processing-pen-data/pressure-curves/editing-a-curve.md) for the editor artists expect, and [Smoothing: what the artist feels](../../processing-pen-data/smoothing-what-the-artist-feels.md) for what smoothing is for, its words and its checks. This page builds what that chapter describes.
 
 In Part 1 the brush drew what the pen sent: the position as it arrived, and the pressure through a fixed curve. Real painting apps let the artist shape both, because pens and hands are not perfect:
 
@@ -21,7 +24,7 @@ Each pen sample, in document pixels, goes through:
 1. **Pressure smoothing** on the raw pressure.
 2. **The pressure curve**, on the smoothed pressure.
 3. **Position smoothing**, separately, with its own setting.
-4. **[Freehand curve reconstruction](../../processing-pen-data/curve-reconstruction.md)** through the resulting positions, even with None selected. The path passes through each retained sample. Individual dabs fall at distance intervals along it.
+4. [**Freehand curve reconstruction**](../../processing-pen-data/curve-reconstruction.md) through the resulting positions, even with None selected. The path passes through each retained sample. Individual dabs fall at distance intervals along it.
 
 Then the brush draws the result. Smoothing pressure **before** the curve matters when the curve has a dead zone (below). A light pen wobbling around the edge of the dead zone otherwise flickers in and out of ink; smoothed first, it gives a steady result.
 
@@ -50,8 +53,7 @@ The endpoints move **left and right only**, and `low` stays below `high` (the ed
 
 ### Editing the curve
 
-More on curves, including other kinds (ranges, S-curves, points, Bezier), how real apps present them and a tested editor: [Pressure curves](../../processing-pen-data/pressure-curves/README.md).
-
+More on curves, including other kinds (ranges, S-curves, points, Bezier), how real apps present them and a tested editor: [Pressure curves](../../processing-pen-data/pressure-curves/).
 
 How artists expect to edit a curve:
 
@@ -93,11 +95,11 @@ A time-based smoother needs good times. Two rules from that chapter:
 
 What the artist sets, for each brush, uses the chapter's words ([The controls](../../processing-pen-data/smoothing-what-the-artist-feels.md#the-controls)): a mode, and an **Amount** from 0 to 100. The reference turns the amount into the mode's own number in one place (`tauMs` and `stringLength` in `pressure.js`), so the artist never sees a time constant or a length:
 
-| Mode | What it does | What the amount sets |
-| --- | --- | --- |
-| **None** | The pen's own positions, untouched. A mode of its own, not Basic at 0, so the artist can see at a glance that nothing is smoothed | Nothing |
-| **Basic** | The time-based EMA above | `tau = 160 ms × (amount / 100) ^ 1.6`: amount 15 is 8 ms, 50 is 53 ms, 100 is 160 ms |
-| **Pulled string** | The pen drags a weight on a string; the line is drawn where the weight goes | The string's length `L = 0.5 × amount` screen pixels: 0 to 50 |
+| Mode              | What it does                                                                                                                      | What the amount sets                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| **None**          | The pen's own positions, untouched. A mode of its own, not Basic at 0, so the artist can see at a glance that nothing is smoothed | Nothing                                                                              |
+| **Basic**         | The time-based EMA above                                                                                                          | `tau = 160 ms × (amount / 100) ^ 1.6`: amount 15 is 8 ms, 50 is 53 ms, 100 is 160 ms |
+| **Pulled string** | The pen drags a weight on a string; the line is drawn where the weight goes                                                       | The string's length `L = 0.5 × amount` screen pixels: 0 to 50                        |
 
 **Pressure smoothing** has two modes, None and Basic, and its own amount: the same EMA on the pressure value, with `tau = 120 ms × (amount / 100) ^ 1.6`.
 
@@ -114,18 +116,18 @@ Nothing is drawn until the string first goes taut; a tap that never pulls it sti
 
 Both settings, position and pressure, belong to each brush, as its curve does ([Each brush keeps its own settings](4-brushes-and-tools.md#each-brush-keeps-its-own-settings)). The chapter explains why ([Smoothing belongs to the brush](../../processing-pen-data/smoothing-what-the-artist-feels.md#smoothing-belongs-to-the-brush)): smoothing is part of how a brush feels, and a brush for fast strokes needs less than one for slow lines. When a stroke starts, the app gives the pipeline that brush's curve and its two smoothing settings. The reference's defaults follow each brush's job:
 
-| Brush | Its job | Position smoothing | Pressure smoothing |
-| --- | --- | --- | --- |
-| Pencil | Sketching and writing: fast corners must stay sharp (SF8) | Basic 15 | Basic 30 |
-| Round | Inking slow, careful lines: slow wobble must go (SF2) | Basic 50 | Basic 30 |
-| Airbrush | Broad, soft, quick strokes; the soft edge hides wobble | Basic 10 | Basic 30 |
-| Eraser | Quick strokes, where lag only gets in the way | Basic 10 | Basic 30 |
+| Brush    | Its job                                                   | Position smoothing | Pressure smoothing |
+| -------- | --------------------------------------------------------- | ------------------ | ------------------ |
+| Pencil   | Sketching and writing: fast corners must stay sharp (SF8) | Basic 15           | Basic 30           |
+| Round    | Inking slow, careful lines: slow wobble must go (SF2)     | Basic 50           | Basic 30           |
+| Airbrush | Broad, soft, quick strokes; the soft edge hides wobble    | Basic 10           | Basic 30           |
+| Eraser   | Quick strokes, where lag only gets in the way             | Basic 10           | Basic 30           |
 
 The chapter gives no default for pressure smoothing. Basic 30 (`tau` 17 ms) steadies light pressure near the dead zone and adds no position lag.
 
 ### Showing the lag
 
-**Lag** is how far the drawn line trails the pen. The reference measures it on every sample, in screen pixels: the distance from the pen to where the line is being drawn (the smoothed position, or the weight). It keeps the stroke's average and largest, and the pen's speed over the last 45 ms, so uneven timestamps do not make the speed jump. The [reference painting app](../reference-app/README.md) shows these in its status bar, and keeps the average and largest after the pen lifts, so the catch-up does not reset them before anyone can read them.
+**Lag** is how far the drawn line trails the pen. The reference measures it on every sample, in screen pixels: the distance from the pen to where the line is being drawn (the smoothed position, or the weight). It keeps the stroke's average and largest, and the pen's speed over the last 45 ms, so uneven timestamps do not make the speed jump. The [reference painting app](../reference-app/) shows these in its status bar, and keeps the average and largest after the pen lifts, so the catch-up does not reset them before anyone can read them.
 
 ## The catch-up at the end of a stroke
 
@@ -157,37 +159,37 @@ taper    = smooth step from 0 to 1 over the taper length, from the start
 * **When redrawing the end**, the recorded dabs were spaced for the full width. Wherever two neighbours are now further apart than the spacing for their new size, add dabs between them, interpolating position, pressure and distance along the stroke.
 * **Reach the end.** Dabs are placed by distance, so the last one can fall up to one spacing short of where the pen lifted. Without a taper that gap is inside the dab; with one, the last dabs are tiny, so add one at the pen-up point.
 
-**Redraw only the end.** Redrawing the whole stroke at pen-up costs as much as drawing it did: a third of a second for a 4-second stroke at 300 pixels in the reference. Only the last *taper length* of dabs change size. Clear the tiles those dabs drew into (page 2's tile bookkeeping), and stamp again every dab, from anywhere in the stroke, whose new extent reaches one of those tiles: the body of the stroke can pass through them too. Everywhere else the mask is already right. This only works for a brush that keeps the larger coverage where dabs overlap; the airbrush adds dab on dab, so a dab stamped twice would darken, and it redraws everything.
+**Redraw only the end.** Redrawing the whole stroke at pen-up costs as much as drawing it did: a third of a second for a 4-second stroke at 300 pixels in the reference. Only the last _taper length_ of dabs change size. Clear the tiles those dabs drew into (page 2's tile bookkeeping), and stamp again every dab, from anywhere in the stroke, whose new extent reaches one of those tiles: the body of the stroke can pass through them too. Everywhere else the mask is already right. This only works for a brush that keeps the larger coverage where dabs overlap; the airbrush adds dab on dab, so a dab stamped twice would darken, and it redraws everything.
 
 Check Q5 tests that the start and end are thinner than the middle, that a pressure of 0.01 still gives the minimum width, that a 200-pixel brush with a 150-pixel taper has no gaps at either end (while drawing and after), that the stroke reaches where the pen lifted, and that redrawing only the end gives exactly the pixels of redrawing it all, for a stroke whose end crosses back over its body.
 
 ## Checks
 
-| Check | What it tests | Catches |
-| --- | --- | --- |
-| Q1 | The curve: 0 below `low`, 1 above `high`, straight at bend 0, bent up and down, never decreasing | A dead zone or cap that does nothing; a curve that goes backwards |
-| Q2 | Pressure smoothing (Basic 50) cuts sample-to-sample wobble in a noisy low-pressure series by more than half; amount 0 changes nothing | Smoothing that ignores its amount |
-| Q3 | Position smoothing (Basic 50) steadies a jittery line; amount 0 changes nothing | The same, for position |
-| Q4 | With a long pulled string, the stroke still has ink at the last contact point | No catch-up |
-| Q5 | Taper thins both ends, with no gaps even for a 200-pixel brush, and reaches where the pen lifted; light pressure never goes below the minimum width; redrawing only the end matches redrawing it all | No minimum width; taper that never applies; tapered ends spaced for the full width; an end redraw that misses the body crossing it |
-| Q6 | Pressure inside the dead zone puts down no ink | A dead zone that still draws at the minimum width |
+| Check | What it tests                                                                                                                                                                                        | Catches                                                                                                                            |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Q1    | The curve: 0 below `low`, 1 above `high`, straight at bend 0, bent up and down, never decreasing                                                                                                     | A dead zone or cap that does nothing; a curve that goes backwards                                                                  |
+| Q2    | Pressure smoothing (Basic 50) cuts sample-to-sample wobble in a noisy low-pressure series by more than half; amount 0 changes nothing                                                                | Smoothing that ignores its amount                                                                                                  |
+| Q3    | Position smoothing (Basic 50) steadies a jittery line; amount 0 changes nothing                                                                                                                      | The same, for position                                                                                                             |
+| Q4    | With a long pulled string, the stroke still has ink at the last contact point                                                                                                                        | No catch-up                                                                                                                        |
+| Q5    | Taper thins both ends, with no gaps even for a 200-pixel brush, and reaches where the pen lifted; light pressure never goes below the minimum width; redrawing only the end matches redrawing it all | No minimum width; taper that never applies; tapered ends spaced for the full width; an end redraw that misses the body crossing it |
+| Q6    | Pressure inside the dead zone puts down no ink                                                                                                                                                       | A dead zone that still draws at the minimum width                                                                                  |
 
 The smoothing chapter's own checks, **SF1 to SF8** ([Checks an app's code can run](../../processing-pen-data/smoothing-what-the-artist-feels.md#checks-an-apps-code-can-run)), run in the same self-test, with the chapter's tolerances:
 
-| Check | What it tests in the reference |
-| --- | --- |
-| SF1 | A Stroke Corpus recording (kept in `reference-painter/strokes/`) drawn in None, Basic 0 and Pulled string 0 passes exactly through the pen's samples |
-| SF2 | A slow diagonal with a 12 Hz wobble: Basic 50 keeps within 1.0 px of the straight line, and the wobble falls at every step of the amount |
-| SF3 | Basic's lag is speed × `tau` within 5% at 100, 400 and 1200 px/s; a taut string's lag is `L` within 0.5 px at every speed, at zoom 2 |
-| SF4 | A figure eight at 100 Hz, at 200 Hz, and in bursts of eight: the paths stay within 1.0 px |
-| SF5 | Pressure smoothing alone moves no position, and cuts the pressure's variation by 30% or more |
-| SF6 | Two brushes keep their own four smoothing values, and a stroke uses its brush's |
-| SF7 | The catch-up ends at the last sample with pressure above 0, for three ways of lifting |
-| SF8 | A fast capital A's peak, at the Pencil's default: within 6 px |
+| Check | What it tests in the reference                                                                                                                       |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SF1   | A Stroke Corpus recording (kept in `reference-painter/strokes/`) drawn in None, Basic 0 and Pulled string 0 passes exactly through the pen's samples |
+| SF2   | A slow diagonal with a 12 Hz wobble: Basic 50 keeps within 1.0 px of the straight line, and the wobble falls at every step of the amount             |
+| SF3   | Basic's lag is speed × `tau` within 5% at 100, 400 and 1200 px/s; a taut string's lag is `L` within 0.5 px at every speed, at zoom 2                 |
+| SF4   | A figure eight at 100 Hz, at 200 Hz, and in bursts of eight: the paths stay within 1.0 px                                                            |
+| SF5   | Pressure smoothing alone moves no position, and cuts the pressure's variation by 30% or more                                                         |
+| SF6   | Two brushes keep their own four smoothing values, and a stroke uses its brush's                                                                      |
+| SF7   | The catch-up ends at the last sample with pressure above 0, for three ways of lifting                                                                |
+| SF8   | A fast capital A's peak, at the Pencil's default: within 6 px                                                                                        |
 
 **How SF3 measures lag.** Between two samples the pen moves on while the line waits for the next sample, so the gap grows and shrinks within each sample interval. For Basic, the reference measures the lag halfway between samples, which is its average over time. Measured just after each sample instead, it comes out about half a sample interval short: at Basic 20 and 200 samples a second, 19% under speed × `tau`. For the string, the length is what lies between the weight and the pen sample that pulled it, so its lag is measured at the samples.
 
-`check-faults.mjs` puts back each fault in the chapter's *Fails when* column (Basic at 0 still smoothing, a filter that counts samples instead of milliseconds, unspread bursts, a string in document pixels, a dropped last sample and others) and shows the check fails.
+`check-faults.mjs` puts back each fault in the chapter's _Fails when_ column (Basic at 0 still smoothing, a filter that counts samples instead of milliseconds, unspread bursts, a string in document pixels, a dropped last sample and others) and shows the check fails.
 
 ## Things that go wrong
 

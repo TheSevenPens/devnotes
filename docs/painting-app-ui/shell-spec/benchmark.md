@@ -1,25 +1,28 @@
 ---
-description: The supplied benchmark for apps behind the shell - fixed recorded strokes, replay into the canvas host, fixed definitions of what is measured, proof that each stroke did its work, and one JSON result file with the full setup - the same on every platform.
+description: >-
+  The supplied benchmark for apps behind the shell - fixed recorded strokes,
+  replay into the canvas host, fixed definitions of what is measured, proof that
+  each stroke did its work, and one JSON result
 ---
 
 # The benchmark
 
-> Part of [the shell spec](README.md). Draft 1, December 2026. From [devnotes #129](https://github.com/TheSevenPens/devnotes/issues/129) and the measurement plan on [#117](https://github.com/TheSevenPens/devnotes/issues/117).
+> Part of [the shell spec](./). Draft 1, December 2026. From [devnotes #129](https://github.com/TheSevenPens/devnotes/issues/129) and the measurement plan on [#117](https://github.com/TheSevenPens/devnotes/issues/117).
 
 Until now, every agent built its own speed harness. Each one counted differently, so two runs could not be compared, and each run spent part of its time on tooling. This page defines one benchmark for every app behind the shell, on every platform. It is supplied with the shell, like the shell itself. An agent runs it; it does not build it.
 
 It has three parts:
 
-* **Recorded strokes:** a fixed, versioned set ([strokes/](strokes/README.md)).
+* **Recorded strokes:** a fixed, versioned set ([strokes/](strokes/)).
 * **A replay** that plays them into the shell's canvas host, as a live pen would.
 * **A runner** that plays the fixed workloads, measures them as defined below, judges them against the limits, and writes **one JSON result file**.
 
 The workloads, the recordings and the limits are data, in [benchmark.json](benchmark.json), read by every platform's runner. This page explains them.
 
-| Platform | Replay | Runner |
-| --- | --- | --- |
-| Web | [`src/replay.js`](../../build-a-pen-web-app/reference-shell/src/replay.js) | [`bench.mjs`](../../build-a-pen-web-app/reference-shell/bench.mjs), with [`src/bench.js`](../../build-a-pen-web-app/reference-shell/src/bench.js) inside the page |
-| Windows (Avalonia) | [`Replay.cs`](../../build-a-pen-windows-app/reference-shell/src/PenShell.Bench/Replay.cs) | [`Bench.cs`](../../build-a-pen-windows-app/reference-shell/src/PenShell.Bench/Bench.cs), run from the app's own `--bench` switch ([how](../../build-a-pen-windows-app/reference-shell/README.md#the-benchmark)) |
+| Platform           | Replay                                                                                    | Runner                                                                                                                                                                                                 |
+| ------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Web                | [`src/replay.js`](../../build-a-pen-web-app/reference-shell/src/replay.js)                | [`bench.mjs`](../../build-a-pen-web-app/reference-shell/bench.mjs), with [`src/bench.js`](../../build-a-pen-web-app/reference-shell/src/bench.js) inside the page                                      |
+| Windows (Avalonia) | [`Replay.cs`](../../build-a-pen-windows-app/reference-shell/src/PenShell.Bench/Replay.cs) | [`Bench.cs`](../../build-a-pen-windows-app/reference-shell/src/PenShell.Bench/Bench.cs), run from the app's own `--bench` switch ([how](../../build-a-pen-windows-app/reference-shell/#the-benchmark)) |
 
 ## Where the replay enters
 
@@ -29,15 +32,15 @@ What it does not test is the operating system's input path: the driver, the wind
 
 ## The recordings
 
-The set is in [strokes/](strokes/README.md), in [Stroke Corpus's format](https://github.com/TheSevenPens/StrokeCorpus/blob/main/FORMAT.md). Three are real recordings from Stroke Corpus, copied unchanged; two are the guide's synthetic strokes, written in the same format so the replay reads every recording one way.
+The set is in [strokes/](strokes/), in [Stroke Corpus's format](https://github.com/TheSevenPens/StrokeCorpus/blob/main/FORMAT.md). Three are real recordings from Stroke Corpus, copied unchanged; two are the guide's synthetic strokes, written in the same format so the replay reads every recording one way.
 
-| Name | File | What it is |
-| --- | --- | --- |
-| `fast` | `fast-stroke.json` | The fast stroke of [Performance](../../build-a-pen-web-app/performance.md) (PF5): a long diagonal sweep in 0.5 s, 180 readings a second in bursts of three. Synthetic |
-| `figureEight` | `figure-eight.json` | PF8's figure 8: traced twice in 4 s, 240 readings a second. Synthetic |
-| `slowLight` | `...172050.json` | Stroke Corpus, *Low pressure strokes* (Wacom PTK-870): slow strokes at light pressure |
-| `loops` | `...172455.json` | Stroke Corpus, *Four loops*: four hand-drawn loops of about 1.5 to 1.8 s |
-| `long` | `...171943.json` | Stroke Corpus, *Smooth pressure change*: a 6.7 s stroke with pressure changing smoothly |
+| Name          | File                | What it is                                                                                                                                                            |
+| ------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fast`        | `fast-stroke.json`  | The fast stroke of [Performance](../../build-a-pen-web-app/performance.md) (PF5): a long diagonal sweep in 0.5 s, 180 readings a second in bursts of three. Synthetic |
+| `figureEight` | `figure-eight.json` | PF8's figure 8: traced twice in 4 s, 240 readings a second. Synthetic                                                                                                 |
+| `slowLight`   | `...172050.json`    | Stroke Corpus, _Low pressure strokes_ (Wacom PTK-870): slow strokes at light pressure                                                                                 |
+| `loops`       | `...172455.json`    | Stroke Corpus, _Four loops_: four hand-drawn loops of about 1.5 to 1.8 s                                                                                              |
+| `long`        | `...171943.json`    | Stroke Corpus, _Smooth pressure change_: a 6.7 s stroke with pressure changing smoothly                                                                               |
 
 The recordings have a version (`recordingsVersion` in benchmark.json). Results from different versions are not compared.
 
@@ -63,15 +66,15 @@ In Avalonia they are pen pointer events (a `Pointer` of type `Pen`) raised on th
 
 Each runs on a fresh window: nothing carried over from the one before. Each starts with the view and brush it names, then **one untimed warm-up stroke** (the fast stroke): the first stroke into newly made memory is slow once ([Performance, PF2](../../build-a-pen-web-app/performance.md)). The warm-up is reported, but not judged. Every judged part keeps its first frame interval.
 
-| Id | What | Recording | Brush | Size | View |
-| --- | --- | --- | --- | --- | --- |
-| `fast` | The fast stroke, three times | `fast` | current | default | Fit |
-| `slowLight` | A slow, light stroke | `slowLight`, stroke 1 | current | default | Fit |
-| `loops` | Four hand-drawn loops | `loops`, all four | current | default | Fit |
-| `largestFit` | Every brush at its largest size (PF8) | `figureEight` | each brush in turn | its maximum | Fit |
-| `largest200` | The same at 200% | `figureEight` | each brush in turn | its maximum | 200% |
-| `afterSwitch` | The first stroke after switching brush, then after switching back | `fast` | another brush, then back | default | Fit |
-| `sustained` | A sustained minute: 10 s drawing, 10 s hovering, three times | `long`, stroke 4 | current | default | Fit |
+| Id            | What                                                              | Recording             | Brush                    | Size        | View |
+| ------------- | ----------------------------------------------------------------- | --------------------- | ------------------------ | ----------- | ---- |
+| `fast`        | The fast stroke, three times                                      | `fast`                | current                  | default     | Fit  |
+| `slowLight`   | A slow, light stroke                                              | `slowLight`, stroke 1 | current                  | default     | Fit  |
+| `loops`       | Four hand-drawn loops                                             | `loops`, all four     | current                  | default     | Fit  |
+| `largestFit`  | Every brush at its largest size (PF8)                             | `figureEight`         | each brush in turn       | its maximum | Fit  |
+| `largest200`  | The same at 200%                                                  | `figureEight`         | each brush in turn       | its maximum | 200% |
+| `afterSwitch` | The first stroke after switching brush, then after switching back | `fast`                | another brush, then back | default     | Fit  |
+| `sustained`   | A sustained minute: 10 s drawing, 10 s hovering, three times      | `long`, stroke 4      | current                  | default     | Fit  |
 
 **How the runner sets them up,** through the contract only:
 
@@ -100,12 +103,12 @@ Every number is defined once, here, so results from different apps and platforms
 
 A stroke that does nothing is fast. So each stroke must show it did its work, or its time does not count:
 
-| Check | Means | How |
-| --- | --- | --- |
-| **Stayed active** | Every reading was sent, and the stroke was not cancelled | No `pointercancel` (or cancel) for it |
-| **Ended on pen-up** | No history step was added before the pen lifted | `revision` at the lift equals `revision` before the stroke |
-| **Committed exactly once** | The stroke added one history step, not none and not two | `revision` after the lift (waiting up to 500 ms, then six more frames) is one more than before |
-| **Kept focus** | The window kept focus and stayed visible | No blur or hidden-window event between the down and the lift (in Avalonia, the window's `Deactivated`) |
+| Check                      | Means                                                    | How                                                                                                    |
+| -------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Stayed active**          | Every reading was sent, and the stroke was not cancelled | No `pointercancel` (or cancel) for it                                                                  |
+| **Ended on pen-up**        | No history step was added before the pen lifted          | `revision` at the lift equals `revision` before the stroke                                             |
+| **Committed exactly once** | The stroke added one history step, not none and not two  | `revision` after the lift (waiting up to 500 ms, then six more frames) is one more than before         |
+| **Kept focus**             | The window kept focus and stayed visible                 | No blur or hidden-window event between the down and the lift (in Avalonia, the window's `Deactivated`) |
 
 `revision` is the snapshot's count of history steps ever added ([the contract](contract.md#the-snapshot)). A history's length is no proof: once old steps are dropped to stay within the memory budget, it stays the same.
 
@@ -129,7 +132,7 @@ Never raise a limit, and never run again until a run happens to pass. Keep every
 
 ## The result file
 
-One JSON file per run, the same shape on every platform (`"schema": "pen-bench-result/1"`). *December 2026:* the `refresh` and `idleCallback` fields below follow the new per-workload definition; the web and Avalonia runners still write the old single `refresh` (`hz`, `periodMs`) until they are updated, which will make this `pen-bench-result/2`. Commit it with the run, in `bench-results/`, named by stage and date.
+One JSON file per run, the same shape on every platform (`"schema": "pen-bench-result/1"`). _December 2026:_ the `refresh` and `idleCallback` fields below follow the new per-workload definition; the web and Avalonia runners still write the old single `refresh` (`hz`, `periodMs`) until they are updated, which will make this `pen-bench-result/2`. Commit it with the run, in `bench-results/`, named by stage and date.
 
 ```
 {
@@ -175,11 +178,11 @@ One JSON file per run, the same shape on every platform (`"schema": "pen-bench-r
 **Write "not reported" rather than guess.** Where the platform or the app cannot see something, the field says so in words, and the summary keeps it apart from a measured zero. On the web:
 
 * a page cannot see the GPU driver, whether the GPU is integrated or dedicated, the power plan, or when a frame reaches the screen (only when it was requested);
-* in a browser with no GPU (headless Chromium usually renders on the CPU, with SwiftShader or llvmpipe), the `gpuKind` says *software*, and the results are **not hardware results**.
+* in a browser with no GPU (headless Chromium usually renders on the CPU, with SwiftShader or llvmpipe), the `gpuKind` says _software_, and the results are **not hardware results**.
 
 ## What the app adds
 
-Two small additions to [the contract](contract.md), both optional. An app that leaves them out still runs; the runner reports *not reported* and cannot prove commits or say why a frame was late.
+Two small additions to [the contract](contract.md), both optional. An app that leaves them out still runs; the runner reports _not reported_ and cannot prove commits or say why a frame was late.
 
 * **`revision` in the snapshot:** a whole number that goes up by exactly one each time a step is added to the history. Undo and redo add none.
 * **The app's own work per frame**, reported to the shell after each frame it draws: `shell.frameWork(ms)` on the web, `IShell.FrameWork(double ms)` in Avalonia.
@@ -188,10 +191,10 @@ Two small additions to [the contract](contract.md), both optional. An app that l
 
 A check that cannot fail proves nothing. Each runner ships with faults put back on purpose, each of which must fail the check that guards against it: into the reference painting app on the web (`node bench.mjs --faults`), into the demo app in Avalonia (`dotnet test --filter BenchTests`, headless):
 
-| Fault | Must be caught by |
-| --- | --- |
-| A stroke that paints but adds no history step | Committed exactly once: "added 0 history steps" |
-| A stroke that adds two history steps | Committed exactly once: "added 2 history steps" |
-| The app stalls 40 ms every 20 frames, inside its work | Late frames, each caused by **the app** |
-| Something else stalls the thread 40 ms three times a second, outside the app's work | Late frames, each caused by **below the app** |
-| The window loses focus half-way through a stroke | Kept focus: "not a timing result" |
+| Fault                                                                               | Must be caught by                               |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------- |
+| A stroke that paints but adds no history step                                       | Committed exactly once: "added 0 history steps" |
+| A stroke that adds two history steps                                                | Committed exactly once: "added 2 history steps" |
+| The app stalls 40 ms every 20 frames, inside its work                               | Late frames, each caused by **the app**         |
+| Something else stalls the thread 40 ms three times a second, outside the app's work | Late frames, each caused by **below the app**   |
+| The window loses focus half-way through a stroke                                    | Kept focus: "not a timing result"               |

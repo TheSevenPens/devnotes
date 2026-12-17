@@ -1,10 +1,13 @@
 ---
-description: Pressure curves set by a few numbers - endpoints with a bend, a range whose ends move both ways, and an S-curve - with their maths, worked values and editors.
+description: >-
+  Pressure curves set by a few numbers - endpoints with a bend, a range whose
+  ends move both ways, and an S-curve - with their maths, worked values and
+  editors.
 ---
 
 # Simple curves
 
-These curves are set by a few numbers, each with a direct meaning, so they are quick to build, easy to explain to an artist, and easy to test. Each section gives the idea, the maths, worked values and what the editor shows. Read [Pressure curves](README.md) first for the words *input*, *output* and *straight curve*.
+These curves are set by a few numbers, each with a direct meaning, so they are quick to build, easy to explain to an artist, and easy to test. Each section gives the idea, the maths, worked values and what the editor shows. Read [Pressure curves](./) first for the words _input_, _output_ and _straight curve_.
 
 ## The bend
 
@@ -26,11 +29,11 @@ WebPressureExplorer also bends with a power, on a different scale: its "Curve Am
 
 **The curve most apps need.** Three settings, matching the three things artists most often change:
 
-| Setting | On the plot | What it does |
-| --- | --- | --- |
-| `low` | The bottom node, moved right | Input at or below it gives 0: a **dead zone** |
-| `high` | The top node, moved left | Input at or above it gives 1: **full output sooner** |
-| `bend` | A slider | Soft or firm in between |
+| Setting | On the plot                  | What it does                                         |
+| ------- | ---------------------------- | ---------------------------------------------------- |
+| `low`   | The bottom node, moved right | Input at or below it gives 0: a **dead zone**        |
+| `high`  | The top node, moved left     | Input at or above it gives 1: **full output sooner** |
+| `bend`  | A slider                     | Soft or firm in between                              |
 
 ```js
 function endpoints(p, { low, high, bend }) {
@@ -47,7 +50,7 @@ function endpoints(p, { low, high, bend }) {
 
 **Keep the nodes apart.** The editor stops one node a small gap from the other (1% in the reference), so `low` is always below `high`. If code sets them equal anyway, the function above still gives an answer: 0 at or below that point, 1 above it.
 
-![The endpoints editor: the bottom node at 10%, the top at 80%, bent slightly soft.](images/editor-endpoints.png)
+![The endpoints editor: the bottom node at 10%, the top at 80%, bent slightly soft.](../../.gitbook/assets/editor-endpoints.png)
 
 The [Part 2 painter](../../build-a-pen-web-app/painter/3-pressure-and-smoothing.md#the-pressure-curve) uses exactly this curve.
 
@@ -55,14 +58,14 @@ The [Part 2 painter](../../build-a-pen-web-app/painter/3-pressure-and-smoothing.
 
 The same idea, with each end free to move in **both** directions. WebPressureExplorer calls it "extended".
 
-| Setting | Meaning |
-| --- | --- |
-| `inLow`, `inHigh` | The input range the curve works across |
-| `outLow` | The output at `inLow`. Above 0, even the lightest touch inside the range gives some output: a **minimum** |
-| `outHigh` | The output at `inHigh`. Below 1, the output is **capped** |
-| `bend` | As above, across the range |
-| `below` | What input below `inLow` gives: `clamp` (the bottom value, `outLow`) or `cut` (0: no ink) |
-| `soften` | 0 to 0.5: round off the two corners over this fraction of the range |
+| Setting           | Meaning                                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `inLow`, `inHigh` | The input range the curve works across                                                                    |
+| `outLow`          | The output at `inLow`. Above 0, even the lightest touch inside the range gives some output: a **minimum** |
+| `outHigh`         | The output at `inHigh`. Below 1, the output is **capped**                                                 |
+| `bend`            | As above, across the range                                                                                |
+| `below`           | What input below `inLow` gives: `clamp` (the bottom value, `outLow`) or `cut` (0: no ink)                 |
+| `soften`          | 0 to 0.5: round off the two corners over this fraction of the range                                       |
 
 ```
 t      = (p - inLow) / (inHigh - inLow), kept between 0 and 1
@@ -73,7 +76,7 @@ output = outLow + (outHigh - outLow) × bent(t)
 
 **Softened corners.** Where the curve meets its flat parts (at `inLow` and at `inHigh`), its slope changes suddenly. An artist pressing through that point feels the response change abruptly. `soften` replaces the first and last part of the range with a short curve that starts flat at the end value and joins the main curve at the same slope (a cubic Hermite curve). With `soften` 0.2, the slope still jumps by only 0.03 where the softened part meets the curve, against 1.6 at an unsoftened corner, and the curve still passes through both end values exactly (C3).
 
-![The range editor: both nodes moved in both directions, cut below the range, corners softened.](images/editor-range.png)
+![The range editor: both nodes moved in both directions, cut below the range, corners softened.](../../.gitbook/assets/editor-range.png)
 
 ## An S-curve
 
@@ -89,7 +92,7 @@ output = outLow + (outHigh - outLow) × u
 
 `steepness` 0 is a straight line (handled as a special case, since the formula divides by zero there); 6 to 10 is a clear S. Without the rescaling, the curve misses its own end points, which C4 catches. The curve is symmetric: the output at 30% and at 70% add up to the full range.
 
-![The S-curve editor.](images/editor-sigmoid.png)
+![The S-curve editor.](../../.gitbook/assets/editor-sigmoid.png)
 
 ## Checks
 

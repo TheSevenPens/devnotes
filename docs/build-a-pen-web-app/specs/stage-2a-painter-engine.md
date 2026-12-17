@@ -1,10 +1,13 @@
 ---
-description: The spec for stage 2A of the agent-build exercise - the painter's engine on a 4000 x 3000 document, with plain controls. The view, layers with a real eraser, undo that stores tiles, and the pressure pipeline. Every element, what it does, what is left for 2B, and how it is checked.
+description: >-
+  The spec for stage 2A of the agent-build exercise - the painter's engine on a
+  4000 x 3000 document, with plain controls. The view, layers with a real
+  eraser, undo that stores tiles, and the pressure p
 ---
 
 # Stage 2A: painter engine
 
-**Folder:** `stage-2a/` · **Starts from:** your own `stage-1-done` tag · **Ends with:** the tag `stage-2a-done` · **Overview:** [Stage 2](stage-2-painter.md) · **Repository layout:** [Stage specs](README.md)
+**Folder:** `stage-2a/` · **Starts from:** your own `stage-1-done` tag · **Ends with:** the tag `stage-2a-done` · **Overview:** [Stage 2](stage-2-painter.md) · **Repository layout:** [Stage specs](./)
 
 ## What it is for
 
@@ -14,10 +17,10 @@ The engine a painting app stands on, proven before any of the app is built: a 40
 
 In this order. Each Part 2 page says which Part 1 pages it builds on:
 
-1. [Part 2 overview](../painter/README.md), including its reading table.
+1. [Part 2 overview](../painter/), including its reading table.
 2. [1. The view](../painter/1-view.md), then [View management](../../painting-app-ui/view-management.md) for the zoom steps, rotation steps and mirroring top to bottom.
 3. [2. Layers, eraser and undo](../painter/2-layers-and-undo.md).
-4. [3. Pressure and smoothing](../painter/3-pressure-and-smoothing.md), with [Pressure curves](../../processing-pen-data/pressure-curves/README.md) for the curve itself.
+4. [3. Pressure and smoothing](../painter/3-pressure-and-smoothing.md), with [Pressure curves](../../processing-pen-data/pressure-curves/) for the curve itself.
 5. From [4. Brushes and tools](../painter/4-brushes-and-tools.md): the round brush, [Each brush keeps its own settings](../painter/4-brushes-and-tools.md#each-brush-keeps-its-own-settings), the eraser in [Three ways to erase](../painter/4-brushes-and-tools.md#three-ways-to-erase), and [Speed](../painter/4-brushes-and-tools.md#speed).
 6. [Performance](../performance.md), especially [Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size) and [Once per frame](../performance.md#part-2-draw-once-per-frame).
 7. [The app shell](../../painting-app-ui/app-shell.md): the layout you build now and every later stage fills in, and the keys artists expect.
@@ -26,9 +29,9 @@ In this order. Each Part 2 page says which Part 1 pages it builds on:
 
 ## The screen
 
-**The window is given.** Start from the ready-made shell for your platform: the [web shell](../reference-shell/README.md), or on Windows the [Avalonia shell](../../build-a-pen-windows-app/reference-shell/README.md). Copy it into your repository unchanged and build the app **behind** it, through [the contract between the shell and the app](../../painting-app-ui/shell-spec/contract.md). Its sizes, menus, keys, themes and icons come from [the shell spec](../../painting-app-ui/shell-spec/README.md). Where this page and the shell spec differ about the window, the shell spec wins; this page says what the app does. If the shell is wrong for your app, do not patch it: say so in your step's comment, and on [devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117).
+**The window is given.** Start from the ready-made shell for your platform: the [web shell](../reference-shell/), or on Windows the [Avalonia shell](../../build-a-pen-windows-app/reference-shell/). Copy it into your repository unchanged and build the app **behind** it, through [the contract between the shell and the app](../../painting-app-ui/shell-spec/contract.md). Its sizes, menus, keys, themes and icons come from [the shell spec](../../painting-app-ui/shell-spec/). Where this page and the shell spec differ about the window, the shell spec wins; this page says what the app does. If the shell is wrong for your app, do not patch it: say so in your step's comment, and on [devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117).
 
-What the shell shows, and later stages fill in without moving anything: a menu bar, a tab strip, a **left dock** (tools, tool options, color), the canvas, a **right dock** (layers), and a status bar with the view controls ([The app shell](../../painting-app-ui/app-shell.md)). In 2A the menus are nearly empty, the tab strip shows the one document's name (*Untitled*), and the controls in the docks are plain. Two things are built now because they are expensive to add later: every color the interface uses is a **theme variable**, with light and dark themes and *System* ([Themes](../../painting-app-ui/app-shell.md#themes)), and tool buttons are **icons**, with their names in tooltips ([Icons](../../painting-app-ui/app-shell.md#icons)).
+What the shell shows, and later stages fill in without moving anything: a menu bar, a tab strip, a **left dock** (tools, tool options, color), the canvas, a **right dock** (layers), and a status bar with the view controls ([The app shell](../../painting-app-ui/app-shell.md)). In 2A the menus are nearly empty, the tab strip shows the one document's name (_Untitled_), and the controls in the docks are plain. Two things are built now because they are expensive to add later: every color the interface uses is a **theme variable**, with light and dark themes and _System_ ([Themes](../../painting-app-ui/app-shell.md#themes)), and tool buttons are **icons**, with their names in tooltips ([Icons](../../painting-app-ui/app-shell.md#icons)).
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
@@ -58,12 +61,12 @@ The shell draws the controls from your app's snapshot: each tool option is a set
 
 ### Menu bar
 
-| Menu | Items in 2A |
-| --- | --- |
-| File | Quit (Ctrl+Q): asks first if there are unsaved changes. The shell runs it; in a browser tab it says the tab must be closed in the browser |
-| Edit | Undo (Ctrl+Z), Redo (Ctrl+Shift+Z or Ctrl+Y) |
+| Menu | Items in 2A                                                                                                                                                                                                                                                                                                                        |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| File | Quit (Ctrl+Q): asks first if there are unsaved changes. The shell runs it; in a browser tab it says the tab must be closed in the browser                                                                                                                                                                                          |
+| Edit | Undo (Ctrl+Z), Redo (Ctrl+Shift+Z or Ctrl+Y)                                                                                                                                                                                                                                                                                       |
 | View | Fit (Ctrl+0), 100% (Ctrl+1), Zoom in (Ctrl+plus), Zoom out (Ctrl+minus), Rotate left, Rotate right, Reset rotation, Mirror left–right, Mirror top–bottom; **Theme: System, Light, Dark**, with a check beside the one in use, kept as a preference. System follows the operating system, and changes with it while the app is open |
-| Help | *Notes and known limitations* |
+| Help | _Notes and known limitations_                                                                                                                                                                                                                                                                                                      |
 
 Menus show each item's shortcut, close with Escape or a tap outside (which never paints), and open where they can be seen and tapped ([The app shell](../../painting-app-ui/app-shell.md#rules-that-keep-the-canvas-still)).
 
@@ -71,20 +74,20 @@ Menus show each item's shortcut, close with Escape or a tap outside (which never
 
 Left: zoom, angle, whether the view is mirrored, the current layer, the document size, and the memory undo holds. Right, the view controls:
 
-| Element | What it does |
-| --- | --- |
-| Fit, 100% | Fit the document in the view; show it at exactly one document pixel per device pixel ([The view](../painter/1-view.md)) |
-| −, + | Step down and up through fixed zoom levels that always pass through exactly 100% ([View management](../../painting-app-ui/view-management.md)); the mouse wheel zooms about the cursor |
-| Rotate ⟲ ⟳, angle | Rotate the view in 15° steps about the centre; the angle field takes a number; a reset returns to 0° |
-| Mirror ⇋ ⇅ | Mirror the view left to right, top to bottom. The view only: the picture is not changed |
+| Element           | What it does                                                                                                                                                                           |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fit, 100%         | Fit the document in the view; show it at exactly one document pixel per device pixel ([The view](../painter/1-view.md))                                                                |
+| −, +              | Step down and up through fixed zoom levels that always pass through exactly 100% ([View management](../../painting-app-ui/view-management.md)); the mouse wheel zooms about the cursor |
+| Rotate ⟲ ⟳, angle | Rotate the view in 15° steps about the centre; the angle field takes a number; a reset returns to 0°                                                                                   |
+| Mirror ⇋ ⇅        | Mirror the view left to right, top to bottom. The view only: the picture is not changed                                                                                                |
 
 ### Tools
 
-| Element | What it does |
-| --- | --- |
-| Brush, Eraser | Choose the round brush or the eraser. Each keeps its own size, opacity, curve, smoothing, taper and minimum width; switching brings them back |
-| `B` | The brush |
-| `E` | **Tap**: switch to the eraser and stay (tap again, or `B`, to go back). **Hold**: the eraser only while the key is down, then back to the brush ([Tap or hold](../../painting-app-ui/app-shell.md#tap-or-hold)) |
+| Element       | What it does                                                                                                                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Brush, Eraser | Choose the round brush or the eraser. Each keeps its own size, opacity, curve, smoothing, taper and minimum width; switching brings them back                                                                   |
+| `B`           | The brush                                                                                                                                                                                                       |
+| `E`           | **Tap**: switch to the eraser and stay (tap again, or `B`, to go back). **Hold**: the eraser only while the key is down, then back to the brush ([Tap or hold](../../painting-app-ui/app-shell.md#tap-or-hold)) |
 
 ### Drawing canvas
 
@@ -98,13 +101,13 @@ The largest area, ready for a first stroke the moment the page opens. Everything
 
 ### Tool options: the brush
 
-| Element | What it does |
-| --- | --- |
-| Size | 1 to 300 document pixels. Slider and a number you can type |
-| Opacity | **Brush opacity**. A stroke at 20% stays at 20% where it crosses itself; a second stroke over it gives 36% (0.2 + 0.8 × 0.2) |
-| Curve | The pressure curve as three numbers: where output starts (dead zone), where it is full, and the bend ([The pressure curve](../painter/3-pressure-and-smoothing.md#the-pressure-curve)). Per brush |
-| Smoothing | Per brush: Smoothing (None, Basic, Pulled string) with an Amount, and pressure smoothing (None, Basic) with its own Amount ([Three modes and one amount](../painter/3-pressure-and-smoothing.md#three-modes-and-one-amount)) |
-| Taper, end taper, minimum width | As in [Taper and minimum width](../painter/3-pressure-and-smoothing.md#taper-and-minimum-width). A tapered end must join up at every size, up to 300 px |
+| Element                         | What it does                                                                                                                                                                                                                 |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Size                            | 1 to 300 document pixels. Slider and a number you can type                                                                                                                                                                   |
+| Opacity                         | **Brush opacity**. A stroke at 20% stays at 20% where it crosses itself; a second stroke over it gives 36% (0.2 + 0.8 × 0.2)                                                                                                 |
+| Curve                           | The pressure curve as three numbers: where output starts (dead zone), where it is full, and the bend ([The pressure curve](../painter/3-pressure-and-smoothing.md#the-pressure-curve)). Per brush                            |
+| Smoothing                       | Per brush: Smoothing (None, Basic, Pulled string) with an Amount, and pressure smoothing (None, Basic) with its own Amount ([Three modes and one amount](../painter/3-pressure-and-smoothing.md#three-modes-and-one-amount)) |
+| Taper, end taper, minimum width | As in [Taper and minimum width](../painter/3-pressure-and-smoothing.md#taper-and-minimum-width). A tapered end must join up at every size, up to 300 px                                                                      |
 
 ### Color
 
@@ -114,12 +117,12 @@ A plain color field, in its own section.
 
 Topmost first. A document of **4000 × 3000** with three layers to start with ("Layer 1" to "Layer 3"), the middle one selected, on white paper.
 
-| Element | What it does |
-| --- | --- |
-| Row | Visibility (👁), the name, the opacity. Click to select |
-| + | New empty layer above the current one; one undo step |
-| 🗑 | Delete the current layer; one undo step restores it exactly |
-| Opacity | Slider for the selected layer. One drag is one undo step |
+| Element | What it does                                                |
+| ------- | ----------------------------------------------------------- |
+| Row     | Visibility (👁), the name, the opacity. Click to select     |
+| +       | New empty layer above the current one; one undo step        |
+| 🗑      | Delete the current layer; one undo step restores it exactly |
+| Opacity | Slider for the selected layer. One drag is one undo step    |
 
 ### Documents
 
@@ -131,7 +134,7 @@ On every platform, [reconstruct curves](../../processing-pen-data/curve-reconstr
 
 ## Left for 2B
 
-The File menu, the shortcut registry and *Help → Keyboard shortcuts*, Backspace to clear, Airbrush, Pencil, the eyedropper, painting or erasing with any brush, hardness, the brush settings panel and its curve editor and preview, the color picker and favorites, reordering, renaming, duplicating, clearing and locking layers, alpha lock, thumbnails, import, export, Tab to hide the panels, the zoom menu, the unsaved-changes warning.
+The File menu, the shortcut registry and _Help → Keyboard shortcuts_, Backspace to clear, Airbrush, Pencil, the eyedropper, painting or erasing with any brush, hardness, the brush settings panel and its curve editor and preview, the color picker and favorites, reordering, renaming, duplicating, clearing and locking layers, alpha lock, thumbnails, import, export, Tab to hide the panels, the zoom menu, the unsaved-changes warning.
 
 ## Known limitations
 
@@ -152,9 +155,9 @@ As well as stage 2's:
    * **Brush independence:** set Round's curve to 10% and 80% with no bend, change the Eraser's, return to Round. At 5%, 45% and 80% pressure, a 32-pixel Round brush paints 0, 16 and 32 pixels wide. Check the pixels, not only the controls.
    * **Two documents:** with the panels already built, the test makes a second document of an odd size (1001 × 777) through the document manager, and brings it to the front. Painting, changing a layer's opacity, adding and deleting a layer, and undo each act on the second document; the first is unchanged, pixel for pixel, in its layers and its history. Switching back shows the first exactly as it was, view included.
    * **Brush keys:** `]` five times from 20 px and five times from 100 px grows each by roughly the same proportion (both stay below the 300 px maximum, so the comparison is fair); from 3 px each press adds at least 1 px; from 300 px, `]` stays at 300 and `[` shrinks it; a quick tap of `E` leaves the Eraser chosen and `B` brings back the brush with its own settings; holding `E`, drawing a stroke, then releasing erases with that stroke and leaves the brush chosen.
-   * **The shell's checks:** C1 to C15 of [the shell spec](../../painting-app-ui/shell-spec/README.md#conformance-checks) pass with your app behind the shell, in both themes: on the web with the shell's `conformance.mjs --root <your repository> --page /stage-2a/`, on Windows with `PenShell.Conformance` in your test project. They include the canvas holding still, menus inside the window, and a tap that closes a menu never painting.
+   * **The shell's checks:** C1 to C15 of [the shell spec](../../painting-app-ui/shell-spec/#conformance-checks) pass with your app behind the shell, in both themes: on the web with the shell's `conformance.mjs --root <your repository> --page /stage-2a/`, on Windows with `PenShell.Conformance` in your test project. They include the canvas holding still, menus inside the window, and a tap that closes a menu never painting.
 3. **Undo over a long session:** the [long-session test](../painter/2-layers-and-undo.md#a-long-session-test) at 4000 × 3000, promising at least the last 50 edits, and once more under a budget small enough to force dropping.
-4. **The [evaluation checklist](../checklist.md)**, the items that apply to what 2A builds, including M29 to M35, M37 to M39, M49 and M50.
+4. **The** [**evaluation checklist**](../checklist.md), the items that apply to what 2A builds, including M29 to M35, M37 to M39, M49 and M50.
 5. **Speed**, in the [performance log](../performance.md), on the 4000 × 3000 document at a 2.25 display scale: PF6 and PF7, the fast stroke at Fit and at 200% with each brush, and **PF8**, Round and the Eraser at 300 px. Report each second of PF8 separately, and the pen-up frame on its own. 2A is the first painter on the full document, so it also runs the **speed gate** once: five trials in a row and the sustained minute ([Which checks to run, when](implementation-order.md#which-checks-to-run-when)).
 6. **The page starts** from disk if your page can (see [Before anything else](../0-is-pen-data-arriving.md#before-anything-else-the-page-and-how-it-is-opened)), through the development server, and on GitHub Pages (E1 to E4), and the launcher's links work.
 7. **A real pen, at the end of the run:** RP1, RP2, RP4, RP5, RP7, RP8 and RP9 of Part 2's [real-pen test](../painter/4-brushes-and-tools.md#real-pen-test-required), with the Round brush and the Eraser. A person does this after 2B, not now: tag `stage-2a-done` when the automated checks pass, and show the real-pen status as pending on the launcher.

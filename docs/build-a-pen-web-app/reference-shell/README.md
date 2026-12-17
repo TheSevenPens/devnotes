@@ -1,35 +1,38 @@
 ---
-description: The web shell - the painting app's window built to the shell spec, around a small demo app that keeps the contract; with a gallery of every control and the spec's conformance checks C1 to C15, run headless, with faults to show each check catches what it should.
+description: >-
+  The web shell - the painting app's window built to the shell spec, around a
+  small demo app that keeps the contract; with a gallery of every control and
+  the spec's conformance checks C1 to C15, run hea
 ---
 
 # The web shell
 
-> Draft 1, December 2026. Built to [the shell spec](../../painting-app-ui/shell-spec/README.md) and [its contract](../../painting-app-ui/shell-spec/contract.md); plan in [devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117).
+> Draft 1, December 2026. Built to [the shell spec](../../painting-app-ui/shell-spec/) and [its contract](../../painting-app-ui/shell-spec/contract.md); plan in [devnotes #117](https://github.com/TheSevenPens/devnotes/issues/117).
 
 This is the first ready-made **shell**: the painting app's window (menu bar, tab strip, the two docks, the status bar, menus, flyouts, dialogs and notices) built exactly to the spec, for the web. An agent building the painting app starts from it and builds what is behind it. Behind it here is a **demo app**, just enough to keep the contract so that the shell can be tried and checked; it is not an example of how to build the painting app.
 
 ## The files
 
-| File | What it is |
-| --- | --- |
-| `index.html` | The shell and the demo app. `?stage=2B` picks the stage (2A … 5B); `?theme=light` or `dark` |
-| `gallery.html` | Every control alone ([Galleries](../../painting-app-ui/shell-spec/README.md#galleries)) |
-| `conformance.mjs` | The checks C1 to C15, in headless Chromium |
-| `src/shell.js` | The shell: the window, surfaces, menus, keys, tooltips, notices, dialogs, the canvas host, the docks, the status bar, and drawing the app's snapshot |
-| `src/controls.js` | The controls, each a function that knows nothing of the app: icon button, section, setting row, check and choice rows, segmented switch, color panel, layer list |
-| `src/commands.js` | The command registry: reads `commands.json`, filters by stage, turns keys into events and labels, finds clashes |
-| `src/tokens.js` | Reads the spec's two files and turns `tokens.json` into CSS custom properties |
-| `src/picker/` | The color picker reference's `picker.js` and `colour.js`, copied unchanged, so the shell is one folder |
-| `src/icons.js` | One SVG path per icon name in `tokens.json`: the paths of the spec's `icons.json`, which the conformance check compares |
-| `src/shell.css` | Every style, using only those custom properties for sizes and colors |
-| `src/demo-app.js` | The demo app |
-| `src/gallery.js` | The gallery page's code |
-| `bench.mjs` | The benchmark runner, in headless Chromium ([below](#the-benchmark)) |
-| `src/replay.js` | Plays a recorded stroke into the canvas host as pen events |
-| `src/bench.js` | The benchmark's part inside the page |
-| `src/bench-host.js` | A stand-in for the shell, for the benchmark on a page with no shell (stages 0 and 1) |
+| File                | What it is                                                                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`        | The shell and the demo app. `?stage=2B` picks the stage (2A … 5B); `?theme=light` or `dark`                                                                      |
+| `gallery.html`      | Every control alone ([Galleries](../../painting-app-ui/shell-spec/#galleries))                                                                                   |
+| `conformance.mjs`   | The checks C1 to C15, in headless Chromium                                                                                                                       |
+| `src/shell.js`      | The shell: the window, surfaces, menus, keys, tooltips, notices, dialogs, the canvas host, the docks, the status bar, and drawing the app's snapshot             |
+| `src/controls.js`   | The controls, each a function that knows nothing of the app: icon button, section, setting row, check and choice rows, segmented switch, color panel, layer list |
+| `src/commands.js`   | The command registry: reads `commands.json`, filters by stage, turns keys into events and labels, finds clashes                                                  |
+| `src/tokens.js`     | Reads the spec's two files and turns `tokens.json` into CSS custom properties                                                                                    |
+| `src/picker/`       | The color picker reference's `picker.js` and `colour.js`, copied unchanged, so the shell is one folder                                                           |
+| `src/icons.js`      | One SVG path per icon name in `tokens.json`: the paths of the spec's `icons.json`, which the conformance check compares                                          |
+| `src/shell.css`     | Every style, using only those custom properties for sizes and colors                                                                                             |
+| `src/demo-app.js`   | The demo app                                                                                                                                                     |
+| `src/gallery.js`    | The gallery page's code                                                                                                                                          |
+| `bench.mjs`         | The benchmark runner, in headless Chromium ([below](./#the-benchmark))                                                                                           |
+| `src/replay.js`     | Plays a recorded stroke into the canvas host as pen events                                                                                                       |
+| `src/bench.js`      | The benchmark's part inside the page                                                                                                                             |
+| `src/bench-host.js` | A stand-in for the shell, for the benchmark on a page with no shell (stages 0 and 1)                                                                             |
 
-Here in the guide, the shell's pages read `tokens.json` and `commands.json` from `painting-app-ui/shell-spec/`. The color panel uses `src/picker/`, a copy of the [color picker reference](../../painting-app-ui/colour-picker-reference/README.md)'s code, which the conformance check compares with the original. So **serve the `docs/` folder**, not this one:
+Here in the guide, the shell's pages read `tokens.json` and `commands.json` from `painting-app-ui/shell-spec/`. The color panel uses `src/picker/`, a copy of the [color picker reference](../../painting-app-ui/colour-picker-reference/)'s code, which the conformance check compares with the original. So **serve the `docs/` folder**, not this one:
 
 ```
 cd docs
@@ -40,7 +43,7 @@ python -m http.server
 ## Using it for an app
 
 1. **Copy the shell into the app's repository as one folder,** `shell/`:
-   * `src/` without `demo-app.js` and `gallery.js`, into `shell/src/`. It includes `src/picker/`, the [color picker reference](../../painting-app-ui/colour-picker-reference/README.md)'s code, copied unchanged;
+   * `src/` without `demo-app.js` and `gallery.js`, into `shell/src/`. It includes `src/picker/`, the [color picker reference](../../painting-app-ui/colour-picker-reference/)'s code, copied unchanged;
    * the spec's three files, `tokens.json`, `commands.json` and `icons.json`, into `shell/spec/`, where `loadSpec()` looks for them by default.
 2. **Write the app** as an object with the contract's calls: `snapshot`, `isEnabled`, `run`, `setValue`, `thumbnail`, `attachCanvas`, `keyHeld`, and optionally `submenu` and `notes`. `demo-app.js` shows each one in the smallest form.
 3. **Start it:** `window.shell = await createShell({ root, app, stage })`, and `window.app = app`. Link `shell/src/shell.css`. The shell calls `app.attachCanvas(host, shell)` once; keep `shell` to call `changed`, `notice`, `error`, `ask` and `pickFile`.
@@ -60,21 +63,21 @@ Results, December 2026, headless Chromium:
 * **Stages 2A, 3A, 3C, 4A, 4B and 5B:** the same.
 * **Faults:** all fifteen are caught, each by its own check.
 
-| Fault (`?fault=`) | What it breaks | Caught by |
-| --- | --- | --- |
-| `wideDock` | the left dock is 260 wide | C1 |
-| `noShortcut` | menus hide their shortcuts | C2 |
-| `noTip` | one tool button has no tooltip | C3 |
-| `tallRows` | setting rows are 34 high | C4 |
-| `narrowField` | number fields are 24 wide | C5 |
-| `statusPushes` | a long status line wraps and the status bar grows | C6 (and C1) |
-| `menuOffscreen` | menus open below the window | C7 |
-| `tapThrough` | a tap that closes a menu also reaches the canvas | C8 |
-| `clash` | Eyedropper also takes B | C9 |
-| `themeLeak` | the light theme dims the canvas | C10 |
-| `minCut` | the status bar is wider than the minimum window | C11 |
-| `keysInFields` | shortcuts work while typing in a field | C12 |
-| `rebuildRows` | the brush panel's rows are built again on every tool or brush switch | C13 |
+| Fault (`?fault=`) | What it breaks                                                       | Caught by   |
+| ----------------- | -------------------------------------------------------------------- | ----------- |
+| `wideDock`        | the left dock is 260 wide                                            | C1          |
+| `noShortcut`      | menus hide their shortcuts                                           | C2          |
+| `noTip`           | one tool button has no tooltip                                       | C3          |
+| `tallRows`        | setting rows are 34 high                                             | C4          |
+| `narrowField`     | number fields are 24 wide                                            | C5          |
+| `statusPushes`    | a long status line wraps and the status bar grows                    | C6 (and C1) |
+| `menuOffscreen`   | menus open below the window                                          | C7          |
+| `tapThrough`      | a tap that closes a menu also reaches the canvas                     | C8          |
+| `clash`           | Eyedropper also takes B                                              | C9          |
+| `themeLeak`       | the light theme dims the canvas                                      | C10         |
+| `minCut`          | the status bar is wider than the minimum window                      | C11         |
+| `keysInFields`    | shortcuts work while typing in a field                               | C12         |
+| `rebuildRows`     | the brush panel's rows are built again on every tool or brush switch | C13         |
 
 ## The benchmark
 

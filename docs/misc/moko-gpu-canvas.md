@@ -1,12 +1,15 @@
 ---
-description: How Moko, an Electron painting app, keeps and paints its canvas on the GPU with WebGPU, read from its shipped code. Tile size and format, exact 8-bit values on a 16-bit float GPU, brush dabs, GPU memory budgets per graphics card, undo, and device loss.
+description: >-
+  How Moko, an Electron painting app, keeps and paints its canvas on the GPU
+  with WebGPU, read from its shipped code. Tile size and format, exact 8-bit
+  values on a 16-bit float GPU, brush dabs, GPU memo
 ---
 
 # Moko's GPU canvas
 
 Moko is a painting app by Marc Brunet (Cubebrush), built on Electron. Its pen input is described in [How Moko handles pen input](moko-pen-input.md). This page is about the other half: how it stores and paints the canvas on the GPU, and how it decides how much GPU memory to use. It is the counterpoint to [Using the GPU](../build-a-pen-web-app/using-the-gpu.md), which keeps the guide's documents on the CPU for now.
 
-> **Read from version 1.0.0 only** (Windows x64, Electron 43.8.7), on 15 December 2026. What differs on a Mac is under [macOS](#macos). **Take another pass at a later version.**
+> **Read from version 1.0.0 only** (Windows x64, Electron 43.8.7), on 15 December 2026. What differs on a Mac is under [macOS](moko-gpu-canvas.md#macos). **Take another pass at a later version.**
 >
 > **How sure each part is.** Main-process files ship as readable source with comments; statements from them are marked **code**. The page's code ships as a minified bundle; statements from it are marked **minified**, and could be off in small ways. Nothing here is **measured** except the values marked so under macOS; the only timings are Moko's own, quoted from its code comments.
 
@@ -30,14 +33,14 @@ Moko is a painting app by Marc Brunet (Cubebrush), built on Electron. Its pen in
 
 **Minified.**
 
-| What | Value |
-| --- | --- |
-| Tile | 512 × 512 pixels |
-| Border on each side | 4 pixels, so each texture is 520 × 520 |
-| Mip levels | 4 (520, 260, 130, 65) |
-| Format, 16-bit documents | `rgba16float`, 8 bytes a pixel |
-| Format, 8-bit documents | `rgba8unorm`, 4 bytes a pixel |
-| One 16-bit tile with its mips | about 2.9 MB |
+| What                          | Value                                  |
+| ----------------------------- | -------------------------------------- |
+| Tile                          | 512 × 512 pixels                       |
+| Border on each side           | 4 pixels, so each texture is 520 × 520 |
+| Mip levels                    | 4 (520, 260, 130, 65)                  |
+| Format, 16-bit documents      | `rgba16float`, 8 bytes a pixel         |
+| Format, 8-bit documents       | `rgba8unorm`, 4 bytes a pixel          |
+| One 16-bit tile with its mips | about 2.9 MB                           |
 
 The border costs about 3% more texels. Brush shaders find the tile that owns a pixel with `floor(x / 512)` and read it 4 pixels in, the same rule as the CPU code. For zoomed-out views the renderer also keeps a pyramid of smaller copies and an overview, each with its own memory budget.
 
@@ -68,12 +71,12 @@ Pixels are premultiplied. When an 8-bit tile goes to the GPU as 16-bit floats, a
 
 **Dedicated GPUs** (NVIDIA, AMD): the cache budget is a third of the card's memory, at most 6 GiB. A soft ceiling sits above it, leaving the larger of 1.5 GiB and a quarter of the card for other programs, plus 1.5 GiB for Chromium's GPU process. The budget is split: tiles 50%, the zoomed-out pyramid 20%, coarse levels and overview 20%, the GPU copy of recent undo pixels 10%.
 
-| Card | Budget | Ceiling |
-| --- | --- | --- |
-| 24 GiB | 6 GiB | 8 GiB |
-| 12 GiB | 4 GiB | 6 GiB |
-| 8 GiB | 2.67 GiB | 4.5 GiB |
-| 4 GiB | 0.75 GiB | 1 GiB |
+| Card   | Budget   | Ceiling |
+| ------ | -------- | ------- |
+| 24 GiB | 6 GiB    | 8 GiB   |
+| 12 GiB | 4 GiB    | 6 GiB   |
+| 8 GiB  | 2.67 GiB | 4.5 GiB |
+| 4 GiB  | 0.75 GiB | 1 GiB   |
 
 **Integrated and unknown GPUs** (Intel, Apple): no ceiling. The budgets come out of system memory: all caches together take the smallest of an eighth of RAM, 40% of free RAM and about 5.6 GiB. The GPU caches are then sized from a fixed scale of 4 GiB (or the cache total, if smaller), not split 50/20/20/10 as above: tiles get 16% of the scale, recent undo pixels 18%, the zoomed-out pyramid half the tiles' share, and coarse levels and overview half the tiles' share (at least 256 MiB) plus 640 MiB. So the GPU total is about two thirds of the scale, not the whole of it.
 
@@ -95,17 +98,17 @@ Read from the Mac build of 1.0.0, with values from its log on an M4 Pro Mac mini
 
 **GPU memory. Code.** Moko treats an Apple GPU as sharing system memory: no ceiling, and budgets from RAM. Running its budget function for 64 GB gives the same result whenever 14 GiB or more is free:
 
-| Budget | Size |
-| --- | --- |
-| All caches | 5.6 GiB |
-| GPU caches together | 2.6 GiB |
-| of which tiles | 655 MiB |
-| of which the zoomed-out pyramid | 328 MiB |
-| of which coarse levels and overview | 968 MiB |
-| of which recent undo pixels | 737 MiB |
+| Budget                                    | Size    |
+| ----------------------------------------- | ------- |
+| All caches                                | 5.6 GiB |
+| GPU caches together                       | 2.6 GiB |
+| of which tiles                            | 655 MiB |
+| of which the zoomed-out pyramid           | 328 MiB |
+| of which coarse levels and overview       | 968 MiB |
+| of which recent undo pixels               | 737 MiB |
 | Undo kept in RAM before it spills to disk | 918 MiB |
 
-The GPU rows follow the rules under [GPU memory and undo budgets](#gpu-memory-and-undo-budgets) for integrated GPUs, with the 4 GiB scale: 16% of it for tiles, 18% for undo pixels, half the tiles for the pyramid, and half the tiles plus 640 MiB for the coarse levels. They do not grow with RAM, so a 64 GB Mac gets about the same GPU budget as an 8 GiB graphics card on Windows (2.67 GiB). Free memory is counted as free, inactive and purgeable pages, read from `vm_stat` when Electron's libuv is older than 1.52, because older versions report only unused pages.
+The GPU rows follow the rules under [GPU memory and undo budgets](moko-gpu-canvas.md#gpu-memory-and-undo-budgets) for integrated GPUs, with the 4 GiB scale: 16% of it for tiles, 18% for undo pixels, half the tiles for the pyramid, and half the tiles plus 640 MiB for the coarse levels. They do not grow with RAM, so a 64 GB Mac gets about the same GPU budget as an 8 GiB graphics card on Windows (2.67 GiB). Free memory is counted as free, inactive and purgeable pages, read from `vm_stat` when Electron's libuv is older than 1.52, because older versions report only unused pages.
 
 **Frame pacing. Code and measured.** The pacing for a second monitor is Windows only. Here both displays run at 60 Hz, and the log shows a median frame of 16.7 ms. A display with a different rate, or a 120 Hz MacBook, was not tested.
 

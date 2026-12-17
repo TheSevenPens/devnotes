@@ -1,5 +1,8 @@
 ---
-description: Files and autosave for the Windows track - the same OpenRaster format written with .NET's zip and zlib classes, Save by writing a temporary file and replacing, file paths in place of browser file handles, encoding on the thread pool, autosave in the user's local app data with a lock file per running instance, closing with unsaved work, and crash tests that kill the process.
+description: >-
+  Files and autosave for the Windows track - the same OpenRaster format written
+  with .NET's zip and zlib classes, Save by writing a temporary file and
+  replacing, file paths in place of browser file hand
 ---
 
 # Files and autosave
@@ -57,14 +60,14 @@ On any failure (the disk is full, the file is read-only, another program has it 
 
 SV1 to SV5, OR1 to OR10 and DC1 to DC6 port by ID ([Testing](5-testing.md#the-core-checks-ported-by-id)): they test the core and the store, with a store in memory and a fake clock. Then, with the real file system, in a temporary folder:
 
-| Check | What it tests | Catches |
-| --- | --- | --- |
-| WF1 | A save that fails after writing half the temporary file (the test's stream throws) leaves the old file byte for byte, no temporary file, and the document unsaved | Writing over the file in place; a temporary file left behind |
-| WF2 | Saving to a read-only file, and to a file another stream holds open without sharing, shows a message and leaves the document unsaved | Crashing on an `IOException`; marking it saved anyway |
-| WF3 | A file written by the web reference opens with the same pixels, and saving it unchanged gives the same bytes (OR7 across the two apps) | A .NET zip or PNG detail that differs |
-| WF4 | Two instances: each holds its lock; one's live snapshots are not offered by the other; after one is killed, the other (or a new one) offers its snapshots | Offering a running instance's work; stale locks after a crash |
-| WF5 | **Crash in the middle of a snapshot**: the test starts the app as a process with its own autosave folder and a test switch that holds the second snapshot's write; paints; waits for the hold; kills the process tree (`Process.Kill(entireProcessTree: true)`); starts it again; recovery offers the first snapshot, whole | Overwriting the snapshot in place; a pointer moved before its file was complete |
-| WF6 | Closing with unsaved work asks; Cancel and a failed save keep the window open; Don't save removes the snapshot | Losing work on close; snapshots of discarded work offered back |
+| Check | What it tests                                                                                                                                                                                                                                                                                                               | Catches                                                                         |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| WF1   | A save that fails after writing half the temporary file (the test's stream throws) leaves the old file byte for byte, no temporary file, and the document unsaved                                                                                                                                                           | Writing over the file in place; a temporary file left behind                    |
+| WF2   | Saving to a read-only file, and to a file another stream holds open without sharing, shows a message and leaves the document unsaved                                                                                                                                                                                        | Crashing on an `IOException`; marking it saved anyway                           |
+| WF3   | A file written by the web reference opens with the same pixels, and saving it unchanged gives the same bytes (OR7 across the two apps)                                                                                                                                                                                      | A .NET zip or PNG detail that differs                                           |
+| WF4   | Two instances: each holds its lock; one's live snapshots are not offered by the other; after one is killed, the other (or a new one) offers its snapshots                                                                                                                                                                   | Offering a running instance's work; stale locks after a crash                   |
+| WF5   | **Crash in the middle of a snapshot**: the test starts the app as a process with its own autosave folder and a test switch that holds the second snapshot's write; paints; waits for the hold; kills the process tree (`Process.Kill(entireProcessTree: true)`); starts it again; recovery offers the first snapshot, whole | Overwriting the snapshot in place; a pointer moved before its file was complete |
+| WF6   | Closing with unsaved work asks; Cancel and a failed save keep the window open; Don't save removes the snapshot                                                                                                                                                                                                              | Losing work on close; snapshots of discarded work offered back                  |
 
 The crash test kills the process because closing it would ask about unsaved work, as the web page found with `beforeunload`. Opening the saved files in Krita and GIMP (OR3, OR4) is done by Seven at the end.
 

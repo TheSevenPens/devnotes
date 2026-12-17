@@ -1,5 +1,8 @@
 ---
-description: How selection and transform tools are laid out and used with a pen - tool options, mode buttons that work without a keyboard, marching ants, the transform box and its handles at any zoom, and the warning before pixels are cut off at the canvas edge.
+description: >-
+  How selection and transform tools are laid out and used with a pen - tool
+  options, mode buttons that work without a keyboard, marching ants, the
+  transform box and its handles at any zoom, and the warn
 ---
 
 # Selection and transform tools
@@ -40,7 +43,7 @@ Show the selection as a dashed outline, animated, on the overlay canvas, never o
 * **Proportions:** some apps keep proportions by default when a corner is dragged (Photoshop has since 2019), others stretch freely unless a modifier is held. Choose one, show it, and offer a toggle.
 * **Numbers you can type** for position, size and angle, for exact work.
 * **Apply and Cancel as buttons** as well as Enter and Escape: again, no keyboard needed.
-* **A tap outside the box** with the pen: apps differ (apply, or do nothing). Whatever it does, it must never paint: the pen-tap rule from [Closing a panel with the pen](README.md#closing-a-panel-with-the-pen) applies.
+* **A tap outside the box** with the pen: apps differ (apply, or do nothing). Whatever it does, it must never paint: the pen-tap rule from [Closing a panel with the pen](./#closing-a-panel-with-the-pen) applies.
 
 ## Before cutting pixels off
 

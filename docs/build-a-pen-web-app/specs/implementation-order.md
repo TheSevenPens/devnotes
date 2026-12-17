@@ -1,5 +1,8 @@
 ---
-description: The order to build the stages in, what each document owns from stage 2A, which checks to run when, the final qualification stage, and when to stop investigating a speed problem. For the web and Windows tracks alike.
+description: >-
+  The order to build the stages in, what each document owns from stage 2A, which
+  checks to run when, the final qualification stage, and when to stop
+  investigating a speed problem. For the web and Window
 ---
 
 # Implementation order and testing
@@ -10,29 +13,29 @@ It comes from the Windows track's run through every stage ([devnotes #115](https
 
 * **Running the most expensive checks too often.** The full speed qualification of ten apps took 92 minutes on its own, and parts of it ran again and again while features were still changing.
 * **Chasing rare late frames for too long.** One late frame among thousands is slow to reproduce, and its cause is often below the app.
-* **Rebuilding the interface after three apps already existed.** The ready-made shell now removes most of this ([The window is given](README.md#the-window-is-given)).
+* **Rebuilding the interface after three apps already existed.** The ready-made shell now removes most of this ([The window is given](./#the-window-is-given)).
 
 The run's proposal also had a stage 0 before the pen tester. Its interface part is the shell now; its other parts are [Stage 0](stage-0-foundations.md): input recorded and replayed through a view, and the drawing path measured on a bare document, before any feature can hide where a late frame comes from.
 
 ## The order of the stages
 
-| Order | Stage | What it adds |
-| --- | --- | --- |
-| 0 | [Stage 0: foundations](stage-0-foundations.md) | Pen samples recorded and replayed through a view; the full document on screen, with a speed baseline |
-| 1 | [Stage 1: pen tester](stage-1-pen-tester.md) | The whole path from the pen to the screen, in one page |
-| 2 | [2A: painter engine](stage-2a-painter-engine.md) | The engine, **with documents from the start** (below) |
-| 3 | [2B: painting app](stage-2b-painting-app.md) | The full painting interface |
-| 4 | [3A](stage-3a-compositing.md), [3B](stage-3b-brushes-that-move-paint.md), [3C](stage-3c-selections-and-transforms.md) | Compositing, then brushes that move paint, then selections, transforms and fill |
-| 5 | [4A](stage-4a-documents-and-tabs.md), [4B](stage-4b-saving-and-opening.md) | Several documents on screen, then files, autosave and recovery |
-| 6 | [5A](stage-5a-vector-layers-and-erasers.md), [5B](stage-5b-editing-vector-strokes.md) | Vector strokes and erasers, then editing them |
-| 7 | [Final qualification](#final-qualification) | The full set of checks, once, for every stage's app |
-| 8 | The real pen | Seven, with each stage's real-pen checklist |
+| Order | Stage                                                                                                                 | What it adds                                                                                         |
+| ----- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 0     | [Stage 0: foundations](stage-0-foundations.md)                                                                        | Pen samples recorded and replayed through a view; the full document on screen, with a speed baseline |
+| 1     | [Stage 1: pen tester](stage-1-pen-tester.md)                                                                          | The whole path from the pen to the screen, in one page                                               |
+| 2     | [2A: painter engine](stage-2a-painter-engine.md)                                                                      | The engine, **with documents from the start** (below)                                                |
+| 3     | [2B: painting app](stage-2b-painting-app.md)                                                                          | The full painting interface                                                                          |
+| 4     | [3A](stage-3a-compositing.md), [3B](stage-3b-brushes-that-move-paint.md), [3C](stage-3c-selections-and-transforms.md) | Compositing, then brushes that move paint, then selections, transforms and fill                      |
+| 5     | [4A](stage-4a-documents-and-tabs.md), [4B](stage-4b-saving-and-opening.md)                                            | Several documents on screen, then files, autosave and recovery                                       |
+| 6     | [5A](stage-5a-vector-layers-and-erasers.md), [5B](stage-5b-editing-vector-strokes.md)                                 | Vector strokes and erasers, then editing them                                                        |
+| 7     | [Final qualification](implementation-order.md#final-qualification)                                                    | The full set of checks, once, for every stage's app                                                  |
+| 8     | The real pen                                                                                                          | Seven, with each stage's real-pen checklist                                                          |
 
 A run builds only the stages its brief names. Final qualification always comes last, over the stages that were built.
 
 ## Documents from stage 2A
 
-Stage 4A shows several documents at once, in tabs. Until this change, the app first had *one* document in 2A and was then split into several in 4A. In the Windows run, that split is where commands went wrong: a control built for the first document kept editing it after the switch, with no error.
+Stage 4A shows several documents at once, in tabs. Until this change, the app first had _one_ document in 2A and was then split into several in 4A. In the Windows run, that split is where commands went wrong: a control built for the first document kept editing it after the switch, with no error.
 
 So **from stage 2A, the app is built for several documents, and shows one.**
 
@@ -66,20 +69,20 @@ Then connect the canvas, then the controls.
 
 Checks are run according to what changed. The limits never change; only how often the expensive checks run.
 
-| When | Run |
-| --- | --- |
-| After any change to the code | The unit tests for that code |
-| After a change to a control | That control's own tests, and its layout in the gallery |
-| When a feature is finished | Its workflow test, with pixel and state checks after each step |
-| When a test is added | Put back the fault it guards against, and see it fail |
-| After a change to input or painting | A recorded stroke replayed; trusted or injected pen input too if how input is routed or captured changed |
-| From the first stage that draws, after any change to input or rendering, and **before any speed trial** | **The ordinary app, drawn in:** launch it as a person would, with no test flags, draw through the operating system, and see the ink appear, stay, and the next stroke start. A missing mark, a crash or a hang fails the stage before anything is timed. On Windows this is [Basic drawing acceptance](../../build-a-pen-windows-app/basic-drawing-acceptance.md) |
-| **At the end of each stage** | The stage's checks from its spec; the earlier stages' checks; **one** speed trial of the stage's own speed checks, in a Release build |
-| At the end of stage 0 (the baseline) and of 2A, and after any change to how frames are drawn or presented | The **speed gate**: five trials in a row and the sustained minute ([Performance](../performance.md#keeping-speed-tests-honest)) |
-| A stall that can be reproduced but not explained | Tracing below the app (scheduling, the compositor, the GPU), separately from the timed runs |
-| **Final qualification** | Everything, once ([below](#final-qualification)) |
+| When                                                                                                      | Run                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| After any change to the code                                                                              | The unit tests for that code                                                                                                                                                                                                                                                                                                                                      |
+| After a change to a control                                                                               | That control's own tests, and its layout in the gallery                                                                                                                                                                                                                                                                                                           |
+| When a feature is finished                                                                                | Its workflow test, with pixel and state checks after each step                                                                                                                                                                                                                                                                                                    |
+| When a test is added                                                                                      | Put back the fault it guards against, and see it fail                                                                                                                                                                                                                                                                                                             |
+| After a change to input or painting                                                                       | A recorded stroke replayed; trusted or injected pen input too if how input is routed or captured changed                                                                                                                                                                                                                                                          |
+| From the first stage that draws, after any change to input or rendering, and **before any speed trial**   | **The ordinary app, drawn in:** launch it as a person would, with no test flags, draw through the operating system, and see the ink appear, stay, and the next stroke start. A missing mark, a crash or a hang fails the stage before anything is timed. On Windows this is [Basic drawing acceptance](../../build-a-pen-windows-app/basic-drawing-acceptance.md) |
+| **At the end of each stage**                                                                              | The stage's checks from its spec; the earlier stages' checks; **one** speed trial of the stage's own speed checks, in a Release build                                                                                                                                                                                                                             |
+| At the end of stage 0 (the baseline) and of 2A, and after any change to how frames are drawn or presented | The **speed gate**: five trials in a row and the sustained minute ([Performance](../performance.md#keeping-speed-tests-honest))                                                                                                                                                                                                                                   |
+| A stall that can be reproduced but not explained                                                          | Tracing below the app (scheduling, the compositor, the GPU), separately from the timed runs                                                                                                                                                                                                                                                                       |
+| **Final qualification**                                                                                   | Everything, once ([below](implementation-order.md#final-qualification))                                                                                                                                                                                                                                                                                           |
 
-**A stage is tagged done when its own checks pass.** The tag means "ready for final qualification", not "qualified": the launcher shows each stage's qualification as *pending* until the final stage has run, as it does for the real pen.
+**A stage is tagged done when its own checks pass.** The tag means "ready for final qualification", not "qualified": the launcher shows each stage's qualification as _pending_ until the final stage has run, as it does for the real pen.
 
 ## Final qualification
 

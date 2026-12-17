@@ -1,10 +1,13 @@
 ---
-description: The spec for stage 0 - the foundations under every later stage, built before the pen tester. Pen samples in one format, recorded and replayed through a view, and a rendering baseline on the full 4000 x 3000 document, timed before any painting feature exists.
+description: >-
+  The spec for stage 0 - the foundations under every later stage, built before
+  the pen tester. Pen samples in one format, recorded and replayed through a
+  view, and a rendering baseline on the full 4000
 ---
 
 # Stage 0: foundations
 
-**Folder:** `stage-0/` · **Ends with:** the tag `stage-0-done` · **Order:** [Implementation order and testing](implementation-order.md) · **Repository layout:** [Stage specs](README.md)
+**Folder:** `stage-0/` · **Ends with:** the tag `stage-0-done` · **Order:** [Implementation order and testing](implementation-order.md) · **Repository layout:** [Stage specs](./)
 
 ## What it is for
 
@@ -31,14 +34,14 @@ On Windows, the track's [Live input](../../build-a-pen-windows-app/2-live-input.
 
 ### First: the repository and its checks
 
-The repository in the layout the [specs' overview](README.md#the-repository) gives, with the launcher, `shared/` and `test/`. One command runs every check. **Show that it can fail:** add a test made to fail, see the command report it and exit with an error, then remove it.
+The repository in the layout the [specs' overview](./#the-repository) gives, with the launcher, `shared/` and `test/`. One command runs every check. **Show that it can fail:** add a test made to fail, see the command report it and exit with an error, then remove it.
 
 ### 0A: input
 
 * **One sample format** for every pen sample, live or recorded: position, pressure, tilt, twist, buttons, pointer type, and the time it was taken, with the axes the pen does not report marked as missing, not zero.
 * **Live input** from the platform's pen path, turned into that format. Stage 1 adds the readouts and, on Windows, the choice of input API.
 * **The mapping** from where the pen is on screen to document pixels, through a view with zoom, rotation, mirroring and pan, as [The view](../painter/1-view.md#the-mapping) describes. One function does it, for live and replayed samples alike. There are no controls for the view yet: the tests set it.
-* **Replay is supplied, not built.** The shell comes with [the benchmark](../../painting-app-ui/shell-spec/benchmark.md): fixed recorded strokes, a replay that plays them as pen events, and a runner. Your input must accept the replayed events through its normal path: they are ordinary pen pointer events (on the web, script-made, with no coalesced events, so read the event itself too). Copy the shell's `src/` and the spec's files, `benchmark.json` and `strokes/` included, as [The window is given](README.md#the-window-is-given) says, even though the window itself comes only in 2A.
+* **Replay is supplied, not built.** The shell comes with [the benchmark](../../painting-app-ui/shell-spec/benchmark.md): fixed recorded strokes, a replay that plays them as pen events, and a runner. Your input must accept the replayed events through its normal path: they are ordinary pen pointer events (on the web, script-made, with no coalesced events, so read the event itself too). Copy the shell's `src/` and the spec's files, `benchmark.json` and `strokes/` included, as [The window is given](./#the-window-is-given) says, even though the window itself comes only in 2A.
 * **Cancel:** a stroke can be cancelled at any sample (the pen leaves, the window loses focus, a test says so); a cancelled stroke commits nothing.
 
 ### 0B: rendering

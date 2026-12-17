@@ -1,10 +1,13 @@
 ---
-description: Draft. The spec for stage 4B of the agent-build exercise - saving and opening - the app's own format packaged as OpenRaster with extensions and fallbacks, Save and Save as with file handles and without, Open and Open recent, saving in a worker, autosave and recovery.
+description: >-
+  Draft. The spec for stage 4B of the agent-build exercise - saving and opening
+  - the app's own format packaged as OpenRaster with extensions and fallbacks,
+  Save and Save as with file handles and withou
 ---
 
 # Stage 4B: saving and opening
 
-> **Draft.** Its guide pages are written ([Part 4](../documents/README.md), pages 15 and 16). Review them, and this spec, before briefing an agent.
+> **Draft.** Its guide pages are written ([Part 4](../documents/), pages 15 and 16). Review them, and this spec, before briefing an agent.
 
 **Folder:** `stage-4b/` · **Starts from:** your own `stage-4a-done` tag · **Ends with:** `stage-4b-done` · **Overview:** [Stage 4](stage-4-documents.md)
 
@@ -22,25 +25,25 @@ Work that survives. An artist saves a painting, closes the browser, comes back t
 
 ## The screen
 
-4A's screen. The `File` menu now reads: *New… · Open… · Open recent ▸ · Save · Save as… · Export PNG… · Close*, with the shortcuts beside them. A status-bar message shows saving progress. The recovery dialog of [page 16](../documents/16-saving-opening-and-autosave.md#recovery) appears at startup when there is anything to recover.
+4A's screen. The `File` menu now reads: _New… · Open… · Open recent ▸ · Save · Save as… · Export PNG… · Close_, with the shortcuts beside them. A status-bar message shows saving progress. The recovery dialog of [page 16](../documents/16-saving-opening-and-autosave.md#recovery) appears at startup when there is anything to recover.
 
 ## Every element
 
-| Element | What it does |
-| --- | --- |
-| Save | Writes the front document to its file with no dialog; for a document with no file, Save as. With file handles: writes in place through `createWritable()`. Without: a download (and the app's notes say every save is a new download) |
-| Save as… | Asks for a name and place; the document becomes that file, its tab takes the name |
-| Open… | `.ora` files (this app's and other apps'), and images (PNG, JPEG, WebP) as in 4A. A file already open brings its tab forward. Errors are shown and nothing opens; warnings are listed and the document opens |
-| Open recent ▸ | The last ten files, with thumbnails, where file handles exist. Hidden where they do not |
-| Saving progress | *Saving shading.ora… 60%* in the status bar; the tab's • stays until the save has finished; the pen keeps painting meanwhile |
-| Close's *Save* | Now works: saves, and closes only if the save succeeded |
-| Recovery dialog | At startup, if snapshots exist from an app instance no longer running: each document with its thumbnail, name and time; recover selected, or discard all (confirmed) |
-| Help → Storage | How much browser storage autosave uses and has, whether it is persistent, and *Ask to keep storage* (`navigator.storage.persist()`) |
-| Leaving | With unsaved documents, closing or reloading the page asks (`beforeunload`) |
+| Element         | What it does                                                                                                                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Save            | Writes the front document to its file with no dialog; for a document with no file, Save as. With file handles: writes in place through `createWritable()`. Without: a download (and the app's notes say every save is a new download) |
+| Save as…        | Asks for a name and place; the document becomes that file, its tab takes the name                                                                                                                                                     |
+| Open…           | `.ora` files (this app's and other apps'), and images (PNG, JPEG, WebP) as in 4A. A file already open brings its tab forward. Errors are shown and nothing opens; warnings are listed and the document opens                          |
+| Open recent ▸   | The last ten files, with thumbnails, where file handles exist. Hidden where they do not                                                                                                                                               |
+| Saving progress | _Saving shading.ora… 60%_ in the status bar; the tab's • stays until the save has finished; the pen keeps painting meanwhile                                                                                                          |
+| Close's _Save_  | Now works: saves, and closes only if the save succeeded                                                                                                                                                                               |
+| Recovery dialog | At startup, if snapshots exist from an app instance no longer running: each document with its thumbnail, name and time; recover selected, or discard all (confirmed)                                                                  |
+| Help → Storage  | How much browser storage autosave uses and has, whether it is persistent, and _Ask to keep storage_ (`navigator.storage.persist()`)                                                                                                   |
+| Leaving         | With unsaved documents, closing or reloading the page asks (`beforeunload`)                                                                                                                                                           |
 
 ## Rules
 
-* **The format is [page 15](../documents/15-the-file-format.md)'s:** valid OpenRaster, with the app's own namespace for everything OpenRaster lacks, a fallback for each, `mergedimage.png` exactly as the app shows the picture, unknown layer types and attributes in the app's namespace kept byte for byte, deterministic bytes. Every feature built in stages 2 and 3 is saved; list them in the notes, and check each.
+* **The format is** [**page 15**](../documents/15-the-file-format.md)**'s:** valid OpenRaster, with the app's own namespace for everything OpenRaster lacks, a fallback for each, `mergedimage.png` exactly as the app shows the picture, unknown layer types and attributes in the app's namespace kept byte for byte, deterministic bytes. Every feature built in stages 2 and 3 is saved; list them in the notes, and check each.
 * **Saved means written:** the document is marked saved only when the file is closed successfully, at the history position where the save began.
 * **Saving never freezes painting:** encoding in a worker, and only layers that changed since the last save or snapshot.
 * **Autosave is not saving:** snapshots in the browser's storage, after a pause or once a minute, never mid-stroke, written under a new key before the old is deleted; they never mark a document saved, and are deleted when it is saved or closed without saving.

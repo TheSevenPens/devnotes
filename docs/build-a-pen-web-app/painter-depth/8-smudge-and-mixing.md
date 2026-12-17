@@ -1,5 +1,8 @@
 ---
-description: Part 3, page 8. Brushes that move paint - how a smudge brush picks up, carries and puts down color, its two settings, what it samples, why it mixes premultiplied values, and why it cannot use Part 2's stroke mask.
+description: >-
+  Part 3, page 8. Brushes that move paint - how a smudge brush picks up, carries
+  and puts down color, its two settings, what it samples, why it mixes
+  premultiplied values, and why it cannot use Part 2's
 ---
 
 # 8. Smudge and mixing
@@ -20,18 +23,18 @@ So paint picked up at one place is put down a little further on, picked up again
 
 **The order matters.** It is tempting to pick up "what is under the dab now", after step 2, but by then the layer already holds the paint just put down. At full strength that is all carried paint, so the brush keeps carrying it however short its length is: length stops doing anything. Picking up from `fresh`, read before the dab, keeps the two settings independent. The Gemini build for [devnotes #95](https://github.com/TheSevenPens/devnotes/issues/95) found this, and this guide's own reference had it wrong too (check SM2 now catches it).
 
-![Red and blue side by side, smudged from left to right across the boundary: with a short smudge length the red fades out quickly; with a long one it is dragged far into the blue; a blender adds yellow as it goes.](images/smudge.png)
+![Red and blue side by side, smudged from left to right across the boundary: with a short smudge length the red fades out quickly; with a long one it is dragged far into the blue; a blender adds yellow as it goes.](../../.gitbook/assets/smudge.png)
 
 ## Its two settings
 
 Every painting app's smudge brush has some form of these two:
 
-| Setting | What it means | In the formula |
-| --- | --- | --- |
-| **Strength** | How much of the carried paint goes down at each dab. Usually driven by pressure: a light touch barely moves paint, a firm one drags it | `layer = layer + (carried − layer) × strength × coverage` |
-| **Length** (Krita: *smudge length*; Clip Studio Paint: *color stretch*) | How much of the carried paint the brush keeps from one dab to the next, instead of picking up fresh. Short: the color fades out quickly. Long: it is dragged a long way | `carried = fresh + (carried − fresh) × length` |
+| Setting                                                                 | What it means                                                                                                                                                           | In the formula                                            |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| **Strength**                                                            | How much of the carried paint goes down at each dab. Usually driven by pressure: a light touch barely moves paint, a firm one drags it                                  | `layer = layer + (carried − layer) × strength × coverage` |
+| **Length** (Krita: _smudge length_; Clip Studio Paint: _color stretch_) | How much of the carried paint the brush keeps from one dab to the next, instead of picking up fresh. Short: the color fades out quickly. Long: it is dragged a long way | `carried = fresh + (carried − fresh) × length`            |
 
-*Coverage* is the dab's shape: 1 inside, falling to 0 at its soft edge, as for any dab. The picture above shows the same strokes at length 0.3 and 0.9. Check SM2 drags at half strength and measures the red 4, 8 and 12 pixels into the blue: 103, 10 and 0 at length 0.3; 238, 221 and 180 at length 0.9. At length 0 and full strength, the brush only pushes paint about a dab's width: 254, 0 and 0.
+_Coverage_ is the dab's shape: 1 inside, falling to 0 at its soft edge, as for any dab. The picture above shows the same strokes at length 0.3 and 0.9. Check SM2 drags at half strength and measures the red 4, 8 and 12 pixels into the blue: 103, 10 and 0 at length 0.3; 238, 221 and 180 at length 0.9. At length 0 and full strength, the brush only pushes paint about a dab's width: 254, 0 and 0.
 
 These numbers depend on the dab: SM2 uses a hard round dab of radius 3, moved one pixel per dab. A soft dab, or wider spacing, carries paint differently; when comparing with your own brush, use the same dab or expect different numbers.
 
@@ -43,7 +46,7 @@ These numbers depend on the dab: SM2 uses a hard round dab of radius 3, moved on
 
 The brush above carries a **patch**: a copy of the pixels under the dab, which keeps their detail. Streaks, edges and texture travel along the stroke. That is one of two models, and Krita offers both (`KisSmudgeLengthOptionData`):
 
-* **Smearing** carries the picture itself. Krita's version keeps no separate buffer: each dab copies the area under the *previous* dab to the new position, at smudge length × opacity, with subpixel positioning turned off so the copy lines up. Moko's smudge works the same way on the GPU: each dab samples the patch the previous dab left, at the previous position, with a few taps spread along the direction of travel (its `sweep`), so a fast stroke smears instead of jumping. The reference's patch is this model, with the patch kept as a buffer.
+* **Smearing** carries the picture itself. Krita's version keeps no separate buffer: each dab copies the area under the _previous_ dab to the new position, at smudge length × opacity, with subpixel positioning turned off so the copy lines up. Moko's smudge works the same way on the GPU: each dab samples the patch the previous dab left, at the previous position, with a few taps spread along the direction of travel (its `sweep`), so a fast stroke smears instead of jumping. The reference's patch is this model, with the patch kept as a buffer.
 * **Dulling** carries **one color**: the average of what is under the dab, weighted by the dab's coverage, put down flat. Edges blur into that average instead of being dragged, and detail is lost at once. It looks like oils pushed with a brush, and it is far cheaper: one color to carry and mix instead of a dab-sized patch.
 
 The reference has both (`mode: 'smear'`, the default, or `'dulling'`); strength, length, sampling and the blender work the same in each. SM6 checks that a dulling dab across a red and blue edge puts down one flat purple, while a smear dab keeps the red and the blue apart.
@@ -79,16 +82,16 @@ A smudge dab reads and writes every pixel it covers, and picks up a patch the si
 
 ## Checks
 
-From the [brushes reference](../reference-brushes/README.md):
+From the [brushes reference](../reference-brushes/):
 
-| Check | What it tests | Catches |
-| --- | --- | --- |
-| SM1 | Strength 0 changes nothing; red smudged into blue gives only colors between them | Strength ignored; mixing that invents colors |
-| SM2 | Color moves in the stroke's direction, further with a longer length, and only a dab's width at length 0 whatever the strength | Nothing carried from dab to dab; picking up after putting paint down |
-| SM3 | Red smudged into transparency thins out, staying pure red | Color moved without its alpha, or mixed as straight color |
-| SM4 | Sampling the current layer picks up nothing from below; sampling all layers does, and paints on the current layer only | The sampling choice ignored |
-| SM5 | A blender mixes its color in, more further along | The blender's color never mixed |
-| SM6 | Dulling: one dab across a red and blue edge puts down one flat color, the average under it (128, 0, 128); smearing keeps the red and blue apart | Dulling carrying the patch after all |
+| Check | What it tests                                                                                                                                   | Catches                                                              |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| SM1   | Strength 0 changes nothing; red smudged into blue gives only colors between them                                                                | Strength ignored; mixing that invents colors                         |
+| SM2   | Color moves in the stroke's direction, further with a longer length, and only a dab's width at length 0 whatever the strength                   | Nothing carried from dab to dab; picking up after putting paint down |
+| SM3   | Red smudged into transparency thins out, staying pure red                                                                                       | Color moved without its alpha, or mixed as straight color            |
+| SM4   | Sampling the current layer picks up nothing from below; sampling all layers does, and paints on the current layer only                          | The sampling choice ignored                                          |
+| SM5   | A blender mixes its color in, more further along                                                                                                | The blender's color never mixed                                      |
+| SM6   | Dulling: one dab across a red and blue edge puts down one flat color, the average under it (128, 0, 128); smearing keeps the red and blue apart | Dulling carrying the patch after all                                 |
 
 ## Things that go wrong
 

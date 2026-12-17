@@ -1,5 +1,8 @@
 ---
-description: How artists expect to edit a pressure curve - what real painting apps and tablet drivers do, and the interactions an editor needs, from dragging nodes to showing the effect on a recorded stroke.
+description: >-
+  How artists expect to edit a pressure curve - what real painting apps and
+  tablet drivers do, and the interactions an editor needs, from dragging nodes
+  to showing the effect on a recorded stroke.
 ---
 
 # Editing a curve
@@ -8,15 +11,15 @@ A curve is only useful if the artist can tune it to their hand. This page is abo
 
 ## What real apps do
 
-| App or driver | How the curve is edited | Also offers |
-| --- | --- | --- |
-| **Krita** | Nodes on the curve: drag them; click the curve between two nodes to add one; drag a node off the graph to remove it ([David Revoy](https://www.davidrevoy.com/article182/calibrating-wacom-stylus-pressure-on-krita)) | An app-wide curve and per-brush curves |
-| **Procreate** | Tap the graph to add a node, then move it ([Procreate](https://help.procreate.com/articles/tIdR13-apple-pencil-pressure-and-smoothing)) | Reset all |
-| **Adobe Fresco** | Nodes on the curve ([Adobe](https://helpx.adobe.com/si/fresco/using/pressure-curve.html)) | Presets; a panel to sketch in and check the result |
-| **Clip Studio Paint** | A pressure graph; or draw on the canvas while varying pressure and let it adjust ([Clip Studio](https://help.clip-studio.com/en-us/manual_en/240_brushes/Adjusting_pen_pressure.htm)) | "Stronger" and "Lighter" buttons after testing |
-| **Wacom driver** | Click threshold, sensitivity and max pressure controls, with the resulting curve shown ([Wacom](https://101.wacom.com/UserHelp/en/AdvancedPenEraser_Con_Full.htm)) | A test area to draw in |
-| **Huion driver** | A pressure curve whose slope can be changed ([Huion](https://support.huion.com/en/support/solutions/articles/44002457763)) | A pressure test box |
-| **WebPressureExplorer** | Two end nodes dragged in both directions; Bezier anchors and handles; points added and removed from a menu | Presets; a canvas to draw on with the curve applied |
+| App or driver           | How the curve is edited                                                                                                                                                                                               | Also offers                                         |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **Krita**               | Nodes on the curve: drag them; click the curve between two nodes to add one; drag a node off the graph to remove it ([David Revoy](https://www.davidrevoy.com/article182/calibrating-wacom-stylus-pressure-on-krita)) | An app-wide curve and per-brush curves              |
+| **Procreate**           | Tap the graph to add a node, then move it ([Procreate](https://help.procreate.com/articles/tIdR13-apple-pencil-pressure-and-smoothing))                                                                               | Reset all                                           |
+| **Adobe Fresco**        | Nodes on the curve ([Adobe](https://helpx.adobe.com/si/fresco/using/pressure-curve.html))                                                                                                                             | Presets; a panel to sketch in and check the result  |
+| **Clip Studio Paint**   | A pressure graph; or draw on the canvas while varying pressure and let it adjust ([Clip Studio](https://help.clip-studio.com/en-us/manual_en/240_brushes/Adjusting_pen_pressure.htm))                                 | "Stronger" and "Lighter" buttons after testing      |
+| **Wacom driver**        | Click threshold, sensitivity and max pressure controls, with the resulting curve shown ([Wacom](https://101.wacom.com/UserHelp/en/AdvancedPenEraser_Con_Full.htm))                                                    | A test area to draw in                              |
+| **Huion driver**        | A pressure curve whose slope can be changed ([Huion](https://support.huion.com/en/support/solutions/articles/44002457763))                                                                                            | A pressure test box                                 |
+| **WebPressureExplorer** | Two end nodes dragged in both directions; Bezier anchors and handles; points added and removed from a menu                                                                                                            | Presets; a canvas to draw on with the curve applied |
 
 Three patterns run through almost all of them:
 
@@ -45,11 +48,11 @@ Three patterns run through almost all of them:
 
 A curve is judged by the strokes it makes, so show strokes. The most useful view draws **the same recorded stroke twice**, once with a straight curve and once with the curve being edited, and redraws the second as the artist drags. Because the stroke is recorded, it is the same every time, and the effect of each change is the only thing that varies.
 
-![Before and after: the same recorded stroke with a straight curve, and with a dead zone at 20%. The light start and end of the stroke disappear.](images/before-after-dead-zone-20.png)
+![Before and after: the same recorded stroke with a straight curve, and with a dead zone at 20%. The light start and end of the stroke disappear.](../../.gitbook/assets/before-after-dead-zone-20.png)
 
-![Before and after with a soft bend: the whole stroke thickens, the light parts most.](images/before-after-soft.png)
+![Before and after with a soft bend: the whole stroke thickens, the light parts most.](../../.gitbook/assets/before-after-soft.png)
 
-Use a stroke whose pressure goes from light to heavy and back, so every part of the curve shows. The reference uses one from [Stroke Corpus](https://github.com/TheSevenPens/StrokeCorpus) (credited on [Pressure curves](README.md#testing-without-a-pen)). The painter spec puts the same idea inside its brush settings panel, drawn with the brush's own engine.
+Use a stroke whose pressure goes from light to heavy and back, so every part of the curve shows. The reference uses one from [Stroke Corpus](https://github.com/TheSevenPens/StrokeCorpus) (credited on [Pressure curves](./#testing-without-a-pen)). The painter spec puts the same idea inside its brush settings panel, drawn with the brush's own engine.
 
 **Also offer a place to draw with the pen,** and mark the pen's current pressure on the plot as a dot (input, output). Artists tune a dead zone by seeing where their light strokes actually land. That dot shows the present moment; a graph of pressure over time is a diagnostic and belongs in a tester, not here ([Editing the curve](../../build-a-pen-web-app/painter/3-pressure-and-smoothing.md#editing-the-curve)).
 
@@ -61,7 +64,7 @@ Use a stroke whose pressure goes from light to heavy and back, so every part of 
 
 ## Whose curve is it?
 
-Say clearly whether the curve belongs to the **app** (every brush) or to **one brush**, and if both exist, that they combine. The [Part 2 painter](../../build-a-pen-web-app/painter/README.md) gives each brush its own curve, and switching brushes brings that brush's curve back, both on the plot and in what it paints. The tablet driver may have its own curve too, applied before any of these ([Curves stack](README.md#where-the-curve-sits)).
+Say clearly whether the curve belongs to the **app** (every brush) or to **one brush**, and if both exist, that they combine. The [Part 2 painter](../../build-a-pen-web-app/painter/) gives each brush its own curve, and switching brushes brings that brush's curve back, both on the plot and in what it paints. The tablet driver may have its own curve too, applied before any of these ([Curves stack](./#where-the-curve-sits)).
 
 ## Checks
 

@@ -1,5 +1,8 @@
 ---
-description: Pressure curves the artist shapes freely - control points joined by straight lines or a smooth monotone curve, and Bezier curves with handles - including how to evaluate them and keep them from going backwards.
+description: >-
+  Pressure curves the artist shapes freely - control points joined by straight
+  lines or a smooth monotone curve, and Bezier curves with handles - including
+  how to evaluate them and keep them from going
 ---
 
 # Point and Bezier curves
@@ -31,7 +34,7 @@ Easy to build and to predict, and the corners are visible on the plot. The corne
 
 ### A smooth curve through the points, without overshoot
 
-A smooth curve through points is usually a cubic per gap, with a slope chosen at each point. The obvious slope, the average of the two neighbouring straight lines, has a problem: between two points at the same height, the curve can bulge above them. On a pressure curve, a bulge means pressing harder gives *less* output for a moment.
+A smooth curve through points is usually a cubic per gap, with a slope chosen at each point. The obvious slope, the average of the two neighbouring straight lines, has a problem: between two points at the same height, the curve can bulge above them. On a pressure curve, a bulge means pressing harder gives _less_ output for a moment.
 
 The **monotone cubic** (Fritsch and Carlson, 1980) chooses the slopes so that never happens:
 
@@ -41,7 +44,7 @@ The **monotone cubic** (Fritsch and Carlson, 1980) chooses the slopes so that ne
 
 The result passes through every point, is smooth, and between two points never goes above the higher or below the lower. Check C5 puts two points at the same height (60%) and confirms the curve between them stays at exactly 60%; the fault test, with plain averaged slopes, bulges above it.
 
-![A points curve with four points, joined smoothly. The first point is at 10%, making a dead zone.](images/editor-points.png)
+![A points curve with four points, joined smoothly. The first point is at 10%, making a dead zone.](../../.gitbook/assets/editor-points.png)
 
 ## Bezier curves
 
@@ -105,7 +108,7 @@ WebPressureExplorer has both, per anchor. The reference has one switch for the w
 
 A few named starting shapes save artists from building common curves by hand. The reference's: **Linear** (straight), **Soft**, **Firm**, **S-curve**, **Dead zone** and **Light touch** (full output from 75%). WebPressureExplorer's list is similar. Adobe Fresco offers "standard settings as presets" next to editable nodes ([Adobe](https://helpx.adobe.com/si/fresco/using/pressure-curve.html)).
 
-![A Bezier curve with three anchors and their handles.](images/editor-bezier.png)
+![A Bezier curve with three anchors and their handles.](../../.gitbook/assets/editor-bezier.png)
 
 ## The inverse
 

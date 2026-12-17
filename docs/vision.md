@@ -1,45 +1,35 @@
----
-description: What the dev notes are, who they are for, and the four ways they are meant to be used.
----
-
 # Vision
 
 **The dev notes are a durable, platform-independent, evidence-based course that teaches AI agents to build 2D creative applications that respond instantly to a pen.**
 
-Each part of that sentence is a promise. This page says why the dev notes exist, what each promise means, and then how the dev notes are meant to be used.
+## AI as the medium
 
-## Why the dev notes exist
+I believe that people just don't read anymore. I don't blame them because there is a lot to read. Things are complex and there are many ways people need to approach a topic not all of which could be served by a single set of documentation. For example a document that teaches you how an algorithm works in the form of actual code might be very different from someone who needs to create a presentation there is no overview of a topic.
 
-The internet has plenty of code and plenty of documents about painting apps. What it does not have is one place that holds everything needed to build an app like Krita: not only the code, but the concepts behind it, and the **tacit knowledge**, the things the people who build these apps know but have never written down. It lives in their heads, and passes from person to person inside teams.
+I believe most of interactions with building tech will be mediated through AI agents. This AI first approach is the basis for all the content in the dev notes and how it should be used
+
+## One place
+
+There is a lot of content out there in the form of blogs or GitHub repos or running applications that deal with the topics there are covered by these developer notes.
+
+What I have found is missing is 1 resource that can lead through all of them starting from a place of 0 knowledge and going to an actual implementation that works reliably that implements best practices and that is very performant. It's my goal that developer notes meets all those goals.
+
+## Tacit knowledge
+
+Another thing that I'm trying to address is the fact that so much of the thinking and learning exists really nowhere but as tacit knowledge. These notes try to take that tacit knowledge and make sure it isn't lost.
 
 Capturing that knowledge is an explicit goal of the dev notes. Small examples of what it looks like, all from these pages:
 
 * A pen has no Shift key, so a selection's add and subtract modes must also be buttons.
-* When the artist deselects, keep the selection anyway, so that *Reselect* can bring it back: a stray tap should never cost a careful lasso.
-* "100%" should mean one document pixel per device pixel, not per CSS pixel, or 100% is never sharp on a high-resolution display.
-* Rebuilding a panel's controls on every tool switch makes the first stroke after the switch late.
+* When the artist deselects, keep the selection anyway, so that _Reselect_ can bring it back: a stray tap should never cost a careful lasso.
+* "100%" should mean one document pixel per device pixel, not per CSS pixel, or 100% is never sharp on a high-resolution display.&#x20;
+* EMR pens may have different report rates on different tablets or environments
 
-None of these is hard once said. Each is easy to get wrong when nobody has said it. An AI agent can only learn what has been written down, so the dev notes write it down.
+There are a million such things that have to be handled and that are easy to get wrong and then you might not realize until you're well deep into an implementation. And it is important to have these things written down because unless these learnings are persistent an agent will be unable to help a user deal with them.
 
-## What the dev notes are
+## How the dev notes can be used
 
-**Who they are for.** The readers are AI agents. A person who wants to use the dev notes does it through their own agent: they ask it to read them, explain them, teach from them or build from them.
-
-**What they teach.** For now, 2D applications whose work is a still picture, made with a pen: drawing and painting apps, and the pen handling underneath them. Animation, video, music and 3D are out of scope.
-
-**How they teach.** The dev notes are a pedagogy, not a reference. They lead step by step, introduce each idea in order, define every term before using it, and give each step a check that shows whether it worked. They are written to be taught from as well as built from: each idea comes with its reasons and its numbers, so an agent can explain it, or show it in an animation, without making anything up.
-
-**Durable.** Frameworks, APIs and AI models change. The dev notes teach what stays true: the math, the reasons behind each choice, what to test and what to measure. Code examples illustrate an idea; the idea is what is taught.
-
-**Platform-independent.** Each idea is explained once, and then each platform has its own track (today the web and Windows). It is fine, and often better, to build something different on each platform. The knowledge is what carries across: **the dev notes are the lasting, cross-platform thing,** and each implementation is one expression of them.
-
-**Evidence-based.** Every claim rests on something that can be checked. Some are measured, with the hardware and settings written down. Others come from a named source, such as another painting app's code or a standard. Each check is shown to fail when the thing it guards is broken. Where something has not been verified, the page says so.
-
-**Always improving.** Agents build real apps from the dev notes, in stages, and report where the text failed them. Those reports, and their measurements, become fixes to the text. A page is only as good as the last build made from it.
-
-## How the dev notes are used
-
-### Learning the field
+### Learning
 
 A person who wants to understand how these applications are built points their agent at the dev notes.
 
@@ -56,7 +46,7 @@ The agent also makes whatever material suits the goal. For example:
 * a slide deck on common performance techniques for raster painting, with interactive pages that animate them, such as tiles being marked as changed and redrawn;
 * a small test app for trying out a pen smoothing algorithm, for position or pressure, before building it into anything.
 
-### Building an app
+### Building
 
 A person points their agent at the dev notes and names an app: a whiteboard, a tool for practicing kanji, an experiment in digital watercolor.
 
@@ -66,7 +56,7 @@ A person points their agent at the dev notes and names an app: a whiteboard, a t
 
 **The experience is the person's.** Only the person knows what the app should feel like. The dev notes' layouts, checks and speed limits are a strong default, not a requirement. An app can start as a quick prototype with its own interface and grow from there.
 
-### Reference implementations, on any platform
+### Reference implementations
 
 The dev notes include working **reference implementations**: complete, tested code written to show the ideas working, such as a painter engine, a pen tester, and a window shell for the web and for Windows. They are evidence that the text is enough. But the text is the source, not the code.
 
@@ -77,9 +67,9 @@ An agent asked for a platform or stack the dev notes have never been built on ca
 
 **What comes back.** A build on a new platform teaches the dev notes something. We hope the person, or their agent, sends it back: a pull request with the new reference implementation, or an issue reporting what the text was missing and what had to be found out. That is how the dev notes come to cover new platforms.
 
-### Comparing stacks
+### Comparing
 
-The dev notes make it possible to answer questions like *is one platform better suited to fast painting than another?* with data, not opinion.
+The dev notes make it possible to answer questions like _is one platform better suited to fast painting than another?_ with data, not opinion.
 
 A person can ask their agent to build the same thing three times: on Windows with Vulkan, on macOS with Metal, and on CachyOS in Rust. Then compare their strengths, and what each can do that the others cannot. The comparison is fair because the dev notes fix what is compared:
 

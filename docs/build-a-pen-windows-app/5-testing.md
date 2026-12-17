@@ -1,5 +1,8 @@
 ---
-description: Testing for the Windows track - the web references' checks ported to xUnit by ID, faults put back to prove the checks can fail, the app's --selftest and --replay, Avalonia.Headless UI tests, pen input without a person through replay and injection, display scales without touching the user's settings, and what is left for a real pen.
+description: >-
+  Testing for the Windows track - the web references' checks ported to xUnit by
+  ID, faults put back to prove the checks can fail, the app's --selftest and
+  --replay, Avalonia.Headless UI tests, pen input
 ---
 
 # Testing
@@ -10,17 +13,17 @@ The agent works on Seven's Windows PC, at his desktop. That decides most of this
 
 ## What runs where
 
-| Kind | Where | Needs | Runs |
-| --- | --- | --- | --- |
-| The core's checks | `Pen.Core.Tests`, `Pen.Interaction.Tests` (xUnit) | Nothing: no window, no pen | Every build |
-| Faults put back | The same tests, built with faults switched on | Nothing | Every stage, before it is done |
-| UI checks | `Pen.App.Tests` with `Avalonia.Headless` | No real window | Every build |
-| The app's self-test | `Pen.App.StageN.exe --selftest` | A real window, visible, on the desktop | Every stage, while Seven is not drawing |
-| Replay | `--replay recording` | A real window | Every stage |
-| Speed | `--bench`: [the benchmark](../painting-app-ui/shell-spec/benchmark.md)'s runner, supplied with [the shell](reference-shell/README.md#the-benchmark), which replays its recorded strokes into the canvas host and writes one result file | A real window, Release build | One trial at the end of each stage; five for the speed gate |
-| Injected pen | The self-test, through `InjectSyntheticPointerInput` | A real window, in front | Every stage, while Seven is not using the mouse |
-| [Basic drawing acceptance](basic-drawing-acceptance.md) | The ordinary Release executable, no flags, mouse and injected pen through Windows | A real window, in front | From the first drawable stage, before every speed trial, and on the final build |
-| Real pen | Seven, with a checklist | A tablet | At the end of each stage; the first physical stroke on the default API before a stage is called ready |
+| Kind                                                    | Where                                                                                                                                                                                                                          | Needs                                  | Runs                                                                                                  |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| The core's checks                                       | `Pen.Core.Tests`, `Pen.Interaction.Tests` (xUnit)                                                                                                                                                                              | Nothing: no window, no pen             | Every build                                                                                           |
+| Faults put back                                         | The same tests, built with faults switched on                                                                                                                                                                                  | Nothing                                | Every stage, before it is done                                                                        |
+| UI checks                                               | `Pen.App.Tests` with `Avalonia.Headless`                                                                                                                                                                                       | No real window                         | Every build                                                                                           |
+| The app's self-test                                     | `Pen.App.StageN.exe --selftest`                                                                                                                                                                                                | A real window, visible, on the desktop | Every stage, while Seven is not drawing                                                               |
+| Replay                                                  | `--replay recording`                                                                                                                                                                                                           | A real window                          | Every stage                                                                                           |
+| Speed                                                   | `--bench`: [the benchmark](../painting-app-ui/shell-spec/benchmark.md)'s runner, supplied with [the shell](reference-shell/#the-benchmark), which replays its recorded strokes into the canvas host and writes one result file | A real window, Release build           | One trial at the end of each stage; five for the speed gate                                           |
+| Injected pen                                            | The self-test, through `InjectSyntheticPointerInput`                                                                                                                                                                           | A real window, in front                | Every stage, while Seven is not using the mouse                                                       |
+| [Basic drawing acceptance](basic-drawing-acceptance.md) | The ordinary Release executable, no flags, mouse and injected pen through Windows                                                                                                                                              | A real window, in front                | From the first drawable stage, before every speed trial, and on the final build                       |
+| Real pen                                                | Seven, with a checklist                                                                                                                                                                                                        | A tablet                               | At the end of each stage; the first physical stroke on the default API before a stage is called ready |
 
 `tools/run-checks.ps1` runs the first five rows (and the sixth with `-Inject`) and writes one report.
 
@@ -28,11 +31,11 @@ The agent works on Seven's Windows PC, at his desktop. That decides most of this
 
 Checks are run by what changed ([Implementation order](../build-a-pen-web-app/specs/implementation-order.md#which-checks-to-run-when)). In the second Windows run, 175 of 289 minutes went to checks and qualification, most of it to full benchmark repeats. Make every stage and workload runnable on its own, at three levels:
 
-| Level | About | When | What |
-| --- | --- | --- | --- |
-| **Quick** | 15 to 30 s | After ordinary changes | The tests for what changed, and BD1 of [basic drawing acceptance](basic-drawing-acceptance.md) |
-| **Stage** | 2 to 5 min | At milestones and at the end of a stage | The stage's checks, all of basic drawing acceptance, and one short speed trial of the stage's workloads |
-| **Full** | 40 to 50 min | The speed gate and final qualification | Everything, as [Final qualification](../build-a-pen-web-app/specs/implementation-order.md#final-qualification) says |
+| Level     | About        | When                                    | What                                                                                                                |
+| --------- | ------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Quick** | 15 to 30 s   | After ordinary changes                  | The tests for what changed, and BD1 of [basic drawing acceptance](basic-drawing-acceptance.md)                      |
+| **Stage** | 2 to 5 min   | At milestones and at the end of a stage | The stage's checks, all of basic drawing acceptance, and one short speed trial of the stage's workloads             |
+| **Full**  | 40 to 50 min | The speed gate and final qualification  | Everything, as [Final qualification](../build-a-pen-web-app/specs/implementation-order.md#final-qualification) says |
 
 Run short diagnostics (sustained drawing, hover, idle) before committing to the full level. **A result can be reused** only when the code, the dependencies and the environment it covers are unchanged; record those with each result. When it is not clear whether a change touched them, run again. The limits are the same at every level.
 
@@ -46,7 +49,7 @@ Each web reference has checks that are the specification of its part of the core
 * **Same numbers, not "close enough".** Where a web check compares bytes, compare bytes. Where it has a tolerance, use that tolerance. If a .NET result differs from the web reference's by more, that is a finding: report it, do not widen the limit.
 * **The web reference as an oracle.** Where a reference can print its result for an input (pixels of a dab, a fitted curve, an encoded file), generate those outputs once with Node, store them in `tests/golden/`, and compare. This catches the places where C# and JavaScript arithmetic differ: integer division, rounding of `.5`, `Math.round` against `Math.Round` (which rounds `.5` to even by default), float against double.
 * **Scale as a parameter.** Checks that involve the display (V1 to V8 of [The surface and the display](1-surface-and-display.md)) are `[Theory]` tests over **the Windows track's scales: 1, 1.25, 1.5, 1.75, 2, 2.25 and 3**. This is the one list, for every page and stage of the track: it adds 2.25 (a common laptop setting, and the scale of the first Windows run's machine) to the web guide's six. Report arithmetic tests at these scales separately from real-window results, which run only at the machine's own scale.
-* **Account for every ID.** Start from [the check manifest](checks/README.md), which lists every ID with its page, its reference test and its faults. Keep a table, in the repository, with one row per check ID: the test that checks it, the assertion, the scales it runs at, the fault that must make it fail, and, if it does not apply on Windows, why. A count of test methods proves nothing, because one method can check several IDs; the table is what shows that every ID is covered once.
+* **Account for every ID.** Start from [the check manifest](checks/), which lists every ID with its page, its reference test and its faults. Keep a table, in the repository, with one row per check ID: the test that checks it, the assertion, the scales it runs at, the fault that must make it fail, and, if it does not apply on Windows, why. A count of test methods proves nothing, because one method can check several IDs; the table is what shows that every ID is covered once.
 
 ### Putting faults back
 

@@ -1,8 +1,11 @@
 ---
-description: The Windows track's surface and display - the document in memory on the CPU as the core pages say, shown one device pixel per pixel through an Avalonia control, display scaling and RenderScaling, tiles uploaded to the GPU, the view's transform and resampling, and the checks that catch a blurred or magnified canvas.
+description: >-
+  The Windows track's surface and display - the document in memory on the CPU as
+  the core pages say, shown one device pixel per pixel through an Avalonia
+  control, display scaling and RenderScaling, tile
 ---
 
-# Surface and display
+# The surface and the display
 
 > **Replaces** Layer 1's implementation and [Layer 3: Display and coordinates](../build-a-pen-web-app/3-display.md), and the implementation half of Part 2's [The view](../build-a-pen-web-app/painter/1-view.md). **Read first:** [Layer 1: Surface](../build-a-pen-web-app/1-surface.md) and [The view](../build-a-pen-web-app/painter/1-view.md) for the ideas, and the Avalonia section of [Build a Scribble app: framework deltas](../build-a-scribble-app/framework-deltas.md#avalonia).
 
@@ -10,7 +13,7 @@ The web guide's first rule is **own your pixels**: keep the picture in memory yo
 
 ## Two kinds of pixels on Windows
 
-* A **device pixel** is one dot of the display. The pen's position from WinPenKit is in device pixels of the desktop (it calls them *physical screen pixels*).
+* A **device pixel** is one dot of the display. The pen's position from WinPenKit is in device pixels of the desktop (it calls them _physical screen pixels_).
 * A **device-independent pixel** (DIP) is 1/96 inch at the display's scale setting. Windows lets people enlarge everything to 125%, 150%, 225% and so on; at 150%, one DIP is 1.5 device pixels. Avalonia lays out every control in DIPs, as the browser lays out in CSS pixels.
 
 The ratio is **`TopLevel.RenderScaling`**: device pixels per DIP for the window, the Windows equivalent of `devicePixelRatio`. It can change while the app runs, when the window moves to a monitor with another scale or the person changes the setting, so **read it when you use it**, never once at startup, and react to `TopLevel.ScalingChanged`.
@@ -21,12 +24,12 @@ The app must be **per-monitor DPI aware** (Windows calls it Per-Monitor V2). Ava
 
 A pen point passes through four coordinate spaces on its way into the document, and all four are plain numbers, so mixing two of them up produces no error, only a mark in the wrong place. Learn them before the code:
 
-| Space | Unit | Origin | Who uses it |
-| --- | --- | --- | --- |
-| **Desktop pixels** | device pixels | the top-left corner of the main monitor (other monitors can be at negative positions) | WinPenKit's `DesktopX`, `DesktopY` |
-| **DIPs** | device-independent pixels | the window's client area (or a control's own corner) | Avalonia's layout: `Bounds`, `TranslatePoint`, drawing in `Render` |
-| **Bitmap pixels** | device pixels | the canvas control's top-left corner | The tile bitmaps on screen, and the view's maths in `Pen.Interaction` |
-| **Document pixels** | pixels of the painting | the document's top-left corner | `Pen.Core`: layers, dabs, undo |
+| Space               | Unit                      | Origin                                                                                | Who uses it                                                           |
+| ------------------- | ------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| **Desktop pixels**  | device pixels             | the top-left corner of the main monitor (other monitors can be at negative positions) | WinPenKit's `DesktopX`, `DesktopY`                                    |
+| **DIPs**            | device-independent pixels | the window's client area (or a control's own corner)                                  | Avalonia's layout: `Bounds`, `TranslatePoint`, drawing in `Render`    |
+| **Bitmap pixels**   | device pixels             | the canvas control's top-left corner                                                  | The tile bitmaps on screen, and the view's maths in `Pen.Interaction` |
+| **Document pixels** | pixels of the painting    | the document's top-left corner                                                        | `Pen.Core`: layers, dabs, undo                                        |
 
 A worked example at 225% (`RenderScaling` 2.25). The window's client area starts at desktop pixel (400, 300); the canvas control's corner is 240 DIPs from the client area's left edge and 40 DIPs from its top; the view is at 100%, with the document's corner 20 device pixels right of and 10 below the canvas's corner. The pen is at desktop (1000.5, 500.25):
 
@@ -47,16 +50,16 @@ The document is the core's: layers of 8-bit premultiplied RGBA in `Pen.Core`, ti
 The canvas is a custom Avalonia control (a class derived from `Control`) that fills the space between the docks and draws the composited picture in its `Render` method. Three things must be true, and each has caught a real app:
 
 1. **The picture is held in device pixels, not DIPs.** A bitmap sized from the control's `Bounds` alone has one pixel per DIP, and Avalonia magnifies it to fill the control: at 225% the canvas shows 44% of the display's resolution. This is exactly the fault WinPenKit's `Scribble.Avalonia` shipped with, and the strokes still looked acceptable to a person. Size from `Bounds × RenderScaling`, rounded up.
-2. **Each bitmap is drawn into a rectangle whose size is given explicitly in DIPs.** Create the bitmaps at the ordinary 96 DPI, and when drawing, give `DrawImage` the bitmap's whole pixel rectangle as the source and a destination of **its pixel size divided by `RenderScaling`, once**. A 144-pixel-wide tile at 225% is drawn 64 DIPs wide, so its 144 pixels land on 144 device pixels:
+2.  **Each bitmap is drawn into a rectangle whose size is given explicitly in DIPs.** Create the bitmaps at the ordinary 96 DPI, and when drawing, give `DrawImage` the bitmap's whole pixel rectangle as the source and a destination of **its pixel size divided by `RenderScaling`, once**. A 144-pixel-wide tile at 225% is drawn 64 DIPs wide, so its 144 pixels land on 144 device pixels:
 
-   ```csharp
-   double s = topLevel.RenderScaling;
-   var bmp = new WriteableBitmap(new PixelSize(256, 256), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
-   // in Render(DrawingContext ctx), for a tile whose corner is at (bx, by) bitmap pixels:
-   ctx.DrawImage(bmp, new Rect(0, 0, 256, 256), new Rect(bx / s, by / s, 256 / s, 256 / s));
-   ```
+    ```csharp
+    double s = topLevel.RenderScaling;
+    var bmp = new WriteableBitmap(new PixelSize(256, 256), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+    // in Render(DrawingContext ctx), for a tile whose corner is at (bx, by) bitmap pixels:
+    ctx.DrawImage(bmp, new Rect(0, 0, 256, 256), new Rect(bx / s, by / s, 256 / s, 256 / s));
+    ```
 
-   **Do not rely on a bitmap's declared DPI to size it.** An earlier version of this page said to create each bitmap at `96 × RenderScaling` DPI and let Avalonia size it from that. In the first Windows run (Avalonia 12.1.2, 225%, [devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)) that passed the layout and alignment checks, yet V9 found 30,749 wrong pixels on the screen and WS5 found neither marker; drawing 96-DPI bitmaps into explicit DIP rectangles brought both to zero. Only the screen checks caught it, so keep them, and draw a one-pixel colored border at both edges of the picture while checking: a missing or doubled border is the quickest sign of a scale applied twice or not at all.
+    **Do not rely on a bitmap's declared DPI to size it.** An earlier version of this page said to create each bitmap at `96 × RenderScaling` DPI and let Avalonia size it from that. In the first Windows run (Avalonia 12.1.2, 225%, [devnotes #115](https://github.com/TheSevenPens/devnotes/issues/115)) that passed the layout and alignment checks, yet V9 found 30,749 wrong pixels on the screen and WS5 found neither marker; drawing 96-DPI bitmaps into explicit DIP rectangles brought both to zero. Only the screen checks caught it, so keep them, and draw a one-pixel colored border at both edges of the picture while checking: a missing or doubled border is the quickest sign of a scale applied twice or not at all.
 3. **It lands on whole device pixels.** If the canvas control's top-left corner falls on a fractional device pixel (a dock 285.5 DIPs wide at 125%), every pixel is resampled between two and the picture softens, while sizes and coordinates all still measure correct. Lay out the docks in widths that are whole device pixels at the current scale, or offset the drawing by the fraction.
 
 **Byte order.** The core stores RGBA; Avalonia's fastest format on Windows is BGRA (`Bgra8888`), premultiplied. Swap red and blue when copying a tile out of the core. That is cheap; doing it for the whole document every frame is not.
@@ -92,14 +95,14 @@ The view's maths is the core's: [The view](../build-a-pen-web-app/painter/1-view
 
 The view's checks V1 to V13 apply as they are, with "screen" meaning device pixels. Run V1 to V8 as unit tests of `Pen.Interaction` at each of [the track's display scales](5-testing.md#the-core-checks-ported-by-id) (1, 1.25, 1.5, 1.75, 2, 2.25 and 3), passing the scale as a number: they need no window. These are added for Windows, after WinPenKit's self-test ([SELF-TEST.md](https://github.com/TheSevenPens/WinPenKit/blob/main/Docs/SELF-TEST.md)), whose check names they keep:
 
-| Check | What it tests | Catches |
-| --- | --- | --- |
-| WS1 (`L0.dpi-awareness`) | The process is Per-Monitor V2 aware | Coordinates from Windows that do not match the pen's |
-| WS2 (`L0.window-placement`) | The window lies inside its monitor's work area, at startup and after a scale change | Pen input silently lost under the taskbar |
-| WS3 (`L1.surface-physical`) | The canvas bitmap (or the tile grid's visible area) is `ceil(Bounds × RenderScaling)` device pixels | A canvas in DIPs, magnified |
-| WS4 (`L1.surface-alignment`) | The canvas's top-left corner is on a whole device pixel, in both x and y | Everything resampled between pixels |
+| Check                            | What it tests                                                                                                              | Catches                                                                               |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| WS1 (`L0.dpi-awareness`)         | The process is Per-Monitor V2 aware                                                                                        | Coordinates from Windows that do not match the pen's                                  |
+| WS2 (`L0.window-placement`)      | The window lies inside its monitor's work area, at startup and after a scale change                                        | Pen input silently lost under the taskbar                                             |
+| WS3 (`L1.surface-physical`)      | The canvas bitmap (or the tile grid's visible area) is `ceil(Bounds × RenderScaling)` device pixels                        | A canvas in DIPs, magnified                                                           |
+| WS4 (`L1.surface-alignment`)     | The canvas's top-left corner is on a whole device pixel, in both x and y                                                   | Everything resampled between pixels                                                   |
 | WS5 (`L1.presentation-sampling`) | Two marks drawn a known number of document pixels apart, at 100%, appear that many device pixels apart in a screen capture | Any magnification between the bitmap and the screen, including ones no property shows |
-| V9, for Windows | A 300 × 200 picture at 100% covers exactly 300 × 200 device pixels in a screen capture, unchanged | Anything that rescales on the way |
+| V9, for Windows                  | A 300 × 200 picture at 100% covers exactly 300 × 200 device pixels in a screen capture, unchanged                          | Anything that rescales on the way                                                     |
 
 WS5 and V9 read the real screen, so they need the window visible and on top, and they must wait until Windows has finished animating the window open (two captures that agree). WinPenKit's `PresentationProbe` does this measurement; the app may use it ([Testing](5-testing.md#the-apps-self-test-and-replay)).
 

@@ -1,38 +1,41 @@
 ---
-description: How a layer stack behaves as an artist changes it - identity, visibility, locks, alpha lock, opacity and blend modes, the paper, adjustment layers and groups - with an operation table, a panel wireframe and a tested model with known pixels.
+description: >-
+  How a layer stack behaves as an artist changes it - identity, visibility,
+  locks, alpha lock, opacity and blend modes, the paper, adjustment layers and
+  groups - with an operation table, a panel wirefra
 ---
 
 # Layer management
 
 [Layers, eraser and undo](../build-a-pen-web-app/painter/2-layers-and-undo.md) in the pen web app guide covers how layers are **stored and drawn**: memory, the stroke mask, compositing, a real eraser, undo. This page covers how a layer stack **behaves** as the artist changes it: what each operation does in each state, the panel that controls it, and the richer kinds of layer (adjustment layers, groups) that real painting apps have.
 
-Every rule here is checked by a small [layer stack model](layer-stack-reference/README.md): a plain JavaScript module with no user interface, and 11 checks with pixels worked out by hand. Read it with this page; the rules carry over unchanged to a full-size app.
+Every rule here is checked by a small [layer stack model](layer-stack-reference/): a plain JavaScript module with no user interface, and 11 checks with pixels worked out by hand. Read it with this page; the rules carry over unchanged to a full-size app.
 
 ## Start with an example
 
-The artist paints on a layer called *Ink*, duplicates it, drags the copy below *Ink*, then erases part of the copy.
+The artist paints on a layer called _Ink_, duplicates it, drags the copy below _Ink_, then erases part of the copy.
 
-| After | Stack, top first | Selected | What the artist sees |
-| --- | --- | --- | --- |
-| Paint on Ink | Ink | Ink | The paint |
-| Duplicate | Ink copy, Ink | Ink copy | No change: the copy is identical and on top |
-| Drag the copy below | Ink, Ink copy | Ink copy | No change: *Ink* now covers the copy |
-| Erase on the copy | Ink, Ink copy | Ink copy | **No change**, because *Ink* is on top and still has its paint. Hide *Ink* to see the erased copy |
+| After               | Stack, top first | Selected | What the artist sees                                                                              |
+| ------------------- | ---------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| Paint on Ink        | Ink              | Ink      | The paint                                                                                         |
+| Duplicate           | Ink copy, Ink    | Ink copy | No change: the copy is identical and on top                                                       |
+| Drag the copy below | Ink, Ink copy    | Ink copy | No change: _Ink_ now covers the copy                                                              |
+| Erase on the copy   | Ink, Ink copy    | Ink copy | **No change**, because _Ink_ is on top and still has its paint. Hide _Ink_ to see the erased copy |
 
 Every undo must step back exactly one row, and every redo forward one, restoring the stack order, every pixel and the selection (check LM1).
 
-**Layers need stable identities.** Give every layer an id when it is made, and never reuse or change it. Names change (renaming), and positions change (dragging), so neither can identify a layer. History steps should hold the layer itself, or its id, never "the third layer". A history that records every structural change exactly could look layers up by position and still work, but one structural change left out of the history (or recorded slightly wrong) makes every older step hit the wrong layer. Check LM2 paints on *A*, moves *A* above *B*, then undoes and redoes both; its fault test, where moving is left out of the history, fails it.
+**Layers need stable identities.** Give every layer an id when it is made, and never reuse or change it. Names change (renaming), and positions change (dragging), so neither can identify a layer. History steps should hold the layer itself, or its id, never "the third layer". A history that records every structural change exactly could look layers up by position and still work, but one structural change left out of the history (or recorded slightly wrong) makes every older step hit the wrong layer. Check LM2 paints on _A_, moves _A_ above _B_, then undoes and redoes both; its fault test, where moving is left out of the history, fails it.
 
 ## What each operation does
 
-| Operation | Normal layer | Hidden layer | Locked layer | Alpha-locked layer |
-| --- | --- | --- | --- | --- |
-| Paint | Paints | **Refused**, with a message | **Refused**, with a message | Changes color only where there is paint; alpha unchanged |
-| Erase | Removes paint | Refused | Refused | **Nothing**: erasing would change alpha |
-| Clear | Empties the layer | Refused | Refused | Refused (it would change alpha) |
-| Rename, reorder, opacity, blend mode | Yes | Yes | Yes (they do not change its pixels) | Yes |
-| Show or hide, lock or unlock | Yes | Yes | Yes | Yes |
-| Delete | Yes | Yes | Yes (in this model; some apps refuse) | Yes |
+| Operation                            | Normal layer      | Hidden layer                | Locked layer                          | Alpha-locked layer                                       |
+| ------------------------------------ | ----------------- | --------------------------- | ------------------------------------- | -------------------------------------------------------- |
+| Paint                                | Paints            | **Refused**, with a message | **Refused**, with a message           | Changes color only where there is paint; alpha unchanged |
+| Erase                                | Removes paint     | Refused                     | Refused                               | **Nothing**: erasing would change alpha                  |
+| Clear                                | Empties the layer | Refused                     | Refused                               | Refused (it would change alpha)                          |
+| Rename, reorder, opacity, blend mode | Yes               | Yes                         | Yes (they do not change its pixels)   | Yes                                                      |
+| Show or hide, lock or unlock         | Yes               | Yes                         | Yes                                   | Yes                                                      |
+| Delete                               | Yes               | Yes                         | Yes (in this model; some apps refuse) | Yes                                                      |
 
 * **Refused edits change nothing and add nothing to the history,** and the app says why next to the canvas, highlighting the layer ("Sketch is locked"). The artist should never have to wonder whether the pen stopped working (check LM3).
 * **Why refuse painting on a hidden layer?** Because the artist cannot see what they are doing. Some apps allow it; refusing is the safer default.
@@ -54,13 +57,13 @@ Every undo must step back exactly one row, and every redo forward one, restoring
 * **Every mode** a painting app usually has, with worked values, how they work on 8-bit layers, and sRGB against linear light: [Blend modes and color](../build-a-pen-web-app/painter-depth/5-blend-modes-and-colour.md). Groups, clipping and masks in a full-size engine: [Groups, clipping and masks](../build-a-pen-web-app/painter-depth/6-groups-clipping-and-masks.md).
 * **Three modes, with known pixels** (check LM8):
 
-| Mode | B(Cb, Cs) | 50% grey on opaque red | At 50% layer opacity | On a transparent backdrop |
-| --- | --- | --- | --- | --- |
-| Normal | Cs | (0.5, 0.5, 0.5) | (0.75, 0.25, 0.25) | Grey |
-| Multiply | Cb × Cs | (0.5, 0, 0) | (0.75, 0, 0) | Grey |
-| Screen | Cb + Cs − Cb × Cs | (1, 0.5, 0.5) | | Grey |
+| Mode     | B(Cb, Cs)         | 50% grey on opaque red | At 50% layer opacity | On a transparent backdrop |
+| -------- | ----------------- | ---------------------- | -------------------- | ------------------------- |
+| Normal   | Cs                | (0.5, 0.5, 0.5)        | (0.75, 0.25, 0.25)   | Grey                      |
+| Multiply | Cb × Cs           | (0.5, 0, 0)            | (0.75, 0, 0)         | Grey                      |
+| Screen   | Cb + Cs − Cb × Cs | (1, 0.5, 0.5)          |                      | Grey                      |
 
-  The last column is why step 1 has the `(1 − αb)` term: on an empty area, a blend mode has nothing to blend with, and the layer simply shows its own color. Leaving that term out makes a multiply layer turn black wherever nothing is under it; the fault test for LM8 does exactly that.
+The last column is why step 1 has the `(1 − αb)` term: on an empty area, a blend mode has nothing to blend with, and the layer simply shows its own color. Leaving that term out makes a multiply layer turn black wherever nothing is under it; the fault test for LM8 does exactly that.
 
 ## The paper
 
@@ -88,7 +91,7 @@ An imported image becomes a **new layer**, above the current one, in one undo st
 
 ## Adjustment layers
 
-An **adjustment layer** holds no pixels. It changes everything **below** it: invert, brightness, hue, levels. Moving it up or down the stack changes what it affects; hiding it or setting its strength to 0 restores the picture exactly, because the layers below were never changed. The model has one, *invert*: placed between two layers, it turns the red layer below cyan and leaves the blue layer above it blue (LM9). Note that "below" includes the paper, unless the adjustment is inside a group.
+An **adjustment layer** holds no pixels. It changes everything **below** it: invert, brightness, hue, levels. Moving it up or down the stack changes what it affects; hiding it or setting its strength to 0 restores the picture exactly, because the layers below were never changed. The model has one, _invert_: placed between two layers, it turns the red layer below cyan and leaves the blue layer above it blue (LM9). Note that "below" includes the paper, unless the adjustment is inside a group.
 
 ## Groups
 
@@ -97,11 +100,12 @@ A **group** holds layers (and other groups), making the stack a tree.
 * **Moving in and out of groups** is reordering into a different parent. A group cannot be moved inside itself or one of its own children (LM11).
 * **Collapsing** a group in the panel only hides its rows; it never changes the picture (LM5).
 * **Deleting a group deletes its contents.** "Ungroup" is a separate command that keeps the contents. One undo of a delete restores the whole subtree: order, pixels, names, visibility, locks, opacity, blend modes and the selection (LM6).
-* **Isolated or pass-through.** This decides what the group's opacity and blend mode mean:
-  * **Isolated:** the group's children are composed together first, as a separate picture, and the result is put on the layers below once, with the group's opacity and blend mode. An adjustment inside affects only the group's own content.
-  * **Pass-through:** the children go straight onto the layers below, as if the group were not there; the group is just for organising. An adjustment inside affects everything below.
+*   **Isolated or pass-through.** This decides what the group's opacity and blend mode mean:
 
-  Where it shows: two overlapping opaque black shapes in a group at 50%, on white paper. Isolated, the overlap is grey 0.5, the same as the rest: the group's 50% applies once. Each child at 50% instead (or pass-through), the overlap is 1 − 0.5 × 0.5 = 75% black, so 0.25 (check LM7). Photoshop's default for groups is pass-through; isolated is what most people expect when they lower a group's opacity. Decide, show it, and let the artist change it.
+    * **Isolated:** the group's children are composed together first, as a separate picture, and the result is put on the layers below once, with the group's opacity and blend mode. An adjustment inside affects only the group's own content.
+    * **Pass-through:** the children go straight onto the layers below, as if the group were not there; the group is just for organising. An adjustment inside affects everything below.
+
+    Where it shows: two overlapping opaque black shapes in a group at 50%, on white paper. Isolated, the overlap is grey 0.5, the same as the rest: the group's 50% applies once. Each child at 50% instead (or pass-through), the overlap is 1 − 0.5 × 0.5 = 75% black, so 0.25 (check LM7). Photoshop's default for groups is pass-through; isolated is what most people expect when they lower a group's opacity. Decide, show it, and let the artist change it.
 
 ## The panel
 
@@ -120,7 +124,7 @@ A **group** holds layers (and other groups), making the stack a tree.
 └────────────────────────────────────────────────────────────┘
 ```
 
-The blend mode, clip and opacity of the selected layer sit **above** the list, so they stay in the same place however long the list grows; *Painting on* (layer or mask) sits at the bottom. In the guide's app the Layers panel has the whole right-hand dock to itself ([The app shell](app-shell.md#the-layout)), so the list has room.
+The blend mode, clip and opacity of the selected layer sit **above** the list, so they stay in the same place however long the list grows; _Painting on_ (layer or mask) sits at the bottom. In the guide's app the Layers panel has the whole right-hand dock to itself ([The app shell](app-shell.md#the-layout)), so the list has room.
 
 * **Top of the list is the top of the stack.** The selected row is clearly highlighted.
 * **Each row:** a grip to drag (≡), visibility, lock, alpha lock, a thumbnail, the name, the blend mode and opacity. Indent group contents, with a triangle to collapse.
@@ -134,20 +138,20 @@ The blend mode, clip and opacity of the selected layer sit **above** the list, s
 
 **Right-click a layer** (the pen's barrel button, or press and hold under Windows Ink) for a menu of what can be done to it. The layer under the pen becomes the selected layer first, so the menu always acts on the layer it was opened on, and the panel shows which. Every item is also in the `Layer` menu or on a button: the menu is a shortcut, not the only way. Items that do not apply are left out or shown disabled with the reason in the tooltip.
 
-| Group | Items | From stage |
-| --- | --- | --- |
-| The layer itself | Rename…, Duplicate, **Merge Down** (Ctrl+E) | 2B (Merge Down: 3A) |
-| Flags | Clip to Layer Below, Alpha Lock, Hide or Show, Lock or Unlock; Isolated Group for a group | 2B (clip: 3A); Reference Layer: 5A |
-| Masks and kinds | Add Layer Mask, or Edit, Disable or Enable, Apply Mask; Wrap in New Group | 3A; Rasterize Vector Layer: 5A |
-| Destructive | Clear Layer (Delete), Delete | 2B |
+| Group            | Items                                                                                     | From stage                         |
+| ---------------- | ----------------------------------------------------------------------------------------- | ---------------------------------- |
+| The layer itself | Rename…, Duplicate, **Merge Down** (Ctrl+E)                                               | 2B (Merge Down: 3A)                |
+| Flags            | Clip to Layer Below, Alpha Lock, Hide or Show, Lock or Unlock; Isolated Group for a group | 2B (clip: 3A); Reference Layer: 5A |
+| Masks and kinds  | Add Layer Mask, or Edit, Disable or Enable, Apply Mask; Wrap in New Group                 | 3A; Rasterize Vector Layer: 5A     |
+| Destructive      | Clear Layer (Delete), Delete                                                              | 2B                                 |
 
-![The layer menu in the Gemini build, opened by right-clicking the top layer.](images/layer-menu.png)
+![The layer menu in the Gemini build, opened by right-clicking the top layer.](../.gitbook/assets/layer-menu.png)
 
 Rename edits the name in place, as double-clicking does (Enter accepts, Escape cancels). The menu floats above everything and stays inside the window ([The app shell](app-shell.md#rules-that-keep-the-canvas-still)).
 
 ### Merge Down
 
-*Merge Down* puts the selected layer into the one below it, as one undo step, and the layer below stays selected. What it does depends on the two layers:
+_Merge Down_ puts the selected layer into the one below it, as one undo step, and the layer below stays selected. What it does depends on the two layers:
 
 * **A paint layer, or a vector layer onto a paint layer:** the upper layer is composited onto the lower exactly as it shows on screen, with its opacity, blend mode, mask and clipping, then removed. The result must look exactly as before the merge.
 * **A vector layer onto a vector layer,** when the upper one is at Normal, full opacity, unclipped and without a mask: its strokes are added to the lower layer's strokes, and stay editable. Otherwise the lower layer is rasterized first, then the upper composited onto it.
@@ -156,6 +160,7 @@ Rename edits the name in place, as double-clicking does (Enter accepts, Escape c
 **When the picture cannot be kept exactly.** A layer's blend mode mixes it with **everything** below it, not only with the layer it merges into. Merged, it can mix only with that one layer. So where the lower layer is not fully opaque, a blend mode that depends on the backdrop (every mode but Normal) gives a different color after the merge. A Multiply layer over a half-transparent lower layer was also darkening the paper; merged, it can darken only the lower layer's own paint. No merge can keep that, because the paper is in neither layer.
 
 So Merge Down is defined as the two layers on their own:
+
 1. Take the lower layer's pixels, with its own opacity and mask applied.
 2. Composite the upper layer onto them, with its opacity, blend mode, mask and clipping, as if the two were alone in an isolated group.
 3. The result replaces the lower layer, at 100% opacity, with no mask, keeping the lower layer's blend mode.
@@ -166,18 +171,18 @@ It is **refused, with the reason shown next to the canvas**, when: the selected 
 
 ## Checks
 
-| Check | What it tests |
-| --- | --- |
-| LM1 | The worked example: undo and redo restore the exact stack, pixels and selection at every step |
-| LM2 | History follows layers by identity after a move |
-| LM3 | Hidden and locked layers (including through a group) refuse paint and clear, say why, add no history |
-| LM4 | Alpha lock recolors without changing alpha 0, 0.5 or 1; erasing does nothing |
-| LM5 | Group visibility keeps each child's own flag; collapsing changes nothing |
-| LM6 | Deleting a nested group and one undo restore everything |
-| LM7 | Isolated group opacity applies once (0.5); per child or pass-through gives 0.25 |
-| LM8 | Normal, multiply and screen give the pixels in the table; on transparent, the layer's own color |
-| LM9 | An adjustment changes only what is below it; hidden, the picture is restored; inside an isolated group it stays inside |
-| LM10 | Transparent export: empty transparent, 40% black 40% opaque, painted white opaque white |
-| LM11 | A group cannot be moved inside itself |
+| Check | What it tests                                                                                                          |
+| ----- | ---------------------------------------------------------------------------------------------------------------------- |
+| LM1   | The worked example: undo and redo restore the exact stack, pixels and selection at every step                          |
+| LM2   | History follows layers by identity after a move                                                                        |
+| LM3   | Hidden and locked layers (including through a group) refuse paint and clear, say why, add no history                   |
+| LM4   | Alpha lock recolors without changing alpha 0, 0.5 or 1; erasing does nothing                                           |
+| LM5   | Group visibility keeps each child's own flag; collapsing changes nothing                                               |
+| LM6   | Deleting a nested group and one undo restore everything                                                                |
+| LM7   | Isolated group opacity applies once (0.5); per child or pass-through gives 0.25                                        |
+| LM8   | Normal, multiply and screen give the pixels in the table; on transparent, the layer's own color                        |
+| LM9   | An adjustment changes only what is below it; hidden, the picture is restored; inside an isolated group it stays inside |
+| LM10  | Transparent export: empty transparent, 40% black 40% opaque, painted white opaque white                                |
+| LM11  | A group cannot be moved inside itself                                                                                  |
 
-Run them with `node test.mjs` in [the model's folder](layer-stack-reference/README.md); `node check-faults.mjs` puts 11 known mistakes back one at a time, and each fails its check. The [painter reference](../build-a-pen-web-app/reference-painter/README.md) implements the parts Part 2 needs (opacity, visibility, add, delete, undo); the stage 2 spec asks agents to build the panel described here.
+Run them with `node test.mjs` in [the model's folder](layer-stack-reference/); `node check-faults.mjs` puts 11 known mistakes back one at a time, and each fails its check. The [painter reference](../build-a-pen-web-app/reference-painter/) implements the parts Part 2 needs (opacity, visibility, add, delete, undo); the stage 2 spec asks agents to build the panel described here.

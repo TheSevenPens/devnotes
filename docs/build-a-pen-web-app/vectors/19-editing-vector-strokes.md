@@ -1,5 +1,8 @@
 ---
-description: Part 5, page 19. Editing vector strokes - shapes as ordinary strokes, selecting and restyling strokes, moving, adding and deleting control points, changing line width, Connect by dragging and by choosing the two ends with every mark kept, Simplify that keeps smooth lines smooth, rasterizing, and filling up to the vector path.
+description: >-
+  Part 5, page 19. Editing vector strokes - shapes as ordinary strokes,
+  selecting and restyling strokes, moving, adding and deleting control points,
+  changing line width, Connect by dragging and by choos
 ---
 
 # 19. Editing vector strokes
@@ -22,7 +25,7 @@ Pressure for a shape is the brush's at full pressure, unless the tool offers a t
 
 **The object tool** picks a stroke by its centre line: the nearest within a few screen pixels of the pen, and a drag selects every stroke its rectangle or lasso touches. With strokes selected:
 
-* **Move, scale, rotate** apply the transform to every anchor and handle: exact, and redrawn sharp at the new size. Scale the brush size with them, or not, as a setting (Clip Studio Paint's *Scale ratio of line width*). The dab distances of page 17 scale with the stroke. Recorded marks (engine 2) move with it: each mark's position is transformed, its angle turned with it, its size scaled when line widths scale; a non-uniform scale lays the marks again along the whole stroke, since the spacing no longer fits (the Mac run).
+* **Move, scale, rotate** apply the transform to every anchor and handle: exact, and redrawn sharp at the new size. Scale the brush size with them, or not, as a setting (Clip Studio Paint's _Scale ratio of line width_). The dab distances of page 17 scale with the stroke. Recorded marks (engine 2) move with it: each mark's position is transformed, its angle turned with it, its size scaled when line widths scale; a non-uniform scale lays the marks again along the whole stroke, since the spacing no longer fits (the Mac run).
 * **Restyle**: change color, opacity, size or brush for the selected strokes. Each is drawn again with the new settings and its own seed; a texture keeps its grain. With recorded marks: a new size scales every mark's size in proportion and lays them again at the new spacing; a new tip lays them out afresh, as if drawn along the line with the new brush.
 * **Delete**, **copy** and **paste**, as strokes.
 
@@ -34,17 +37,17 @@ The **control point tool** shows the anchors and handles of the stroke under the
 * **Add an anchor** on the line: cut the segment there exactly ([page 17](17-vector-layers.md#cutting-a-stroke-exactly)); the line does not move.
 * **Delete an anchor:** refit its two segments as one, through the line they made, within the fitting tolerance.
 * **Switch corner:** a smooth anchor becomes a corner (its handles move independently), or back.
-* **Line width at a point:** change the pressure at an anchor (Clip Studio Paint's *Adjust line width*), to thin an end or thicken a curve: drag up on the anchor to thicken, down to thin. With recorded marks, the marks of its two segments are scaled by new pressure ÷ old pressure (VS15). Keep it separate from the pen's own pressure if the brush uses pressure for more than size.
+* **Line width at a point:** change the pressure at an anchor (Clip Studio Paint's _Adjust line width_), to thin an end or thicken a curve: drag up on the anchor to thicken, down to thin. With recorded marks, the marks of its two segments are scaled by new pressure ÷ old pressure (VS15). Keep it separate from the pen's own pressure if the brush uses pressure for more than size.
 
 ## Connect
 
 Inkers break lines by accident, or draw one line in two strokes, and need to join them. **Connect** joins the ends of two strokes with a short straight segment into one stroke, which takes the first stroke's brush, color and seed. Two ends of the same stroke close it into a shape (check ED1). **Both strokes keep every mark where it was** (with engine 1 strokes, the dabs they had); only the new segment gets marks, laid along it at the brush's spacing, their size going from one end's to the other's (check ED6). The reference's first version laid the whole joined stroke out afresh, which shuffled the grain of a scattered line. Offer Connect two ways:
 
 * **By dragging,** as Clip Studio Paint does: start on one end and lift on another. Make it work like this, which is what finally worked for Seven on the Cintiq in the Mac run:
-  * **A mode of its own** (*Drag to connect*, a button in the control point tool's options), not part of moving anchors. In the first version, dragging an end in the ordinary edit mode only moved it, and Seven took that for a failed join.
+  * **A mode of its own** (_Drag to connect_, a button in the control point tool's options), not part of moving anchors. In the first version, dragging an end in the ordinary edit mode only moved it, and Seven took that for a failed join.
   * **Show the ends** as dots while the mode is on, and while dragging, **ring the target** (the end under the pen, other than the one the drag began on) and snap the preview line to it. Lift on the ring to join; lift anywhere else and nothing is joined, with a message saying why ("lift over another end when the ring turns green").
   * **The reach is in screen pixels** (the Mac run uses 14, divided by the zoom for document pixels), so ends are as easy to hit at every zoom (check ED8).
-* **By choosing the two ends:** with the control point tool's *Tap two ends*, tap both end anchors (they stay highlighted, with a count "1 of 2"), then *Connect selected ends*. Zoom in for ends very close together.
+* **By choosing the two ends:** with the control point tool's _Tap two ends_, tap both end anchors (they stay highlighted, with a count "1 of 2"), then _Connect selected ends_. Zoom in for ends very close together.
 
 **The second is essential, not a nicety.** Where many lines end close together (hair, grass, a hatched shadow), the end nearest the gesture is often not the one the artist meant, and the gesture joins the wrong pair (check ED2 builds exactly that case). Choosing the ends removes the guessing. Neither way may move the strokes being joined: the joined stroke passes through both exactly, whichever direction each was drawn in (ED2).
 
@@ -52,8 +55,8 @@ Inkers break lines by accident, or draw one line in two strokes, and need to joi
 
 Apps join two ends in one of two ways, and the guide's app uses the first:
 
-* **Add a segment.** Both ends stay exactly where they are, and a short straight segment joins them. Clip Studio Paint does this (Seven checked, 14 December 2026), and so does Krita's *join*. Nothing the artist drew moves.
-* **Meld the ends.** The two end points become one point, halfway between them, with both handles kept. Krita calls this *merge*. There is no extra segment, but both lines move a little at their ends.
+* **Add a segment.** Both ends stay exactly where they are, and a short straight segment joins them. Clip Studio Paint does this (Seven checked, 14 December 2026), and so does Krita's _join_. Nothing the artist drew moves.
+* **Meld the ends.** The two end points become one point, halfway between them, with both handles kept. Krita calls this _merge_. There is no extra segment, but both lines move a little at their ends.
 
 Say which one the app does. An app could offer both. Whichever it does, pressure goes straight from one end's pressure to the other's across the new segment, and the rest of both strokes keeps its pressure where it was on the paper (check ED5).
 
@@ -72,15 +75,15 @@ A freehand stroke fitted tightly can still have more anchors than an artist want
 
 **Rasterize** (built in 5A, since selections need it) turns a vector layer into a pixel layer with exactly the picture it had: its pixels are already drawn at the document's resolution ([page 17](17-vector-layers.md#two-kinds-of-vector-layer)), so it is a copy, and one undo step. Artists use it before painting effects over lines that need no more editing.
 
-The other way, **tracing** pixels into vector strokes (Clip Studio Paint's *Convert layer* to vector), also exists in some apps, but is little used for painting work, and is not planned here.
+The other way, **tracing** pixels into vector strokes (Clip Studio Paint's _Convert layer_ to vector), also exists in some apps, but is little used for painting work, and is not planned here.
 
 ## Fill up to the vector path
 
-Flat colors go on a pixel layer under the lines. With the lines on a vector layer, the fill bucket can stop at **the lines' centre lines** instead of their ink. Clip Studio Paint calls this *Fill up to vector path*:
+Flat colors go on a pixel layer under the lines. With the lines on a vector layer, the fill bucket can stop at **the lines' centre lines** instead of their ink. Clip Studio Paint calls this _Fill up to vector path_:
 
-![Left: a raster fill stopping at the ink of an ellipse drawn with a scattered brush leaks out through the gaps and covers the whole picture. Right: filling up to the vector path fills the inside, up to the centre line, and nowhere else.](images/fill-to-vector-path.png)
+![Left: a raster fill stopping at the ink of an ellipse drawn with a scattered brush leaks out through the gaps and covers the whole picture. Right: filling up to the vector path fills the inside, up to the centre line, and nowhere else.](../../.gitbook/assets/fill-to-vector-path.png)
 
-* **No leaks through gaps in the ink.** A textured or scattered brush leaves gaps a pixel fill pours through; the centre line has none (check ED4). Lines meant to close must still meet, as centre lines (or within the bucket's *close gap*, [page 13](../painter-depth/13-fill.md)).
+* **No leaks through gaps in the ink.** A textured or scattered brush leaves gaps a pixel fill pours through; the centre line has none (check ED4). Lines meant to close must still meet, as centre lines (or within the bucket's _close gap_, [page 13](../painter-depth/13-fill.md)).
 * **No halo.** The fill goes right up to the centre line, under the solid middle of the ink; the soft edge of the ink lies over color, not over paper.
 
 How:
@@ -95,18 +98,18 @@ The vector layers the bucket looks at are its **reference**, as for the eraser's
 
 ## Checks
 
-From the [vectors reference](../reference-vectors/README.md):
+From the [vectors reference](../reference-vectors/):
 
-| Check | What it tests | Catches |
-| --- | --- | --- |
-| ED1 | An ellipse within 0.03% of its radius; a rectangle's corners; connecting a line's ends closes it | Wrong handle lengths |
-| ED2 | In a crowd of ends, the gesture can join the wrong pair; choosing the ends joins exactly those; all four pairings, in either order, join the same line; a stroke's own ends close it; the input never changes | Connect that ignores which ends were chosen; a self-join left open |
-| ED3 | Simplify: half the anchors or fewer, the line within the tolerance measured both ways (original to simplified, and back), the original untouched | Simplify that changes nothing, or covers only part of the line |
-| ED4 | Under scattered ink full of gaps, the fill covers the inside up to the centre line and nothing more | Fills that spread diagonally through the wall |
-| ED5 | Pressure stays where it was on the paper: after reverse, cut and Connect at 20 places to 0.001, after Simplify to 0.05; across a Connect it goes straight from end to end | Edits that lose or flatten pressure |
-| ED6 | Connect keeps every mark of both strokes, in all four pairings and for engine 1 strokes; only the new segment gets marks, at the brush's spacing, sizes graded from end to end; closing a stroke keeps its marks | Connect that lays the joined stroke out afresh |
-| ED7 | Simplify on a wave with tight bends: fewer anchors, no corners, handles lined up at every anchor; a real corner kept; a closed stroke stays closed, its seam smooth; scatter kept | Corners in smooth lines; a closed shape opened |
-| ED8 | Connect by dragging: the target is the end under the pen within 14 screen pixels at every zoom; never the end the drag began on; lifting away joins nothing | A reach in document pixels; a drag that joins an end to itself, or guesses |
+| Check | What it tests                                                                                                                                                                                                    | Catches                                                                    |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| ED1   | An ellipse within 0.03% of its radius; a rectangle's corners; connecting a line's ends closes it                                                                                                                 | Wrong handle lengths                                                       |
+| ED2   | In a crowd of ends, the gesture can join the wrong pair; choosing the ends joins exactly those; all four pairings, in either order, join the same line; a stroke's own ends close it; the input never changes    | Connect that ignores which ends were chosen; a self-join left open         |
+| ED3   | Simplify: half the anchors or fewer, the line within the tolerance measured both ways (original to simplified, and back), the original untouched                                                                 | Simplify that changes nothing, or covers only part of the line             |
+| ED4   | Under scattered ink full of gaps, the fill covers the inside up to the centre line and nothing more                                                                                                              | Fills that spread diagonally through the wall                              |
+| ED5   | Pressure stays where it was on the paper: after reverse, cut and Connect at 20 places to 0.001, after Simplify to 0.05; across a Connect it goes straight from end to end                                        | Edits that lose or flatten pressure                                        |
+| ED6   | Connect keeps every mark of both strokes, in all four pairings and for engine 1 strokes; only the new segment gets marks, at the brush's spacing, sizes graded from end to end; closing a stroke keeps its marks | Connect that lays the joined stroke out afresh                             |
+| ED7   | Simplify on a wave with tight bends: fewer anchors, no corners, handles lined up at every anchor; a real corner kept; a closed stroke stays closed, its seam smooth; scatter kept                                | Corners in smooth lines; a closed shape opened                             |
+| ED8   | Connect by dragging: the target is the end under the pen within 14 screen pixels at every zoom; never the end the drag began on; lifting away joins nothing                                                      | A reach in document pixels; a drag that joins an end to itself, or guesses |
 
 ## Things that go wrong
 

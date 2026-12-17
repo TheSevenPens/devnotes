@@ -1,5 +1,8 @@
 ---
-description: Three brushes that each test something different (a hard round brush, an airbrush that can build up while the pen is still, a tilt pencil with paper grain), the basic tools (color, eyedropper, shortcuts, PNG export), and the real-pen test that ends Part 2.
+description: >-
+  Three brushes that each test something different (a hard round brush, an
+  airbrush that can build up while the pen is still, a tilt pencil with paper
+  grain), the basic tools (color, eyedropper, shortcu
 ---
 
 # 4. Brushes and tools
@@ -10,11 +13,11 @@ Part 1's brush engine had one brush with options. The painter has three, chosen 
 
 ## Three brushes
 
-| Brush | What it does | What it tests |
-| --- | --- | --- |
-| **Round** | Hard, anti-aliased round dabs; size follows pressure | The baseline: spacing, the curve, taper, minimum width ([page 3](3-pressure-and-smoothing.md)) |
-| **Airbrush** | Large soft dabs that build up; optionally also while the pen is still | Ink without pen events: a clock |
-| **Pencil** | Small elliptical dabs shaped by tilt, with a paper grain | Tilt through the view ([page 1](1-view.md#tilt-and-rotation-through-the-view)), and texture fixed to the document |
+| Brush        | What it does                                                          | What it tests                                                                                                     |
+| ------------ | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Round**    | Hard, anti-aliased round dabs; size follows pressure                  | The baseline: spacing, the curve, taper, minimum width ([page 3](3-pressure-and-smoothing.md))                    |
+| **Airbrush** | Large soft dabs that build up; optionally also while the pen is still | Ink without pen events: a clock                                                                                   |
+| **Pencil**   | Small elliptical dabs shaped by tilt, with a paper grain              | Tilt through the view ([page 1](1-view.md#tilt-and-rotation-through-the-view)), and texture fixed to the document |
 
 All three use Part 1's dab placement: dabs spaced by distance, with the leftover distance carried from one sample to the next ([Layer 5](../5-brush-engine.md)). They write into the stroke mask ([page 2](2-layers-and-undo.md#the-stroke-is-a-mask-not-a-layer)).
 
@@ -44,7 +47,7 @@ Check T2 tests the ellipse (stretched along the tilt, round when upright); V8 on
 
 ## Each brush keeps its own settings
 
-Size, opacity, minimum width, taper, the **pressure curve** ([Editing the curve](3-pressure-and-smoothing.md#editing-the-curve)) and **smoothing**, for position and for pressure ([Smoothing belongs to the brush](3-pressure-and-smoothing.md#smoothing-belongs-to-the-brush)), belong to each brush. Switching brushes brings that brush's settings back, both on screen and in what it paints. Flow, spray rate and *spray while held still* belong only to the airbrush, and grain only to the pencil; show only the controls that apply to the chosen brush. Color and the view are shared by all brushes. These settings are preferences: Undo does not touch them.
+Size, opacity, minimum width, taper, the **pressure curve** ([Editing the curve](3-pressure-and-smoothing.md#editing-the-curve)) and **smoothing**, for position and for pressure ([Smoothing belongs to the brush](3-pressure-and-smoothing.md#smoothing-belongs-to-the-brush)), belong to each brush. Switching brushes brings that brush's settings back, both on screen and in what it paints. Flow, spray rate and _spray while held still_ belong only to the airbrush, and grain only to the pencil; show only the controls that apply to the chosen brush. Color and the view are shared by all brushes. These settings are preferences: Undo does not touch them.
 
 ## Hardness
 
@@ -59,16 +62,16 @@ One way: coverage 1 out to `hardness × radius`, then a smooth fall (for example
 
 **Anti-aliasing** softens the edge of a stroke: pixels the brush only partly covers get partial paint, so the edge looks smooth instead of stair-stepped. Artists also need to turn it **off**. With it off, every pixel is painted fully or not at all: a 1 px brush places one exact pixel, which pixel art needs and which testing needs (a check of an exact color is only possible on a whole pixel).
 
-Clip Studio Paint has four levels, *None*, *Weak*, *Middle* and *Strong*, on its pens and brushes ([its manual](https://help.clip-studio.com/en-us/manual_en/810_subtools/A.htm)); some of its tools, such as fill and gradient, only switch it on or off. Its manual does not say how wide each level's edge is, so this guide defines its own:
+Clip Studio Paint has four levels, _None_, _Weak_, _Middle_ and _Strong_, on its pens and brushes ([its manual](https://help.clip-studio.com/en-us/manual_en/810_subtools/A.htm)); some of its tools, such as fill and gradient, only switch it on or off. Its manual does not say how wide each level's edge is, so this guide defines its own:
 
-| Level | The soft edge | In the reference |
-| --- | --- | --- |
-| None | None: a pixel is covered if its centre is inside the circle | width 0 |
-| Weak | Half a pixel | width 0.5 |
-| Medium (the default) | One pixel: the reference's round brush before this setting existed | width 1 |
-| Strong | Two pixels | width 2 |
+| Level                | The soft edge                                                      | In the reference |
+| -------------------- | ------------------------------------------------------------------ | ---------------- |
+| None                 | None: a pixel is covered if its centre is inside the circle        | width 0          |
+| Weak                 | Half a pixel                                                       | width 0.5        |
+| Medium (the default) | One pixel: the reference's round brush before this setting existed | width 1          |
+| Strong               | Two pixels                                                         | width 2          |
 
-The edge is centred on the circle's edge, so the brush keeps its size at every level. **Anti-aliasing is not hardness:** hardness (above) is a soft falloff *inside* the brush, for an airbrushed look; anti-aliasing is only how the very edge meets the pixel grid. A hard brush with anti-aliasing at None is the sharpest edge there is.
+The edge is centred on the circle's edge, so the brush keeps its size at every level. **Anti-aliasing is not hardness:** hardness (above) is a soft falloff _inside_ the brush, for an airbrushed look; anti-aliasing is only how the very edge meets the pixel grid. A hard brush with anti-aliasing at None is the sharpest edge there is.
 
 For small dabs, Medium can be done exactly: [Small dabs: coverage by area](../5-brush-engine.md#small-dabs-coverage-by-area) gives each pixel the true share of the disc. The stage 1 reference does this below 16 px (B13); the painter reference still uses the one-pixel ramp.
 
@@ -89,11 +92,11 @@ Keep it readable: a preview for a 300-pixel brush can scale the size down (and s
 
 Artists erase in different ways, and a painting app usually offers all three:
 
-| How | What it is for | What happens |
-| --- | --- | --- |
-| **The Eraser brush** | Switching to "an eraser", whatever brush was in use | A brush of its own, with its own size and curve. Changing them leaves the paint brushes alone |
-| **Erase with this brush** (a toggle) | Removing paint with the same texture and response as a paint brush, such as a grainy pencil eraser | The chosen brush keeps its shape, grain and curve, and removes paint instead of adding it |
-| **The pen's eraser end** | Turning the pen over | While it touches, the Eraser brush is used. The chosen brush and the toggle are unchanged, and the next stroke with the tip paints as before |
+| How                                  | What it is for                                                                                     | What happens                                                                                                                                 |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The Eraser brush**                 | Switching to "an eraser", whatever brush was in use                                                | A brush of its own, with its own size and curve. Changing them leaves the paint brushes alone                                                |
+| **Erase with this brush** (a toggle) | Removing paint with the same texture and response as a paint brush, such as a grainy pencil eraser | The chosen brush keeps its shape, grain and curve, and removes paint instead of adding it                                                    |
+| **The pen's eraser end**             | Turning the pen over                                                                               | While it touches, the Eraser brush is used. The chosen brush and the toggle are unchanged, and the next stroke with the tip paints as before |
 
 All three remove paint from the active layer ([A real eraser](2-layers-and-undo.md#a-real-eraser)), and each erasing stroke is one undo step. Always show whether the next stroke will paint or erase. The last row is this reference's choice for the eraser end; [Part 1](../6-live-input.md#tip-or-eraser) explains why every app has to decide it on purpose. Check T5 tests that the eraser end erases and leaves the chosen brush as it was.
 
@@ -109,38 +112,38 @@ All three remove paint from the active layer ([A real eraser](2-layers-and-undo.
 
 Part 2 adds two speed checks to [Performance](../performance.md):
 
-| Check | Measures | Reference, headless Chromium without a graphics card |
-| --- | --- | --- |
-| PF6 | Compositing a 256 × 256 region of three layers; committing a long diagonal stroke on 2048 × 2048 | 2.9 to 3.4 ms; 6 to 13 ms |
-| PF7 | That a small change of paint redraws only its own part of the view, and a change of view redraws all of it; with the times of each, with one read-back to force the drawing to finish | The rectangle redrawn is checked, not the times: with a graphics card, the read-back can cost more than the drawing, and the whole view came out faster on an RTX 3060 ([Check the structure](../performance.md#check-the-structure-and-report-the-time)). Report the times apart from the frame timings in the performance log |
-| PF8 | Every brush at its largest size on 4000 × 3000, fast, for 4 seconds; the pencil leaning 65°; a long end taper; the airbrush held still | `reference-painter/run-stress.mjs`; see [Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size) |
+| Check | Measures                                                                                                                                                                              | Reference, headless Chromium without a graphics card                                                                                                                                                                                                                                                                            |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PF6   | Compositing a 256 × 256 region of three layers; committing a long diagonal stroke on 2048 × 2048                                                                                      | 2.9 to 3.4 ms; 6 to 13 ms                                                                                                                                                                                                                                                                                                       |
+| PF7   | That a small change of paint redraws only its own part of the view, and a change of view redraws all of it; with the times of each, with one read-back to force the drawing to finish | The rectangle redrawn is checked, not the times: with a graphics card, the read-back can cost more than the drawing, and the whole view came out faster on an RTX 3060 ([Check the structure](../performance.md#check-the-structure-and-report-the-time)). Report the times apart from the frame timings in the performance log |
+| PF8   | Every brush at its largest size on 4000 × 3000, fast, for 4 seconds; the pencil leaning 65°; a long end taper; the airbrush held still                                                | `reference-painter/run-stress.mjs`; see [Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size)                                                                                                                                                                                                         |
 
 PF6 also checks that committing marks nothing for redisplay. The times are reported with loose limits, because the test machine has no graphics card. Measure your own app as [Performance](../performance.md) describes, on real hardware, at a high display scale and on a large document, and at the **largest** brush size as well as the default.
 
 ## Checks
 
-| Check | What it tests | Catches |
-| --- | --- | --- |
-| T1 | By default the airbrush adds nothing while held still; with *spray while held still* on, it builds up over 0.6 s of simulated time with no samples | Spraying by default; an airbrush that only paints when events arrive |
-| T2 | The pencil dab is stretched along the tilt (by more than 1.6×) and round when the pen is upright | A pencil that ignores how far the pen leans |
-| T3 | Alt + pen contact picks the exact color of the composite and paints nothing | No eyedropper, or one that paints too |
-| T4 | The exported PNG is the document's size and holds the document's pixels | Exporting the view, or a stale document canvas |
-| T5 | Round set to 10% to 80% and Pencil left straight: 5%, 45% and 80% pressure give Round widths of 0, 16 and 32 pixels (size 32), Pencil's curve is unchanged and Pencil still paints at 5%, and the eraser end erases without changing the chosen brush | One curve shared by all brushes; the eraser end switching brushes for good |
-| T6 | The curve editor's plot is square within one device pixel; the top node drags to 70%; the bottom node dragged past it stops 1% short; no ink and no undo step | A stretched plot; nodes that cross; an editor that paints |
+| Check | What it tests                                                                                                                                                                                                                                         | Catches                                                                    |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| T1    | By default the airbrush adds nothing while held still; with _spray while held still_ on, it builds up over 0.6 s of simulated time with no samples                                                                                                    | Spraying by default; an airbrush that only paints when events arrive       |
+| T2    | The pencil dab is stretched along the tilt (by more than 1.6×) and round when the pen is upright                                                                                                                                                      | A pencil that ignores how far the pen leans                                |
+| T3    | Alt + pen contact picks the exact color of the composite and paints nothing                                                                                                                                                                           | No eyedropper, or one that paints too                                      |
+| T4    | The exported PNG is the document's size and holds the document's pixels                                                                                                                                                                               | Exporting the view, or a stale document canvas                             |
+| T5    | Round set to 10% to 80% and Pencil left straight: 5%, 45% and 80% pressure give Round widths of 0, 16 and 32 pixels (size 32), Pencil's curve is unchanged and Pencil still paints at 5%, and the eraser end erases without changing the chosen brush | One curve shared by all brushes; the eraser end switching brushes for good |
+| T6    | The curve editor's plot is square within one device pixel; the top node drags to 70%; the bottom node dragged past it stops 1% short; no ink and no undo step                                                                                         | A stretched plot; nodes that cross; an editor that paints                  |
 
 ## Real-pen test (required)
 
 Like Part 1, Part 2 is not done until a person has used it with a real pen. The automated checks use script-made events and simulated time. Ask the person to do these, and report each as pass or fail with what they saw:
 
-| Step | Do | Pass |
-| --- | --- | --- |
-| RP1 | Draw at 100%, then zoom in with the wheel over a line | The point under the cursor stays put; at 200% and 400% the pixels are crisp squares |
-| RP2 | Rotate the view about 30° and flip it, then draw | The line appears exactly under the pen tip, in every view |
-| RP3 | With the pencil, lean the pen to the right, draw; rotate the view 90° and draw again leaning right | On screen both marks are stretched the same way relative to the pen |
-| RP4 | Set the brush's Smoothing to Basic at a high Amount and draw quick strokes; then try Pulled string | Lines are steadier, lag behind, and still end where the pen lifted; the string is drawn while drawing, and a tap still leaves a dot |
-| RP5 | Set a dead zone of about 0.1 and touch very lightly | No ink until the pen presses a little |
-| RP6 | Hold the airbrush still on the canvas for two seconds, first as it starts, then with *spray while held still* on | Nothing more builds up by default; with the setting on, paint keeps building up while the pen does not move |
-| RP7 | Paint on two layers, then erase on the top one with the eraser end | The lower layer shows through, not white |
-| RP8 | Draw ten strokes, undo all of them, redo all of them | Each undo removes exactly one stroke; redo puts them back |
-| RP9 | On a 4000 × 3000 document at a high display scale, draw long fast strokes, zoomed out and zoomed in, with each brush at its default size and at its largest, the pencil leaning hard | No visible lag or stutter, even after several seconds of drawing, and no pause when the pen lifts |
-| RP10 | Export a PNG and open it | It is the full document, at full size |
+| Step | Do                                                                                                                                                                                   | Pass                                                                                                                                |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| RP1  | Draw at 100%, then zoom in with the wheel over a line                                                                                                                                | The point under the cursor stays put; at 200% and 400% the pixels are crisp squares                                                 |
+| RP2  | Rotate the view about 30° and flip it, then draw                                                                                                                                     | The line appears exactly under the pen tip, in every view                                                                           |
+| RP3  | With the pencil, lean the pen to the right, draw; rotate the view 90° and draw again leaning right                                                                                   | On screen both marks are stretched the same way relative to the pen                                                                 |
+| RP4  | Set the brush's Smoothing to Basic at a high Amount and draw quick strokes; then try Pulled string                                                                                   | Lines are steadier, lag behind, and still end where the pen lifted; the string is drawn while drawing, and a tap still leaves a dot |
+| RP5  | Set a dead zone of about 0.1 and touch very lightly                                                                                                                                  | No ink until the pen presses a little                                                                                               |
+| RP6  | Hold the airbrush still on the canvas for two seconds, first as it starts, then with _spray while held still_ on                                                                     | Nothing more builds up by default; with the setting on, paint keeps building up while the pen does not move                         |
+| RP7  | Paint on two layers, then erase on the top one with the eraser end                                                                                                                   | The lower layer shows through, not white                                                                                            |
+| RP8  | Draw ten strokes, undo all of them, redo all of them                                                                                                                                 | Each undo removes exactly one stroke; redo puts them back                                                                           |
+| RP9  | On a 4000 × 3000 document at a high display scale, draw long fast strokes, zoomed out and zoomed in, with each brush at its default size and at its largest, the pencil leaning hard | No visible lag or stutter, even after several seconds of drawing, and no pause when the pen lifts                                   |
+| RP10 | Export a PNG and open it                                                                                                                                                             | It is the full document, at full size                                                                                               |

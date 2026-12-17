@@ -1,10 +1,13 @@
 ---
-description: Part 3, page 9. Brush dynamics - any pen input (pressure, tilt, twist, speed, random) driving any brush setting through its own curve, several inputs combined on one setting - brush tips that are images, turned by the stroke or the pen and filtered by size, and textures fixed to the document.
+description: >-
+  Part 3, page 9. Brush dynamics - any pen input (pressure, tilt, twist, speed,
+  random) driving any brush setting through its own curve, several inputs
+  combined on one setting - brush tips that are imag
 ---
 
 # 9. Brush dynamics, tips and textures
 
-> **Read alongside this page:** [Pressure curves](../../processing-pen-data/pressure-curves/README.md) (every pairing here has one), [1. The view](../painter/1-view.md#tilt-and-rotation-through-the-view) from Part 2 (tilt and twist through the view), and [4. Brushes and tools](../painter/4-brushes-and-tools.md) (the pencil's grain, which a texture generalises).
+> **Read alongside this page:** [Pressure curves](../../processing-pen-data/pressure-curves/) (every pairing here has one), [1. The view](../painter/1-view.md#tilt-and-rotation-through-the-view) from Part 2 (tilt and twist through the view), and [4. Brushes and tools](../painter/4-brushes-and-tools.md) (the pencil's grain, which a texture generalises).
 
 Part 2's brushes each used the pen in one fixed way: size follows pressure; the pencil stretches with tilt. Painting apps let the artist decide: opacity from pressure, angle from tilt, size from speed, a little randomness in scatter. This page describes that system, and two things that go with it: **tips** (a dab shaped by an image, not a circle) and **textures** (a pattern fixed to the paper).
 
@@ -14,14 +17,14 @@ The idea, used in one form or another by Krita, Clip Studio Paint and Procreate:
 
 **Inputs**, each a number from 0 to 1 measured for every dab:
 
-| Input | What it is |
-| --- | --- |
-| Pressure | As sent, after Part 2's pressure smoothing |
-| Tilt amount | 0 with the pen upright, 1 lying flat: `1 − altitude / 90°` |
+| Input          | What it is                                                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pressure       | As sent, after Part 2's pressure smoothing                                                                                                                   |
+| Tilt amount    | 0 with the pen upright, 1 lying flat: `1 − altitude / 90°`                                                                                                   |
 | Tilt direction | The direction the pen leans, turned into the document by the view ([page 1](../painter/1-view.md#tilt-and-rotation-through-the-view)), 0 to 1 for 0° to 360° |
-| Twist | The barrel's rotation, turned by the view the same way, 0 to 1 for 0° to 360°. Only some pens report it |
-| Speed | How fast the hand moves (below), 0 to 1 up to a set top speed |
-| Random | A new number for every dab, from a seeded generator (below) |
+| Twist          | The barrel's rotation, turned by the view the same way, 0 to 1 for 0° to 360°. Only some pens report it                                                      |
+| Speed          | How fast the hand moves (below), 0 to 1 up to a set top speed                                                                                                |
+| Random         | A new number for every dab, from a seeded generator (below)                                                                                                  |
 
 **Settings** an input can drive: size, opacity, flow, angle, scatter, and for smudge brushes, strength. For size, opacity, flow and strength, the setting is multiplied by `curve(input)`. For angle, `curve(input)` × 360° is added to the brush's own angle. For scatter, the dab moves sideways by up to the scatter amount.
 
@@ -29,18 +32,18 @@ The idea, used in one form or another by Krita, Clip Studio Paint and Procreate:
 
 ### Two inputs on one setting
 
-A brush often wants two inputs on the same setting: size from pressure *and* tilt, or opacity from pressure *and* speed. **Combine their curves first, then apply the result once.** Applying each pairing to the base setting in turn lets the last one silently win, and the first input does nothing.
+A brush often wants two inputs on the same setting: size from pressure _and_ tilt, or opacity from pressure _and_ speed. **Combine their curves first, then apply the result once.** Applying each pairing to the base setting in turn lets the last one silently win, and the first input does nothing.
 
-| Combine | Result for 0.5 and 0.5 | Use |
-| --- | --- | --- |
-| Multiply (the default) | 0.25 | Each input can only take away: full size needs full pressure *and* a flat pen |
-| Max | 0.5 | The strongest input wins |
-| Min | 0.5 | The weakest input wins |
-| Add (capped at 1) | 1 | Either input alone can reach full |
+| Combine                | Result for 0.5 and 0.5 | Use                                                                           |
+| ---------------------- | ---------------------- | ----------------------------------------------------------------------------- |
+| Multiply (the default) | 0.25                   | Each input can only take away: full size needs full pressure _and_ a flat pen |
+| Max                    | 0.5                    | The strongest input wins                                                      |
+| Min                    | 0.5                    | The weakest input wins                                                        |
+| Add (capped at 1)      | 1                      | Either input alone can reach full                                             |
 
-These are Krita's options, with multiply its default too (Krita also offers *difference*). Check DY5 puts pressure 0.5 and tilt amount 0.5 on a size of 32 and gets 8 multiplied, 16 with max and 32 with add.
+These are Krita's options, with multiply its default too (Krita also offers _difference_). Check DY5 puts pressure 0.5 and tilt amount 0.5 on a size of 32 and gets 8 multiplied, 16 with max and 32 with add.
 
-![Two strokes: a round tip whose size follows pressure, thin to thick to thin; and a flat chisel tip whose angle follows the pen's tilt direction, so the stroke is thick where it runs across the chisel and thin where it runs along it.](images/dynamics.png)
+![Two strokes: a round tip whose size follows pressure, thin to thick to thin; and a flat chisel tip whose angle follows the pen's tilt direction, so the stroke is thick where it runs across the chisel and thin where it runs along it.](../../.gitbook/assets/dynamics.png)
 
 ### Speed
 
@@ -68,22 +71,22 @@ A **texture** is a pattern fixed to the document: canvas weave, paper grain. Par
 
 * the texture stays put when the view is panned, zoomed or turned, as paper would;
 * it does not turn with the dab or the tip;
-* a light stroke catches only the texture's high points, and a heavy one fills it in, if the texture is applied to the coverage *before* pressure scales it, or with a threshold. Apps differ in how they do this; choose and write it down.
+* a light stroke catches only the texture's high points, and a heavy one fills it in, if the texture is applied to the coverage _before_ pressure scales it, or with a threshold. Apps differ in how they do this; choose and write it down.
 
 Compute textures into a table once, as Part 2's pencil grain is, and look them up per pixel ([Big brushes](../performance.md#big-brushes-the-worst-case-is-the-largest-size)).
 
 ## Checks
 
-From the [brushes reference](../reference-brushes/README.md):
+From the [brushes reference](../reference-brushes/):
 
-| Check | What it tests | Catches |
-| --- | --- | --- |
-| DY1 | Each pairing changes only its own setting, by its curve: sizes 0, 16 and 32; opacities 0, 0.25 and 0.5 | A pairing that replaces the setting instead of scaling it |
-| DY2 | Speed is 1000 px/s for 10 px every 10 ms, however the samples were grouped | Speed timed by frames |
-| DY3 | A chisel following tilt points the way the pen leans on screen, in a plain view and in one turned 90° and mirrored | Tilt direction not turned by the view |
-| DY4 | The random input repeats when a stroke is replayed | `Math.random()` |
-| DY5 | Pressure 0.5 and tilt 0.5 on size 32: 8 multiplied, 16 with max, 32 with add | Pairings on one setting applied in turn, so the last one wins |
-| TP1 | A one-texel grain tip at 1/8 size: from its mip level, coverage inside the dab averages about 0.5 with little spread; from level 0, it scatters between specks and gaps; at full size the two are identical | Tips always read at full resolution |
+| Check | What it tests                                                                                                                                                                                               | Catches                                                       |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| DY1   | Each pairing changes only its own setting, by its curve: sizes 0, 16 and 32; opacities 0, 0.25 and 0.5                                                                                                      | A pairing that replaces the setting instead of scaling it     |
+| DY2   | Speed is 1000 px/s for 10 px every 10 ms, however the samples were grouped                                                                                                                                  | Speed timed by frames                                         |
+| DY3   | A chisel following tilt points the way the pen leans on screen, in a plain view and in one turned 90° and mirrored                                                                                          | Tilt direction not turned by the view                         |
+| DY4   | The random input repeats when a stroke is replayed                                                                                                                                                          | `Math.random()`                                               |
+| DY5   | Pressure 0.5 and tilt 0.5 on size 32: 8 multiplied, 16 with max, 32 with add                                                                                                                                | Pairings on one setting applied in turn, so the last one wins |
+| TP1   | A one-texel grain tip at 1/8 size: from its mip level, coverage inside the dab averages about 0.5 with little spread; from level 0, it scatters between specks and gaps; at full size the two are identical | Tips always read at full resolution                           |
 
 ## Things that go wrong
 

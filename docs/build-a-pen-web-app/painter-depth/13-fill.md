@@ -1,5 +1,8 @@
 ---
-description: Part 3, page 13. The fill bucket - a flood fill on the current layer or all layers, tolerance, closing small gaps in lineart, expanding under anti-aliased edges, staying inside a selection, and filling a large document without recursion.
+description: >-
+  Part 3, page 13. The fill bucket - a flood fill on the current layer or all
+  layers, tolerance, closing small gaps in lineart, expanding under anti-aliased
+  edges, staying inside a selection, and fillin
 ---
 
 # 13. Fill
@@ -25,7 +28,7 @@ The textbook flood fill calls itself for each neighbour. Over a large area that 
 
 A fill that works on a test shape fails on real drawings in two ways, shown here on a ring of soft-edged lineart:
 
-![A ring of lineart. With a 3-pixel gap the fill leaks out and fills everything; with gap closing it stays inside. Without expanding, a pale halo of unfilled pixels lies inside the line; expanding by one pixel removes it.](images/fill.png)
+![A ring of lineart. With a 3-pixel gap the fill leaks out and fills everything; with gap closing it stays inside. Without expanding, a pale halo of unfilled pixels lies inside the line; expanding by one pixel removes it.](../../.gitbook/assets/fill.png)
 
 ### Gaps
 
@@ -35,13 +38,13 @@ Hand-drawn lines have small breaks, and a fill leaks through them and floods the
 2. Flood fill inside the thickened lines: the gap is now closed.
 3. Grow the result back by the same amount, onto fillable pixels only, so the fill reaches the real lines again.
 
-A ring with a 3-pixel gap leaks without it, and stays inside with gap closing at 4 (check FL2). The fill reaches a pixel or two into the gap itself; that is expected, and usually hidden by the line. Clip Studio Paint has a *close gap* setting, and other apps have similar ones; it is one of the first things artists look for in a bucket.
+A ring with a 3-pixel gap leaks without it, and stays inside with gap closing at 4 (check FL2). The fill reaches a pixel or two into the gap itself; that is expected, and usually hidden by the line. Clip Studio Paint has a _close gap_ setting, and other apps have similar ones; it is one of the first things artists look for in a bucket.
 
 ### Halos
 
 Anti-aliased lines have soft edges: pixels partly covered by the line, in between the line's color and the paper's. They do not match the paper within a small tolerance, so they are not filled, and a thin pale **halo** stays between the fill and the line (check FL3 counts 68 such pixels inside the test ring).
 
-**Expand** grows the fill by a pixel or two after it is found, under the line's soft edge, so the fill meets the solid part of the line. **Include the diagonal neighbours** in the first pixel of growth: along a curved line, many soft edge pixels touch the fill only at a corner, and growing to the four side neighbours only leaves a broken halo along every diagonal (the Gemini build found 88 such pixels on the test ring). For larger amounts, growing to everything within a circle of the radius, as page 11's *grow* does, is right. With the color on a layer under the lineart, the line covers the overlap, and the halo is gone. Raising the tolerance instead fills some of those pixels but also leaks into other areas; expanding is the better tool.
+**Expand** grows the fill by a pixel or two after it is found, under the line's soft edge, so the fill meets the solid part of the line. **Include the diagonal neighbours** in the first pixel of growth: along a curved line, many soft edge pixels touch the fill only at a corner, and growing to the four side neighbours only leaves a broken halo along every diagonal (the Gemini build found 88 such pixels on the test ring). For larger amounts, growing to everything within a circle of the radius, as page 11's _grow_ does, is right. With the color on a layer under the lineart, the line covers the overlap, and the halo is gone. Raising the tolerance instead fills some of those pixels but also leaks into other areas; expanding is the better tool.
 
 ## Speed
 
@@ -49,15 +52,15 @@ A fill runs once per tap, but on the whole document. Gap closing and expanding a
 
 ## Checks
 
-From the [selections reference](../reference-selections/README.md):
+From the [selections reference](../reference-selections/):
 
-| Check | What it tests | Catches |
-| --- | --- | --- |
-| FL1 | A closed ring fills its inside and nothing outside | Tolerance ignored |
-| FL2 | A ring with a 3 px gap leaks without gap closing, not with it at 4 | No gap closing |
-| FL3 | Without expanding, the line's soft edge leaves a halo; expanding by 1 removes it | Expand ignored |
-| FL4 | The fill stays inside a selection; a whole 4000 × 3000 document fills without recursion | Fills that ignore the selection; recursive fills |
-| FL5 | The same ring and tap moved by 63, 64 and 127 px and back towards the corner, with gap closing and expanding on: the same mask, pixel for pixel | Work done tile by tile that stops at tile edges |
+| Check | What it tests                                                                                                                                   | Catches                                          |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| FL1   | A closed ring fills its inside and nothing outside                                                                                              | Tolerance ignored                                |
+| FL2   | A ring with a 3 px gap leaks without gap closing, not with it at 4                                                                              | No gap closing                                   |
+| FL3   | Without expanding, the line's soft edge leaves a halo; expanding by 1 removes it                                                                | Expand ignored                                   |
+| FL4   | The fill stays inside a selection; a whole 4000 × 3000 document fills without recursion                                                         | Fills that ignore the selection; recursive fills |
+| FL5   | The same ring and tap moved by 63, 64 and 127 px and back towards the corner, with gap closing and expanding on: the same mask, pixel for pixel | Work done tile by tile that stops at tile edges  |
 
 ## Things that go wrong
 

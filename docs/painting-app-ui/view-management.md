@@ -1,10 +1,13 @@
 ---
-description: How artists expect to move around a painting - zoom steps that pass through 100%, fit and 1:1, rotation steps and reset, mirroring the view, keeping the picture put when panels change, and showing the view's state.
+description: >-
+  How artists expect to move around a painting - zoom steps that pass through
+  100%, fit and 1:1, rotation steps and reset, mirroring the view, keeping the
+  picture put when panels change, and showing the
 ---
 
 # View management
 
-[The view](../build-a-pen-web-app/painter/1-view.md) in the pen web app guide covers the mechanics of moving around a painting: the mapping from screen to picture, exact 100%, resampling, tilt through the view. This page covers the experience: the controls artists expect, the conventions they bring from other apps, and the small details that decide whether moving around feels predictable. Every behaviour described here is implemented and checked in the [painter reference](../build-a-pen-web-app/reference-painter/README.md) (checks V10 to V13, plus V1 to V9 from the view page).
+[The view](../build-a-pen-web-app/painter/1-view.md) in the pen web app guide covers the mechanics of moving around a painting: the mapping from screen to picture, exact 100%, resampling, tilt through the view. This page covers the experience: the controls artists expect, the conventions they bring from other apps, and the small details that decide whether moving around feels predictable. Every behaviour described here is implemented and checked in the [painter reference](../build-a-pen-web-app/reference-painter/) (checks V10 to V13, plus V1 to V9 from the view page).
 
 ## Zoom
 
@@ -17,10 +20,10 @@ Artists zoom two ways, and an app needs both:
 
 **Two jumps everyone expects:**
 
-| Jump | What it does | Shortcut in the reference |
-| --- | --- | --- |
-| **Fit** | The whole picture in the window, centred | Ctrl+0 |
-| **100%** (1:1, actual pixels) | One picture pixel per screen device pixel, about the centre ([What 100% means](../build-a-pen-web-app/painter/1-view.md#what-100-means)) | Ctrl+1 |
+| Jump                          | What it does                                                                                                                             | Shortcut in the reference |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| **Fit**                       | The whole picture in the window, centred                                                                                                 | Ctrl+0                    |
+| **100%** (1:1, actual pixels) | One picture pixel per screen device pixel, about the centre ([What 100% means](../build-a-pen-web-app/painter/1-view.md#what-100-means)) | Ctrl+1                    |
 
 These match Photoshop's "Zoom to fit" (Ctrl+0) and "Zoom to 100%" (Ctrl+1) ([Adobe](https://helpx.adobe.com/photoshop/using/keyboard-shortcuts-web.html)). Ctrl+= and Ctrl+− step in and out; a page that uses them must stop the browser's own page zoom (`preventDefault` on the key event), which the reference does.
 
@@ -60,11 +63,11 @@ At a glance, without opening anything: the **zoom** percentage, the **angle**, a
 
 ## Checks
 
-| Check | What it tests |
-| --- | --- |
-| V10 | Zoom steps from Fit pass through exactly 100% and land only on the ladder's rungs |
-| V11 | Rotation steps land on whole degrees, the angle stays between −180° and 180°, and reset gives 0° |
-| V12 | Mirroring top to bottom: exact inverse, marks where the mapping says, tilt mirrored, really upside down |
-| V13 | Hiding the panels keeps the picture's centre where it was |
+| Check | What it tests                                                                                           |
+| ----- | ------------------------------------------------------------------------------------------------------- |
+| V10   | Zoom steps from Fit pass through exactly 100% and land only on the ladder's rungs                       |
+| V11   | Rotation steps land on whole degrees, the angle stays between −180° and 180°, and reset gives 0°        |
+| V12   | Mirroring top to bottom: exact inverse, marks where the mapping says, tilt mirrored, really upside down |
+| V13   | Hiding the panels keeps the picture's centre where it was                                               |
 
-Run them with the painter reference's self-test ([Part 2](../build-a-pen-web-app/painter/README.md#the-reference-app-and-its-checks)). Each has a fault test in `check-faults.mjs` that fails it.
+Run them with the painter reference's self-test ([Part 2](../build-a-pen-web-app/painter/#the-reference-app-and-its-checks)). Each has a fault test in `check-faults.mjs` that fails it.

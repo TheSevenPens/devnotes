@@ -1,5 +1,8 @@
 ---
-description: Part 5, page 18. The vector eraser in its three modes - whole line, up to intersection, touched part only - what counts as touching and as crossing (centre lines, not ink), loops and closed shapes, which layers can stop it, why a swipe is worked out from the strokes as they were at pen-down, and the trap of erasing with a transparent color.
+description: >-
+  Part 5, page 18. The vector eraser in its three modes - whole line, up to
+  intersection, touched part only - what counts as touching and as crossing
+  (centre lines, not ink), loops and closed shapes, wh
 ---
 
 # 18. Vector erasers
@@ -8,18 +11,18 @@ description: Part 5, page 18. The vector eraser in its three modes - whole line,
 
 The vector eraser is the main reason inkers use vector layers. It removes **whole lines, or whole parts of lines**, cleanly: no stray pixels at the edges, no half-erased anti-aliasing, and what is left is still a line that can be edited. Clip Studio Paint's has three modes, and so does this app's:
 
-![One swipe of the eraser (pink) over a hash of four lines, and the result in each mode. Whole line: the top line is gone. Up to intersection: only the part of the top line between the two verticals is gone. Touched part only: a gap as wide as the eraser.](images/vector-erasers.png)
+![One swipe of the eraser (pink) over a hash of four lines, and the result in each mode. Whole line: the top line is gone. Up to intersection: only the part of the top line between the two verticals is gone. Touched part only: a gap as wide as the eraser.](../../.gitbook/assets/vector-erasers.png)
 
-| Mode | What one touch removes |
-| --- | --- |
-| **Whole line** | Every stroke it touches, entirely |
+| Mode                   | What one touch removes                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| **Whole line**         | Every stroke it touches, entirely                                                      |
 | **Up to intersection** | The part of a touched stroke between the nearest crossings on either side of the touch |
-| **Touched part only** | Just the stretch of line inside the eraser: a gap as wide as the eraser |
+| **Touched part only**  | Just the stretch of line inside the eraser: a gap as wide as the eraser                |
 
 ## Rules for all three modes
 
 * **A stroke is touched where its centre line comes within the eraser's radius,** not where its ink does. Rubbing the soft edge of a thick line does nothing (check VE1); the artist aims at the line itself. This is how Clip Studio Paint behaves.
-* **Erasing removes and cuts strokes. It never adds anything.** In Clip Studio Paint, a brush painting with the *transparent* color on a vector layer does not erase: it adds an invisible stroke, which still counts as a line for *erase up to intersection* and for filling, and confuses both. In this app, **every** way of erasing on a vector layer (the eraser, a brush in erase mode, the pen's eraser end) is the vector eraser.
+* **Erasing removes and cuts strokes. It never adds anything.** In Clip Studio Paint, a brush painting with the _transparent_ color on a vector layer does not erase: it adds an invisible stroke, which still counts as a line for _erase up to intersection_ and for filling, and confuses both. In this app, **every** way of erasing on a vector layer (the eraser, a brush in erase mode, the pen's eraser end) is the vector eraser.
 * **The pen's eraser end erases whatever tool is chosen.** On the Cintiq, the Mac run's Fill tool still filled with the eraser end. Fixed, the eraser end takes over from any drawing tool (Fill, selection, shape, eyedropper) while it is near the screen, the tool palette shows Eraser highlighted, and the chosen tool comes back when the pen is turned round. A floating transform is finished or cancelled first.
 * **What is left is exactly what was there.** Pieces are cut exactly ([page 17](17-vector-layers.md#cutting-a-stroke-exactly)), keep the stroke's brush, color, seed and dabs, and are strokes in their own right, editable and erasable. A piece shorter than half a pixel is dropped.
 * **One swipe, from pen-down to pen-up, is one undo step,** however many strokes it changed (check VE1).
@@ -28,24 +31,24 @@ The vector eraser is the main reason inkers use vector layers. It removes **whol
 
 This mode stops at **crossings**: places where the touched stroke's centre line crosses another stroke's centre line, or its own, and at **ends resting on it**, where another stroke's end lies on its centre line (below). Sorted along the stroke, the crossings divide it into **spans**; the eraser removes every span it touches:
 
-| Case | What is left |
-| --- | --- |
-| A touch on an end, beyond the last crossing | The stroke, trimmed back to that crossing, exactly on its original course (VE9) |
-| A touch between two crossings | Two strokes: the parts either side (check VE2) |
-| A stroke with no crossings | Nothing: it goes whole, as in *whole line* mode (VE2) |
-| A stroke that loops over itself, touched on its tail | The loop, with the tail gone (VE4) |
-| …touched on the loop | The two ends, meeting where the loop crossed (VE4) |
-| A closed shape crossed in two or more places, touched on one arc | One open stroke: the rest of the shape (VE4) |
-| A closed shape crossed in one place, or none | Nothing |
-| A stroke with another's end resting on it | As for a crossing: it stops there (VE8) |
+| Case                                                             | What is left                                                                    |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| A touch on an end, beyond the last crossing                      | The stroke, trimmed back to that crossing, exactly on its original course (VE9) |
+| A touch between two crossings                                    | Two strokes: the parts either side (check VE2)                                  |
+| A stroke with no crossings                                       | Nothing: it goes whole, as in _whole line_ mode (VE2)                           |
+| A stroke that loops over itself, touched on its tail             | The loop, with the tail gone (VE4)                                              |
+| …touched on the loop                                             | The two ends, meeting where the loop crossed (VE4)                              |
+| A closed shape crossed in two or more places, touched on one arc | One open stroke: the rest of the shape (VE4)                                    |
+| A closed shape crossed in one place, or none                     | Nothing                                                                         |
+| A stroke with another's end resting on it                        | As for a crossing: it stops there (VE8)                                         |
 
 ### Centre lines cross, not ink
 
 **Only centre lines crossing count.** Two thick lines whose ink overlaps, but whose centre lines do not meet, do not stop the eraser: the touched line goes whole (check VE3).
 
-![Left: a thick vertical line ends with its ink overlapping a thick horizontal one, but its centre line (blue) stops short. Right: after erasing near its lower end, it has gone entirely.](images/centre-lines.png)
+![Left: a thick vertical line ends with its ink overlapping a thick horizontal one, but its centre line (blue) stops short. Right: after erasing near its lower end, it has gone entirely.](../../.gitbook/assets/centre-lines.png)
 
-This surprises artists in Clip Studio Paint, where it works the same way (Seven checked it there, 13 December 2026: two thick strokes whose ink merged into one shape, but whose centre lines were apart; erasing up to intersection on one removed it entirely, exactly as *whole line* would have). Explain it in the app's notes. Inkers often end a line *on* another by eye, and the centre line usually stops a little short or runs a little past; such lines do not stop the eraser either, unless the end is within half a pixel of the other centre line (next section).
+This surprises artists in Clip Studio Paint, where it works the same way (Seven checked it there, 13 December 2026: two thick strokes whose ink merged into one shape, but whose centre lines were apart; erasing up to intersection on one removed it entirely, exactly as _whole line_ would have). Explain it in the app's notes. Inkers often end a line _on_ another by eye, and the centre line usually stops a little short or runs a little past; such lines do not stop the eraser either, unless the end is within half a pixel of the other centre line (next section).
 
 ### Where a trimmed line ends, and why its end then counts
 
@@ -55,13 +58,13 @@ Clip Studio Paint does not. Seven tested it (13 December 2026) on a line that lo
 
 A line trimmed this way **ends exactly on another line**: a T-junction. The artist sees a junction there, and expects it to stop the eraser later, just as a crossing does. Clip Studio Paint agrees: in Seven's test, erasing the far end of the same line afterwards stopped at that junction and left the loop. So: **an end resting on a centre line**, within half a pixel, **stops the eraser like a crossing**, whether it is another stroke's end or the same stroke's other end (check VE8). Ends further away, drawn near another line by eye, do not count.
 
-![A loop drawn as one line, with its centre line shown in orange as Clip Studio Paint's path display does. Left: erasing its right tail. Middle: the tail is gone, and the line now ends exactly at the old crossing, on its original course; erasing its other end. Right: the line was erased back to that junction, leaving the loop.](images/trimmed-ends.png)
+![A loop drawn as one line, with its centre line shown in orange as Clip Studio Paint's path display does. Left: erasing its right tail. Middle: the tail is gone, and the line now ends exactly at the old crossing, on its original course; erasing its other end. Right: the line was erased back to that junction, leaving the loop.](../../.gitbook/assets/trimmed-ends.png)
 
 ### Lines that run along each other do not cross
 
 A stroke traced exactly over another, or a copy of one, **touches it all along**. Flattened into short straight pieces, the two lines then "cross" wherever rounding happens to put them: the vectors reference found 236 crossings on two identical 200 px lines, and none at all once one of them moved by a millionth of a pixel. Erasing across the pair cut a 5 px gap out of each, at places decided by rounding. (lib2geom, Inkscape's geometry library, has a test for exactly this case; devnotes #106.)
 
-The rule: **an overlap is not a crossing.** Where two centre lines meet, look a twentieth of a pixel along the line each way. If the line on *both* sides still lies on the other line (within 1/200 of that step), the meeting point is part of an overlap; drop it. Where one line joins another at an angle, runs along it and leaves it, only one side lies on the other line at the joining point and at the leaving point. So those two points still count, and they stop the eraser. Lines that really cross at more than about 0.3° still cross; a crossing shallower than that is, to the eye, a tracing. Swiping across two identical strokes with *up to intersection* now removes both whole, as for any stroke that crosses nothing (check VE12).
+The rule: **an overlap is not a crossing.** Where two centre lines meet, look a twentieth of a pixel along the line each way. If the line on _both_ sides still lies on the other line (within 1/200 of that step), the meeting point is part of an overlap; drop it. Where one line joins another at an angle, runs along it and leaves it, only one side lies on the other line at the joining point and at the leaving point. So those two points still count, and they stop the eraser. Lines that really cross at more than about 0.3° still cross; a crossing shallower than that is, to the eye, a tracing. Swiping across two identical strokes with _up to intersection_ now removes both whole, as for any stroke that crosses nothing (check VE12).
 
 One crossing found twice is still one crossing. Two flattened pieces that meet at it can both report it, and so can both sides of a closed stroke's seam (at s = 0 and at s = n). Merge any within a millionth of a pixel along the stroke, and on a closed stroke compare the last with the first. The vectors reference used to count a crossing at an ellipse's seam twice (check VE13).
 
@@ -92,7 +95,7 @@ For the nearest point to an end (for ends resting on a line), use Newton's metho
 
 A thick line trimmed at a thin one still has its **round end**, centred on the crossing, so it sticks out past the thin line by its own radius, a half-disc of ink where the artist erased (Gemini's build showed a 67-pixel bump on a 150-pixel line meeting a 15-pixel one, devnotes #103). Cutting the centre line exactly is necessary for the geometry, and not enough for the pixels.
 
-![Left: a thick line crossed by a thin one, and an eraser on the thick line's right end. Middle: trimmed up to the intersection, its round end still sticks out past the thin line. Right: the trimmed end cut off flush along the thin line.](images/flush-ends.png)
+![Left: a thick line crossed by a thin one, and an eraser on the thick line's right end. Middle: trimmed up to the intersection, its round end still sticks out past the thin line. Right: the trimmed end cut off flush along the thin line.](../../.gitbook/assets/flush-ends.png)
 
 So an end trimmed at a crossing (or at an end resting on a line) also gets a **clip**: a straight line through the crossing, along the direction of the line it was trimmed at, keeping the side the stroke lies on. When drawing, apply it only to the stroke's **dabs within one radius of that end**, by dab distance, not to the whole stroke: a stroke that loops and crosses itself has another, perhaps thin, leg passing through the same place, and that leg must not be cut (check VE10). The centre line is unchanged. Save the clip with the stroke (a point and a direction for each end), keep it on a piece that keeps that end, and drop it when the end stops being an end (Connect) or is moved by hand. A straight clip line is exact for a straight thin line; for a thin line curving tightly under a very thick one, Gemini's build follows the curve's bend as well.
 
@@ -100,7 +103,7 @@ Clip Studio Paint was not checked for this; the flush end is this app's choice, 
 
 ### Which lines stop it
 
-The eraser has a **scope** for which strokes can stop it, with the three choices Clip Studio Paint's fill bucket has (the bucket of [page 13](../painter-depth/13-fill.md) has two of them so far; *reference layers*, a mark the artist puts on layers to look at but not paint on, comes with this stage, for the eraser and the bucket alike):
+The eraser has a **scope** for which strokes can stop it, with the three choices Clip Studio Paint's fill bucket has (the bucket of [page 13](../painter-depth/13-fill.md) has two of them so far; _reference layers_, a mark the artist puts on layers to look at but not paint on, comes with this stage, for the eraser and the bucket alike):
 
 * **The current layer** (the default);
 * **The current layer and the reference layers** (layers the artist has marked as reference);
@@ -114,7 +117,7 @@ An artist often erases several things in one swipe. Work out the result from **t
 
 Why: in the picture below, a bar crosses a short post. The swipe runs along the bar's left half, round below the post's lower end, along the bar's right half, and up to touch the post above the bar. Done step by step, the bar is gone (both its halves were touched) before the swipe reaches the post, so the post has nothing left to stop at, and **the whole post disappears**. Worked out from the strokes at pen-down, the post loses only its top part, stopping where the bar was, as the artist sees it should.
 
-![Left: a bar crossing a short post, and a swipe (pink) along both halves of the bar, round below the post, and up to the post's top part. Middle: worked out from the strokes at pen-down, the bar and the post's top part are gone; the post's lower part stays. Right: worked out step by step, the post has lost its crossing by the time the swipe reaches it, and disappears completely.](images/erase-snapshot.png)
+![Left: a bar crossing a short post, and a swipe (pink) along both halves of the bar, round below the post, and up to the post's top part. Middle: worked out from the strokes at pen-down, the bar and the post's top part are gone; the post's lower part stays. Right: worked out step by step, the post has lost its crossing by the time the swipe reaches it, and disappears completely.](../../.gitbook/assets/erase-snapshot.png)
 
 How to do it while the pen moves:
 
@@ -128,7 +131,7 @@ Then the result does not depend on the order in which the swipe met things: the 
 
 Remove the part of each stroke whose centre line is within the eraser, and keep the rest: a gap exactly as wide as the eraser where it crosses the centre line (check VE5). A closed shape cut once becomes one open stroke, the rest of the shape, even when the cut is across the point where the loop starts (VE5). Find the gap's ends precisely, by bisection along the stroke, not at the nearest point of a flattened line, or the gaps come out a fraction of a pixel too wide or too narrow at random.
 
-**Cut the ends square.** The gap is in the centre line; the ink on either side still has its round ends, each reaching half the line's width into the gap. A line thicker than the eraser closes the gap again with its own ink: a 30 px line rubbed with a 10 px eraser shows no gap at all. So clip each end the gap leaves straight across the line, as a trimmed end is clipped along the line it was trimmed at ([above](#trimmed-ends-are-cut-off-flush)): the ink gap is then the eraser's width too (check VE17). The Mac run does this. Compare with Clip Studio Paint's *Erase touched area* on a thick line at the end of the run; if it keeps round ends, offer both.
+**Cut the ends square.** The gap is in the centre line; the ink on either side still has its round ends, each reaching half the line's width into the gap. A line thicker than the eraser closes the gap again with its own ink: a 30 px line rubbed with a 10 px eraser shows no gap at all. So clip each end the gap leaves straight across the line, as a trimmed end is clipped along the line it was trimmed at ([above](18-vector-erasers.md#trimmed-ends-are-cut-off-flush)): the ink gap is then the eraser's width too (check VE17). The Mac run does this. Compare with Clip Studio Paint's _Erase touched area_ on a thick line at the end of the run; if it keeps round ends, offer both.
 
 ## Showing what will be erased
 
@@ -155,27 +158,27 @@ The session's result is exactly the whole swipe's (check VE11, in all three mode
 
 ## Checks
 
-From the [vectors reference](../reference-vectors/README.md):
+From the [vectors reference](../reference-vectors/):
 
-| Check | What it tests | Catches |
-| --- | --- | --- |
-| VE1 | Whole line: one swipe removes every touched stroke in one step; rubbing a thick line's ink does nothing | Touching by ink; one undo step per stroke |
-| VE2 | Up to intersection: an end trimmed to the last crossing, a middle span removed leaving two strokes, a lone stroke removed whole | Crossings not found |
-| VE3 | Overlapping ink with no crossing centre lines does not stop it | (A design rule: no fault proof) |
-| VE4 | Loops and closed shapes | A stroke crossing itself ignored |
-| VE5 | Touched part only: the gap is exactly the eraser's width; a closed shape opens into one stroke | Imprecise gap ends |
-| VE6 | A swipe is worked out from the strokes at pen-down; its direction does not matter | Step-by-step erasing that cascades |
-| VE7 | A reference layer's stroke stops the eraser only when the scope includes reference layers | Scope ignored |
-| VE8 | An end resting on a line stops the eraser there: Seven's loop test, and a T made by trimming | Junctions that do not stop it |
-| VE9 | A trimmed end lies exactly on the crossing, and on its original course | Crossings left approximate |
-| VE10 | A thick line trimmed at a thin one ends flush, with no ink past it; the thin leg of a stroke crossing itself is not clipped | Round ends left sticking out; clips applied to the whole stroke |
-| VE11 | 120 samples rubbing one stroke redraw it once; the session's result equals the whole swipe's, in every mode | Recomputing and redrawing at every sample |
-| VE12 | Identical and overlapping lines do not stop each other; a line that joins, runs along and leaves another meets it twice; a 1° crossing still counts | Fake crossings wherever rounding puts them |
-| VE13 | Every crossing is real: the point at each reported position lies on the other line to 1e-6 px, on curves too; counts are right (a crossing at an anchor once per pass, at a closed seam once) | Crossings in the wrong place; double counts |
-| VE14 | 400 seeded random curves, each built to cross x = 100 exactly once, give one crossing each, on the line; trimming stops there | Crossings missed on curves |
-| VE15 | Both sides of each threshold: an end 0.49 / 0.51 px from a line; a tip touching, 1e-4 short, 1e-4 across; an eraser's edge exactly on a centre line, and 1e-6 past it | `<` where `<=` was meant; thresholds off by a hair |
-| VE16 | Each eraser scene, with the swipe moved by ±1e-9 to ±1e-3 px: the same strokes left; ends at crossings unmoved | Results that depend on rounding (a design rule: no fault proof) |
-| VE17 | Touched part only on a 30 px line with a 10 px eraser: the ink shows a gap as wide as the eraser, cut square across the line | Round ends that close the gap again |
+| Check | What it tests                                                                                                                                                                                 | Catches                                                         |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| VE1   | Whole line: one swipe removes every touched stroke in one step; rubbing a thick line's ink does nothing                                                                                       | Touching by ink; one undo step per stroke                       |
+| VE2   | Up to intersection: an end trimmed to the last crossing, a middle span removed leaving two strokes, a lone stroke removed whole                                                               | Crossings not found                                             |
+| VE3   | Overlapping ink with no crossing centre lines does not stop it                                                                                                                                | (A design rule: no fault proof)                                 |
+| VE4   | Loops and closed shapes                                                                                                                                                                       | A stroke crossing itself ignored                                |
+| VE5   | Touched part only: the gap is exactly the eraser's width; a closed shape opens into one stroke                                                                                                | Imprecise gap ends                                              |
+| VE6   | A swipe is worked out from the strokes at pen-down; its direction does not matter                                                                                                             | Step-by-step erasing that cascades                              |
+| VE7   | A reference layer's stroke stops the eraser only when the scope includes reference layers                                                                                                     | Scope ignored                                                   |
+| VE8   | An end resting on a line stops the eraser there: Seven's loop test, and a T made by trimming                                                                                                  | Junctions that do not stop it                                   |
+| VE9   | A trimmed end lies exactly on the crossing, and on its original course                                                                                                                        | Crossings left approximate                                      |
+| VE10  | A thick line trimmed at a thin one ends flush, with no ink past it; the thin leg of a stroke crossing itself is not clipped                                                                   | Round ends left sticking out; clips applied to the whole stroke |
+| VE11  | 120 samples rubbing one stroke redraw it once; the session's result equals the whole swipe's, in every mode                                                                                   | Recomputing and redrawing at every sample                       |
+| VE12  | Identical and overlapping lines do not stop each other; a line that joins, runs along and leaves another meets it twice; a 1° crossing still counts                                           | Fake crossings wherever rounding puts them                      |
+| VE13  | Every crossing is real: the point at each reported position lies on the other line to 1e-6 px, on curves too; counts are right (a crossing at an anchor once per pass, at a closed seam once) | Crossings in the wrong place; double counts                     |
+| VE14  | 400 seeded random curves, each built to cross x = 100 exactly once, give one crossing each, on the line; trimming stops there                                                                 | Crossings missed on curves                                      |
+| VE15  | Both sides of each threshold: an end 0.49 / 0.51 px from a line; a tip touching, 1e-4 short, 1e-4 across; an eraser's edge exactly on a centre line, and 1e-6 past it                         | `<` where `<=` was meant; thresholds off by a hair              |
+| VE16  | Each eraser scene, with the swipe moved by ±1e-9 to ±1e-3 px: the same strokes left; ends at crossings unmoved                                                                                | Results that depend on rounding (a design rule: no fault proof) |
+| VE17  | Touched part only on a 30 px line with a 10 px eraser: the ink shows a gap as wide as the eraser, cut square across the line                                                                  | Round ends that close the gap again                             |
 
 ## Things that go wrong
 

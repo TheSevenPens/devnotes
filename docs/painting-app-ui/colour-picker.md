@@ -1,18 +1,21 @@
 ---
-description: Building a color picker for a painting app - the layouts artists know, color models and why HSV value is not brightness, keeping the hue at grey, working with a pen, foreground and background, favorites and the eyedropper - with a tested reference.
+description: >-
+  Building a color picker for a painting app - the layouts artists know, color
+  models and why HSV value is not brightness, keeping the hue at grey, working
+  with a pen, foreground and background, favorit
 ---
 
 # Color picker
 
-A painting app needs a way to choose colors that artists can use quickly, by pen, without thinking. Agents building painting apps tend to reach for the browser's own `<input type="color">`. It works, but its look and behaviour belong to the browser and differ between browsers, it usually opens a separate popup rather than staying in the panel, and it has none of the things artists rely on: favorite colors, foreground and background colors, an eyedropper that works with the canvas. Painting apps build their own. This page covers what goes into one, with a [tested reference](colour-picker-reference/README.md).
+A painting app needs a way to choose colors that artists can use quickly, by pen, without thinking. Agents building painting apps tend to reach for the browser's own `<input type="color">`. It works, but its look and behaviour belong to the browser and differ between browsers, it usually opens a separate popup rather than staying in the panel, and it has none of the things artists rely on: favorite colors, foreground and background colors, an eyedropper that works with the canvas. Painting apps build their own. This page covers what goes into one, with a [tested reference](colour-picker-reference/).
 
 ## The layouts artists know
 
-| App | Picker layouts |
-| --- | --- |
-| **Procreate** | *Disc* (a hue ring around a saturation disc, the default), *Classic* (a square and hue, saturation and brightness sliders), *Harmony*, *Value* (sliders, numbers and hex), *Palettes* ([Procreate](https://help.procreate.com/procreate/handbook/colors/colors-interface)) |
-| **Krita** | The Advanced Color Selector, with triangle and wheel shapes in several color models (HSV, HSL, HSI, HSY'), plus shade selectors ([Krita](https://docs.krita.org/en/reference_manual/dockers/advanced_color_selector.html)) |
-| **Clip Studio Paint** | The Color Wheel: a hue ring with a saturation and brightness triangle inside it |
+| App                   | Picker layouts                                                                                                                                                                                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Procreate**         | _Disc_ (a hue ring around a saturation disc, the default), _Classic_ (a square and hue, saturation and brightness sliders), _Harmony_, _Value_ (sliders, numbers and hex), _Palettes_ ([Procreate](https://help.procreate.com/procreate/handbook/colors/colors-interface)) |
+| **Krita**             | The Advanced Color Selector, with triangle and wheel shapes in several color models (HSV, HSL, HSI, HSY'), plus shade selectors ([Krita](https://docs.krita.org/en/reference_manual/dockers/advanced_color_selector.html))                                                 |
+| **Clip Studio Paint** | The Color Wheel: a hue ring with a saturation and brightness triangle inside it                                                                                                                                                                                            |
 
 Two layouts cover most of what artists know:
 
@@ -21,13 +24,13 @@ Two layouts cover most of what artists know:
 
 **The guide's app uses the ring and triangle**, laid out as Clip Studio Paint does (Seven's choice, December 2026, after the stage 5 UI session in devnotes #105), and so does the reference. Add numbers and a hex field for exact values.
 
-![The reference's hue ring and triangle, with three favorites filled.](images/color-wheel-and-favorites.png)
+![The reference's hue ring and triangle, with three favorites filled.](../.gitbook/assets/color-wheel-and-favorites.png)
 
 ### The ring and triangle, exactly
 
-* **The ring:** hue goes round it clockwise, with red at 10 o'clock, yellow at 12 and blue at 6. On screen, where y points down, the angle of hue *h* is *h* − 150°, measured from 3 o'clock.
+* **The ring:** hue goes round it clockwise, with red at 10 o'clock, yellow at 12 and blue at 6. On screen, where y points down, the angle of hue _h_ is _h_ − 150°, measured from 3 o'clock.
 * **The triangle does not turn** with the hue: its right corner is the pure hue (saturation 1, value 1), its top-left corner white (saturation 0, value 1), its bottom-left corner black (value 0). A triangle that turns is another valid design, but then the point under a resting pen moves whenever the hue changes.
-* **From saturation *s* and value *v* to a point:** with *C*, *W* and *K* the three corners, the point is *v·s*·*C* + *v*·(1 − *s*)·*W* + (1 − *v*)·*K*. Going back, work out the point's barycentric weights (one for each corner, adding up to 1): *v* is the sum of the hue's and white's weights, and *s* is the hue's weight divided by *v*. At black (*v* = 0) any saturation gives the same color; keep the one there was.
+* **From saturation&#x20;**_**s**_**&#x20;and value&#x20;**_**v**_**&#x20;to a point:** with _C_, _W_ and _K_ the three corners, the point is _v·s_·_C_ + _v_·(1 − _s_)·_W_ + (1 − _v_)·_K_. Going back, work out the point's barycentric weights (one for each corner, adding up to 1): _v_ is the sum of the hue's and white's weights, and _s_ is the hue's weight divided by _v_. At black (_v_ = 0) any saturation gives the same color; keep the one there was.
 * **Size:** the reference's wheel is 228 CSS pixels across, which keeps the triangle big enough for a pen.
 
 ## Color models, briefly
@@ -57,24 +60,24 @@ The picker is a control, not the canvas, so it follows the control rules rather 
 ## Around the picker
 
 * **Foreground and background colors,** shown as two overlapping swatches, with a swap (X in many apps, and in the reference). Procreate shows primary and secondary colors side by side. Swapping must exchange them exactly (K7).
-* **Favorites.** A row of slots (8 in the guide's app) that the artist fills: a tap on an empty slot saves the current color there, a tap on a filled one picks it, dragging one slot onto another swaps them, and a menu (right-click: the pen's barrel button, or press and hold under Windows Ink) replaces or clears a slot. **Painting never changes them:** they are the artist's palette, not a history. They are a preference, kept between sessions; a damaged record gives empty slots, not an error. Checks K5 and K6.
+*   **Favorites.** A row of slots (8 in the guide's app) that the artist fills: a tap on an empty slot saves the current color there, a tap on a filled one picks it, dragging one slot onto another swaps them, and a menu (right-click: the pen's barrel button, or press and hold under Windows Ink) replaces or clears a slot. **Painting never changes them:** they are the artist's palette, not a history. They are a preference, kept between sessions; a damaged record gives empty slots, not an error. Checks K5 and K6.
 
-  Earlier versions of the guide asked instead for *recent colors*, filled automatically with each color used for a stroke, as Procreate and Krita's history do. Seven replaced them with favorites in the stage 5 UI session. A row that the artist arranges stays where the artist put it; a history row moves under the pen after every stroke.
+    Earlier versions of the guide asked instead for _recent colors_, filled automatically with each color used for a stroke, as Procreate and Krita's history do. Seven replaced them with favorites in the stage 5 UI session. A row that the artist arranges stays where the artist put it; a history row moves under the pen after every stroke.
 * **The eyedropper:** Alt + pen contact (or click) picks the color under the pen and paints nothing (K8). In a painting app, read the color from the document's own layer data, composited, not from the screen canvas ([Tools](../build-a-pen-web-app/painter/4-brushes-and-tools.md#tools)); the reference reads its one canvas because, in that small page, the canvas is the document.
 * **What is painted is what was shown.** A single dab's centre must be exactly the picked color (K6). One thing found while building the reference: where many anti-aliased canvas circles overlap, as in a stroke drawn with canvas 2D arcs, the color came out 1/255 off in one channel at some display scales. A painting app that composites its own pixels ([Part 1](../build-a-pen-web-app/1-surface.md)) avoids that.
 
 ## Checks
 
-| Check | What it tests |
-| --- | --- |
-| K1 | 5,832 colors survive RGB → HSV → RGB exactly |
-| K2 | The hue is kept through grey: saturation to 0 and back, and picking a grey |
-| K3 | Hex: `#rgb` and `#rrggbb` accepted; half-typed values rejected without changing the color |
-| K4 | The wheel: on the ring, hue only (red at 10 o'clock, yellow at 12, blue at 6); white, the pure hue and black at the triangle's corners; clamped past its edges; the zone where the pen lands holds for the whole drag; nothing painted; the wheel is round |
-| K5 | Favorites: a tap saves to an empty slot and picks from a filled one; dragging swaps; the menu clears; kept between sessions; a damaged record gives empty slots |
-| K6 | Painting and moving the picker never change the favorites; a dab is exactly the color shown |
-| K7 | Swap exchanges foreground and background exactly, and back |
-| K8 | Alt + pen contact picks the exact color under the pen and paints nothing |
-| K9 | HSV value is not lightness: OKLCH puts yellow far above blue |
+| Check | What it tests                                                                                                                                                                                                                                              |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| K1    | 5,832 colors survive RGB → HSV → RGB exactly                                                                                                                                                                                                               |
+| K2    | The hue is kept through grey: saturation to 0 and back, and picking a grey                                                                                                                                                                                 |
+| K3    | Hex: `#rgb` and `#rrggbb` accepted; half-typed values rejected without changing the color                                                                                                                                                                  |
+| K4    | The wheel: on the ring, hue only (red at 10 o'clock, yellow at 12, blue at 6); white, the pure hue and black at the triangle's corners; clamped past its edges; the zone where the pen lands holds for the whole drag; nothing painted; the wheel is round |
+| K5    | Favorites: a tap saves to an empty slot and picks from a filled one; dragging swaps; the menu clears; kept between sessions; a damaged record gives empty slots                                                                                            |
+| K6    | Painting and moving the picker never change the favorites; a dab is exactly the color shown                                                                                                                                                                |
+| K7    | Swap exchanges foreground and background exactly, and back                                                                                                                                                                                                 |
+| K8    | Alt + pen contact picks the exact color under the pen and paints nothing                                                                                                                                                                                   |
+| K9    | HSV value is not lightness: OKLCH puts yellow far above blue                                                                                                                                                                                               |
 
 All pass at display scales 1, 1.25, 1.5, 2, 2.25 and 3 in headless Chromium, and each of 8 known mistakes put back fails its check (`check-faults.mjs`). Not yet used with a real pen.

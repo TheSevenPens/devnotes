@@ -1,5 +1,8 @@
 ---
-description: Part 4 of the guide. Documents - several open at once in tabs, the app's own file format packaged as OpenRaster with extensions and fallbacks, saving and opening in a browser, autosave and recovery - with a tested reference.
+description: >-
+  Part 4 of the guide. Documents - several open at once in tabs, the app's own
+  file format packaged as OpenRaster with extensions and fallbacks, saving and
+  opening in a browser, autosave and recovery -
 ---
 
 # Part 4: documents
@@ -8,11 +11,11 @@ Until now, the app had one painting, made when the page loads and lost when it c
 
 **Read Parts 1 to 3 first.** The file format must keep everything Part 3 built, and unsaved changes are tracked through Part 2's undo.
 
-| Page | What it adds | Stage |
-| --- | --- | --- |
-| [14. Documents and tabs](14-documents-and-tabs.md) | What belongs to a document and what to the app; new documents in pixels; tabs; unsaved changes tracked through the history; closing; memory across documents; the keys a browser keeps | 4A |
-| [15. The file format](15-the-file-format.md) | The app's own format, packaged as a valid OpenRaster file: extensions in their own namespace, a fallback for each, layer types to come (vector layers) kept byte for byte; other apps' files; exact alpha; deterministic saves | 4B |
-| [16. Saving, opening and autosave](16-saving-opening-and-autosave.md) | Save and Save as with file handles, and without; saving without stopping the artist; opening; recent documents; autosave and recovery; leaving with unsaved work | 4B |
+| Page                                                                  | What it adds                                                                                                                                                                                                                   | Stage |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
+| [14. Documents and tabs](14-documents-and-tabs.md)                    | What belongs to a document and what to the app; new documents in pixels; tabs; unsaved changes tracked through the history; closing; memory across documents; the keys a browser keeps                                         | 4A    |
+| [15. The file format](15-the-file-format.md)                          | The app's own format, packaged as a valid OpenRaster file: extensions in their own namespace, a fallback for each, layer types to come (vector layers) kept byte for byte; other apps' files; exact alpha; deterministic saves | 4B    |
+| [16. Saving, opening and autosave](16-saving-opening-and-autosave.md) | Save and Save as with file handles, and without; saving without stopping the artist; opening; recent documents; autosave and recovery; leaving with unsaved work                                                               | 4B    |
 
 ## Why OpenRaster, and what it must keep
 
@@ -20,13 +23,13 @@ Settled with Seven on 13 December 2026: the app's format is **its own, packaged 
 
 ## The reference and its checks
 
-The [documents reference](../reference-documents/README.md) implements pages 14 to 16, on top of the [compositing reference](../reference-compositing/README.md)'s layer tree. It runs in Node, with no packages:
+The [documents reference](../reference-documents/) implements pages 14 to 16, on top of the [compositing reference](../reference-compositing/)'s layer tree. It runs in Node, with no packages:
 
-| Checks | Page |
-| --- | --- |
-| DC1–DC6 | [14. Documents and tabs](14-documents-and-tabs.md#checks) |
-| OR1–OR10 | [15. The file format](15-the-file-format.md#checks) |
-| SV1–SV5 | [16. Saving, opening and autosave](16-saving-opening-and-autosave.md#checks) |
+| Checks   | Page                                                                         |
+| -------- | ---------------------------------------------------------------------------- |
+| DC1–DC6  | [14. Documents and tabs](14-documents-and-tabs.md#checks)                    |
+| OR1–OR10 | [15. The file format](15-the-file-format.md#checks)                          |
+| SV1–SV5  | [16. Saving, opening and autosave](16-saving-opening-and-autosave.md#checks) |
 
 `node test.mjs` runs all 21; `node check-faults.mjs` puts 23 known mistakes back one at a time, and each makes its check fail.
 

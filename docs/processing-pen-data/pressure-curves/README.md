@@ -1,10 +1,13 @@
 ---
-description: What a pressure curve is, where it sits between the pen and the brush, the kinds of curve and when to use each, and how to check one without a pen. The first of several pages on pressure curves.
+description: >-
+  What a pressure curve is, where it sits between the pen and the brush, the
+  kinds of curve and when to use each, and how to check one without a pen. The
+  first of several pages on pressure curves.
 ---
 
 # Pressure curves
 
-A pen reports how hard it is pressed as a number from 0 (not pressing) to 1 (as hard as it can measure). A **pressure curve** changes that number before the brush uses it. It answers one question: *at this much pressure, how much effect should the brush give?*
+A pen reports how hard it is pressed as a number from 0 (not pressing) to 1 (as hard as it can measure). A **pressure curve** changes that number before the brush uses it. It answers one question: _at this much pressure, how much effect should the brush give?_
 
 Artists change it because pens and hands differ:
 
@@ -12,15 +15,15 @@ Artists change it because pens and hands differ:
 * Pens that sense pressure electromagnetically (EMR pens, as in most Wacom tablets) can need a lot of force to reach full pressure, more than many people want to use. The recorded stroke used throughout these pages, drawn on a Wacom Intuos Pro, never goes above 76%; the strokes in another [Stroke Corpus](https://github.com/TheSevenPens/StrokeCorpus) recording, on a Wacom Cintiq 24, all stay below 45%.
 * At very light pressure a pen wobbles: partly the hardware, partly that no hand holds about one gram of force steady. A small **dead zone**, where light pressure gives nothing, stops faint accidental marks.
 
-**These pages** explain how to build pressure curves for an app: the kinds of curve and their maths, how an artist edits one, and how to check it all without a pen in hand. They come with a [working reference](reference/README.md) whose checks back every claim made here.
+**These pages** explain how to build pressure curves for an app: the kinds of curve and their maths, how an artist edits one, and how to check it all without a pen in hand. They come with a [working reference](reference/) whose checks back every claim made here.
 
-| Page | What it covers |
-| --- | --- |
-| This page | What a curve is, where it goes, which kind to choose |
-| [Simple curves](simple-curves.md) | Curves set by a few numbers: endpoints and a bend, a range with free ends, an S-curve |
+| Page                                                  | What it covers                                                                                 |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| This page                                             | What a curve is, where it goes, which kind to choose                                           |
+| [Simple curves](simple-curves.md)                     | Curves set by a few numbers: endpoints and a bend, a range with free ends, an S-curve          |
 | [Point and Bezier curves](point-and-bezier-curves.md) | Curves the artist shapes with control points, or with points and handles like a vector drawing |
-| [Editing a curve](editing-a-curve.md) | How artists expect the editor to look and behave, based on how real apps do it |
-| [Checks](checks.md) | Expected values and the reference's checks, so an implementation can be tested |
+| [Editing a curve](editing-a-curve.md)                 | How artists expect the editor to look and behave, based on how real apps do it                 |
+| [Checks](checks.md)                                   | Expected values and the reference's checks, so an implementation can be tested                 |
 
 ## Two words first
 
@@ -53,13 +56,13 @@ Each one changes what the next one receives. An app should say which it offers, 
 
 ## Which kind of curve
 
-| Kind | Set by | Good for | Page |
-| --- | --- | --- | --- |
-| **Endpoints and a bend** | A dead zone, a "full at" point, and one bend | Most apps: three controls cover what most artists change | [Simple curves](simple-curves.md#endpoints-and-a-bend) |
-| **Range** | Two end points that move in both directions, plus a bend; optionally no ink below the range, and softened corners | A minimum output (light strokes never thinner than a set size) or a cap (never full) as well | [Simple curves](simple-curves.md#a-range-with-free-ends) |
-| **S-curve** | Two end points and a steepness | Light and heavy pressure both gentle, the middle quick | [Simple curves](simple-curves.md#an-s-curve) |
-| **Points** | Control points, joined by straight lines or by a smooth curve | Any shape, with an editor that is easy to build | [Point and Bezier curves](point-and-bezier-curves.md#points) |
-| **Bezier** | Points with handles | Any smooth shape, edited like a vector drawing | [Point and Bezier curves](point-and-bezier-curves.md#bezier-curves) |
+| Kind                     | Set by                                                                                                            | Good for                                                                                     | Page                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Endpoints and a bend** | A dead zone, a "full at" point, and one bend                                                                      | Most apps: three controls cover what most artists change                                     | [Simple curves](simple-curves.md#endpoints-and-a-bend)              |
+| **Range**                | Two end points that move in both directions, plus a bend; optionally no ink below the range, and softened corners | A minimum output (light strokes never thinner than a set size) or a cap (never full) as well | [Simple curves](simple-curves.md#a-range-with-free-ends)            |
+| **S-curve**              | Two end points and a steepness                                                                                    | Light and heavy pressure both gentle, the middle quick                                       | [Simple curves](simple-curves.md#an-s-curve)                        |
+| **Points**               | Control points, joined by straight lines or by a smooth curve                                                     | Any shape, with an editor that is easy to build                                              | [Point and Bezier curves](point-and-bezier-curves.md#points)        |
+| **Bezier**               | Points with handles                                                                                               | Any smooth shape, edited like a vector drawing                                               | [Point and Bezier curves](point-and-bezier-curves.md#bezier-curves) |
 
 **Start with endpoints and a bend.** It is what the Part 2 painter uses, it is quick to build and to explain, and it covers the common needs: a dead zone, full pressure sooner, and softer or firmer in between. Add points or a Bezier curve when artists ask for shapes it cannot make.
 
@@ -72,7 +75,7 @@ A curve can be built and checked entirely from numbers and recorded strokes:
 * **Numbers.** Each kind of curve has exact expected outputs for chosen inputs. With a dead zone at 10%, "full at" 80% and no bend: 5% gives 0, 45% gives 50%, 80% gives 100% ([Checks](checks.md)).
 * **A recorded stroke, before and after.** Draw the same real stroke twice, once with a straight curve and once with the curve being tested, side by side. The reference uses a stroke from [Stroke Corpus](https://github.com/TheSevenPens/StrokeCorpus), recorded on a Wacom Intuos Pro large (PTK-870) with a Pro Pen 3. Here, "full at" is moved to 76%, the stroke's heaviest pressure, and its heaviest part reaches full width for the first time:
 
-![The same recorded stroke drawn with a straight curve (left) and with "full at" moved to 76% (right). On the right the heavy middle section is wider.](images/before-after-full-at-76.png)
+![The same recorded stroke drawn with a straight curve (left) and with "full at" moved to 76% (right). On the right the heavy middle section is wider.](../../.gitbook/assets/before-after-full-at-76.png)
 
 The same comparison shows a dead zone (light ends disappear), a softer bend (the whole stroke thickens), or a mistake (a curve that does nothing, or the wrong way round). An editor can show it live, redrawing the recorded stroke as the artist drags the curve ([Editing a curve](editing-a-curve.md#show-the-effect-on-a-recorded-stroke)).
 
@@ -80,6 +83,6 @@ Stroke: [Stroke Corpus](https://github.com/TheSevenPens/StrokeCorpus), recording
 
 ## The reference
 
-The [reference](reference/README.md) implements every curve on these pages, an editor for each, the before-and-after previews and a pen test pad. Its 17 checks pass at display scales 1, 1.25, 1.5, 2, 2.25 and 3 in headless Chromium, and each of 18 known mistakes, put back one at a time, makes its check fail. It has not been used with a real pen yet.
+The [reference](reference/) implements every curve on these pages, an editor for each, the before-and-after previews and a pen test pad. Its 17 checks pass at display scales 1, 1.25, 1.5, 2, 2.25 and 3 in headless Chromium, and each of 18 known mistakes, put back one at a time, makes its check fail. It has not been used with a real pen yet.
 
 It was written after reading how [WebPressureExplorer](https://github.com/TheSevenPens/WebPressureExplorer) handles the same curve types, without copying its code; where the two differ, these pages say so.

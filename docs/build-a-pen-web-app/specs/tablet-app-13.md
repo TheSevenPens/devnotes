@@ -1,8 +1,11 @@
 ---
-description: Draft. The spec for the tablet app - a second, separate web app on the same core as the stage 5 painting app, designed for a 13-inch pen and touch display (Wacom Movink 13), where the pen draws, touch works the controls, and there is no keyboard. Its purpose is to prove the user interface is separate from the core.
+description: >-
+  Draft. The spec for the tablet app - a second, separate web app on the same
+  core as the stage 5 painting app, designed for a 13-inch pen and touch display
+  (Wacom Movink 13), where the pen draws, touch
 ---
 
-# The tablet app (13-inch)
+# The tablet app, 13-inch (draft)
 
 > **Draft.** Read with [Architecture](../architecture.md). Review both before briefing an agent.
 
@@ -20,6 +23,7 @@ A version for large displays (22 to 27 inches, the left hand on controls along t
 ## The device
 
 The **Wacom Movink 13** (DTH135):
+
 * a 13.3-inch OLED pen display, 1920 × 1080, with ten-finger touch and a switch that turns touch on and off;
 * the Wacom Pro Pen 3, with three side switches;
 * used with Windows and Chrome, landscape.
@@ -64,16 +68,16 @@ Landscape, 1280 × 720 CSS pixels at 150%:
 └───┴──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-| Element | What it does |
-| --- | --- |
-| **Left rail** | Under the left hand: brush size and opacity as tall sliders, dragged with a finger; *hold* buttons for the eyedropper and the eraser, active only while a finger stays on them; undo and redo. A setting puts the rail on the right, for left-handed artists |
-| **Top-right buttons** | Tools, brushes, layers, color. Each opens a pop-over beside its button, over the canvas; tapping outside closes it. Nothing moves the canvas |
-| **Canvas** | The whole screen. **Touch never draws.** Two fingers pan, pinch to zoom, and twist to rotate; a two-finger tap is undo and a three-finger tap is redo (the conventions iPad painting apps use). The pen always draws, even with fingers on the screen |
-| **Pen side switches** | Mapped to modifiers (eyedropper, eraser, pan), as sources holding them ([rule 3](../architecture.md#the-rules)), configurable |
-| **Brushes pop-over** | The brush library as large tiles with stroke previews |
-| **Layers pop-over** | The layer list with large rows: visibility, opacity, blend mode, add, delete, reorder by dragging |
-| **Color pop-over** | The color picker ([Color picker](../../painting-app-ui/colour-picker.md)) at touch size, favorites |
-| **Menu** (`≡`, in the top-right group) | New, open, save, export, settings |
+| Element                                | What it does                                                                                                                                                                                                                                                 |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Left rail**                          | Under the left hand: brush size and opacity as tall sliders, dragged with a finger; _hold_ buttons for the eyedropper and the eraser, active only while a finger stays on them; undo and redo. A setting puts the rail on the right, for left-handed artists |
+| **Top-right buttons**                  | Tools, brushes, layers, color. Each opens a pop-over beside its button, over the canvas; tapping outside closes it. Nothing moves the canvas                                                                                                                 |
+| **Canvas**                             | The whole screen. **Touch never draws.** Two fingers pan, pinch to zoom, and twist to rotate; a two-finger tap is undo and a three-finger tap is redo (the conventions iPad painting apps use). The pen always draws, even with fingers on the screen        |
+| **Pen side switches**                  | Mapped to modifiers (eyedropper, eraser, pan), as sources holding them ([rule 3](../architecture.md#the-rules)), configurable                                                                                                                                |
+| **Brushes pop-over**                   | The brush library as large tiles with stroke previews                                                                                                                                                                                                        |
+| **Layers pop-over**                    | The layer list with large rows: visibility, opacity, blend mode, add, delete, reorder by dragging                                                                                                                                                            |
+| **Color pop-over**                     | The color picker ([Color picker](../../painting-app-ui/colour-picker.md)) at touch size, favorites                                                                                                                                                           |
+| **Menu** (`≡`, in the top-right group) | New, open, save, export, settings                                                                                                                                                                                                                            |
 
 **Sizes in millimetres.** Every touch target is at least 7.5 mm square (Microsoft's figure), with more space around undo and anything destructive. The browser gives CSS pixels, not millimetres: compute the size from the display's physical size, a setting defaulting to the Movink 13's (13.3 inches, 1920 × 1080), with `devicePixelRatio`. A CSS pixel is a different number of millimetres on every display.
 
@@ -87,7 +91,7 @@ Landscape, 1280 × 720 CSS pixels at 150%:
    * **The separation findings,** each with what, why and where.
 2. **Touch and pen:**
    * **Touch never draws:** touch events on the canvas, one finger and several, leave the document unchanged; two-finger gestures change only the view.
-   * **Hold while drawing:** with DevTools Protocol touch and pen events at once, a finger on *hold eyedropper* while the pen taps picks a color; lifting the finger returns to the brush; the eraser likewise.
+   * **Hold while drawing:** with DevTools Protocol touch and pen events at once, a finger on _hold eyedropper_ while the pen taps picks a color; lifting the finger returns to the brush; the eraser likewise.
    * **Everything by touch:** every command the tablet app offers is reachable with touch and the pen alone, with no keyboard.
    * **Sizes:** every touch target is at least 7.5 mm square at 100%, 125%, 150% and 200% scaling, on the Movink 13's physical size.
    * **Nothing moves the canvas:** opening and closing every pop-over leaves the canvas where it was.

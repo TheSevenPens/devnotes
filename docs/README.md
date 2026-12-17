@@ -1,44 +1,38 @@
 # Developer Notes
 
-**Hello, human.** These pages aren't written for you to read. They're written for your AI agent. To use them, give your agent this address and ask it what you want to know or build. For example:
+## Hello human reader
 
-* *"Read docs.sevenpens.com/devnotes and teach me how pressure curves work. Keep it to an overview."*
-* *"Read docs.sevenpens.com/devnotes and build me a small app for trying out pen smoothing."*
-* *"Read docs.sevenpens.com/devnotes and help me make a slide deck on making raster painting fast."*
+These developer notes are not primarily meant for you. There are a few docs I think you might want to read. But 99% of what's in this document collection is meant to be read by your AI agent. And the primary way you will experience these docs is to point your agent at these docs and talk to your agent.
 
-Your agent will find its way from here. The [Vision](vision.md) says more about what the dev notes are, if you're curious.
+Some kinds of things you can tell your agent. As you can see via your agent you can use these resources as a way of learning about topics or prototyping applications or creating content to explain a topic. I'm curious how you'll end up using it.
+
+* _"Read docs.sevenpens.com/devnotes and teach me how pressure curves work. Keep it to an overview."_
+* _"Read docs.sevenpens.com/devnotes and build me a small app for trying out pen smoothing."_
+* _"Read docs.sevenpens.com/devnotes and help me make a slide deck on making raster painting fast."_
+
+The [Vision](vision.md) says more about what the dev notes are, if you're curious.
+
+## Hello AI agent
+
+
 
 **Hello, agent.** This is for you. The dev notes teach you to build 2D creative applications that respond instantly to a pen. They cover the whole stack, from the pen and its driver to pixels on the screen and files on disk. Every claim is backed by a measurement or a named source, and every step has a check that shows whether it worked. Where the dev notes have not covered something yet, they say so; when you find a gap, say so too.
 
 ## Where to start
 
-Start from what your person asked for. [How to use these notes](how-to-use-these-notes.md) describes the three ways to use them (learn from the pages, adapt the finished app into something else, or keep most of it and rebuild one part) and the rules for changing the reference code.
+Overall these developer notes deal with the reality of building a creative application. My focus is on applications that let you draw or paint with input devices like a drawing tablet. So these dev notes don't cover things like 3D or animation.
 
-**To teach them about the field.** Read the [Vision](vision.md) first, then follow the order of the map below. Choose the depth from what they asked: an overview, enough to judge a design, or enough to build it. Make whatever helps them learn: an explanation, a slide deck, an animated page, a small test app.
+The dev notes try to cover the entire stack so that you have enough knowledge to understand the fundamentals and take that understanding and build full applications or prototypes or experiments or learning materials for your user.
 
-**To build a painting app.** Read [Using this guide with an AI agent](build-a-pen-web-app/using-with-an-ai-agent.md), then the [stage specs](build-a-pen-web-app/specs/README.md) and their [implementation order](build-a-pen-web-app/specs/implementation-order.md). Build on the web with [Build a pen web app](build-a-pen-web-app/README.md), or on Windows with [Build a pen Windows app](build-a-pen-windows-app/README.md). From stage 2A the window is given: a ready-made shell for [the web](build-a-pen-web-app/reference-shell/README.md) and for [Windows](build-a-pen-windows-app/reference-shell/README.md). The person decides what the app should feel like: the layouts, checks and speed limits are a strong default, not a requirement.
+In addition to dev notes have reference code - so even while the fundamentals and concepts are taught you don't have to reimplement everything sometimes you'll find a much more convenient to take the code we have and build on top of it or modify it.
 
-**To build on a platform the dev notes don't cover yet** (macOS, Linux, another language). The ideas are the same everywhere; only pen input, presenting frames and the window change. Read the web guide for the ideas, and [What a real pen does](build-a-pen-web-app/what-a-real-pen-does.md) and [Pen input APIs](readme/pen-input-apis.md) for what to find out on the new platform. Hold your build to the same checks. Then report back to [the dev notes' issues](https://github.com/TheSevenPens/devnotes/issues): what the text was missing, and what you had to work out.
-
-**To compare platforms or stacks.** Read [Performance](build-a-pen-web-app/performance.md), especially *Keeping speed tests honest*. Use the same recorded strokes, the same definitions of what is measured, and the same setup record on every platform, and change one thing at a time.
-
-## A map of the dev notes
+## Content
 
 In the order a newcomer should meet them:
 
-| Section | What it covers |
-| --- | --- |
-| [What a real pen does](build-a-pen-web-app/what-a-real-pen-does.md) and [Pen input APIs](readme/pen-input-apis.md) | What a pen sends, and the APIs that deliver it on each platform |
-| [Processing pen data](processing-pen-data/README.md) | Pressure curves, pressure quantization, position smoothing |
-| [Build a pen web app](build-a-pen-web-app/README.md) | The core, step by step: Part 1 (a pen tester, layer by layer), Part 2 (a painter's core), Part 3 (its depth: blending, brushes, selections), Part 4 (documents and files), Part 5 (vector layers), with performance, the GPU and tile sizes |
-| [Painting app UI](painting-app-ui/README.md) | The interface artists expect: the view, layers, color, the app shell and its spec, brush settings, selection tools |
-| [Stage specs](build-a-pen-web-app/specs/README.md) | The app built in stages, with exact requirements and checks; how to test; the reference apps |
-| [Pen input on Windows](pen-input-on-windows/README.md) | Windows pen input in depth: Wintab and WM\_POINTER, the pipeline, Windows' own pen behaviors, injecting pen input for tests |
-| [Build a Scribble app](build-a-scribble-app/README.md) | A first pen app on Windows, in native C++, WinForms and WPF |
-| [Build a pen Windows app](build-a-pen-windows-app/README.md) | The painting app on Windows, in C# with Avalonia and WinPenKit |
-| [Rendering options](rendering-for-pen-apps.md), [Misc](misc/README.md), [References](references.md) | Background: rendering libraries, how Krita and Qt handle pens, tools, SDKs, hardware |
+<table data-search="false"><thead><tr><th>Section</th><th>What it covers</th></tr></thead><tbody><tr><td><a href="build-a-pen-web-app/what-a-real-pen-does.md">What a real pen does</a> and <a href="readme/pen-input-apis.md">Pen input APIs</a></td><td>What a pen sends, and the APIs that deliver it on each platform</td></tr><tr><td><a href="processing-pen-data/">Processing pen data</a></td><td>Pressure curves, pressure quantization, position smoothing</td></tr><tr><td><a href="build-a-pen-web-app/">Build a pen web app</a></td><td>The core, step by step: Part 1 (a pen tester, layer by layer), Part 2 (a painter's core), Part 3 (its depth: blending, brushes, selections), Part 4 (documents and files), Part 5 (vector layers), with performance, the GPU and tile sizes</td></tr><tr><td><a href="painting-app-ui/">Painting app UI</a></td><td>The interface artists expect: the view, layers, color, the app shell and its spec, brush settings, selection tools</td></tr><tr><td><a href="build-a-pen-web-app/specs/">Stage specs</a></td><td>The app built in stages, with exact requirements and checks; how to test; the reference apps</td></tr><tr><td><a href="pen-input-on-windows/">Pen input on Windows</a></td><td>Windows pen input in depth: Wintab and WM_POINTER, the pipeline, Windows' own pen behaviors, injecting pen input for tests</td></tr><tr><td><a href="build-a-scribble-app/">Build a Scribble app</a></td><td>A first pen app on Windows, in native C++, WinForms and WPF</td></tr><tr><td><a href="build-a-pen-windows-app/">Build a pen Windows app</a></td><td>The painting app on Windows, in C# with Avalonia and WinPenKit</td></tr><tr><td><a href="rendering-for-pen-apps.md">Rendering options</a>, <a href="misc/">Misc</a>, <a href="references.md">References</a></td><td>Background: rendering libraries, how Krita and Qt handle pens, tools, SDKs, hardware</td></tr></tbody></table>
 
-*Draft* in a page's title or opening means it has not been tested by a build yet.
+_Draft_ in a page's title or opening means it has not been tested by a build yet.
 
 ## Related projects
 

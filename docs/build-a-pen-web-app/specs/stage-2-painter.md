@@ -1,10 +1,13 @@
 ---
-description: Stage 2 of the agent-build exercise, a small painting app, built in two parts - 2A, the painter's engine with plain controls, and 2B, the full app on top of it. What the finished app is for, and how the two parts divide the work.
+description: >-
+  Stage 2 of the agent-build exercise, a small painting app, built in two parts
+  - 2A, the painter's engine with plain controls, and 2B, the full app on top of
+  it. What the finished app is for, and how t
 ---
 
-# Stage 2: painter (2A and 2B)
+# Stage 2: painter
 
-**Starts from:** your own `stage-1-done` tag ([how stages build on each other](README.md#how-the-stages-build-on-each-other)) · **Guide:** [Part 2](../painter/README.md), on top of Part 1
+**Starts from:** your own `stage-1-done` tag ([how stages build on each other](./#how-the-stages-build-on-each-other)) · **Guide:** [Part 2](../painter/), on top of Part 1
 
 ## What it is for
 
@@ -18,17 +21,17 @@ The user is someone with a drawing tablet who wants to sketch and paint in the b
 
 Stage 2 is built in two parts, one after the other, each with its own folder, checks, report and tag:
 
-| Part | Spec | What gets built | Guide |
-| --- | --- | --- | --- |
-| **2A** | [Stage 2A: painter engine](stage-2a-painter-engine.md) | The engine on a 4000 × 3000 document: the view (pan, zoom, rotate, flip, exact 100%), layers with a real eraser, undo that stores tiles, and the pressure pipeline (curve, smoothing, taper). Plain controls: no design work | [Part 2](../painter/README.md), pages 1 to 3, and the Round brush and Eraser from page 4 |
-| **2B** | [Stage 2B: painting app](stage-2b-painting-app.md) | The full app on that engine: every brush, the brush settings panel with its curve editor and preview, the color picker, the full layers panel, import and export, and the workflow above | [Part 2](../painter/README.md) page 4, and [Painting app UI](../../painting-app-ui/README.md) |
+| Part   | Spec                                                   | What gets built                                                                                                                                                                                                              | Guide                                                                           |
+| ------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **2A** | [Stage 2A: painter engine](stage-2a-painter-engine.md) | The engine on a 4000 × 3000 document: the view (pan, zoom, rotate, flip, exact 100%), layers with a real eraser, undo that stores tiles, and the pressure pipeline (curve, smoothing, taper). Plain controls: no design work | [Part 2](../painter/), pages 1 to 3, and the Round brush and Eraser from page 4 |
+| **2B** | [Stage 2B: painting app](stage-2b-painting-app.md)     | The full app on that engine: every brush, the brush settings panel with its curve editor and preview, the color picker, the full layers panel, import and export, and the workflow above                                     | [Part 2](../painter/) page 4, and [Painting app UI](../../painting-app-ui/)     |
 
 Why two parts:
 
 * **A clean stopping point.** 2A is the hard engine work. Finishing it, with every check passing and its own tag, before any panel is built means the UI is built on something already proven, and a bug in 2B cannot hide in the engine.
-* **Separate feedback.** 2A's findings are about the core of Part 2. 2B's are about the *Painting app UI* pages and the parts this spec leaves to you on purpose. Kept apart, each points at the right pages.
+* **Separate feedback.** 2A's findings are about the core of Part 2. 2B's are about the _Painting app UI_ pages and the parts this spec leaves to you on purpose. Kept apart, each points at the right pages.
 
-**No one tests with a pen between the parts.** The exercise is that nothing needs a person during a stage. 2A ends when its automated checks pass; 2B starts from its tag straight away. A person runs the real-pen tests for every part at the end of the run (see [Tags and the real-pen tests](README.md#tags-and-the-real-pen-tests)).
+**No one tests with a pen between the parts.** The exercise is that nothing needs a person during a stage. 2A ends when its automated checks pass; 2B starts from its tag straight away. A person runs the real-pen tests for every part at the end of the run (see [Tags and the real-pen tests](./#tags-and-the-real-pen-tests)).
 
 **2B keeps 2A working.** 2A's engine lives in `shared/`, and `stage-2a/` keeps its plain page. At the end of 2B, rerun 2A's checks and stage 1's: a change made for the app that breaks the engine shows up there.
 

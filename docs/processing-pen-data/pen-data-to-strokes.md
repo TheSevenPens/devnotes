@@ -1,5 +1,8 @@
 ---
-description: The whole path from pen reports to dabs on the canvas, in order, as the Mac painter does it - every report read, bursts timed, pressure smoothed and curved, position smoothed, the curve reconstructed between reports, dabs spaced for ink, size from pressure and dynamics, taper, and the lift. With the reference code in the web painter and the checks PS1 to PS4.
+description: >-
+  The whole path from pen reports to dabs on the canvas, in order, as the Mac
+  painter does it - every report read, bursts timed, pressure smoothed and
+  curved, position smoothed, the curve reconstructed
 ---
 
 # From pen samples to a good stroke
@@ -16,7 +19,7 @@ The rest of the path matters too. Get any of it wrong and the stroke shows it.
 
 ## The path, in order
 
-```text
+```
   pen reports ─▶ 1 read every one ─▶ 2 time them ─▶ 3 map to the document
               ─▶ 4 keep contacts ─▶ 5 pressure: smooth, then curve
               ─▶ 6 position: smooth ─▶ 7 curve between points
@@ -32,13 +35,13 @@ A painting app needs every position the pen reports, not one per screen refresh.
 
 * **Mac:** set `NSEvent.isMouseCoalescingEnabled = false` while drawing. Pen drags arrive as mouse events with the tablet subtype, and every scored sample in the Mac probe arrived that way. Handle `tabletPoint` events too, and proximity events for the eraser end.
 * **Web:** read `getCoalescedEvents()` on each `pointermove` ([Live input](../build-a-pen-web-app/6-live-input.md)).
-* **Windows:** Wintab delivers packets. Pointer input delivers a history with each message ([Pen input on Windows](../pen-input-on-windows/README.md)).
+* **Windows:** Wintab delivers packets. Pointer input delivers a history with each message ([Pen input on Windows](../pen-input-on-windows/)).
 
 **Measured on the Mac** (macOS 27.2.1, Cintiq 24, [probe results](https://github.com/TheSevenPens/codex-macpendemo-1/blob/dc4dba8/probe/results/comparison.md)):
 
-| Pen | Merging on | Merging off |
-| --- | --- | --- |
-| Art Pen | 58.06 events/s | 116.38 events/s |
+| Pen       | Merging on     | Merging off     |
+| --------- | -------------- | --------------- |
+| Art Pen   | 58.06 events/s | 116.38 events/s |
 | Pro Pen 2 | 58.69 events/s | 170.50 events/s |
 | Pro Pen 3 | 59.00 events/s | 210.28 events/s |
 
@@ -60,9 +63,9 @@ A report with pressure 0 is not part of the stroke. This includes the position s
 
 ### 5. Pressure: smooth it, then curve it
 
-Smooth the raw pressure first, with time-based Basic smoothing. Then apply the [pressure curve](pressure-curves/README.md): low (dead zone), high (saturation) and bend. In this order, a pen that wobbles around the dead zone gives steady ink instead of flickering on and off.
+Smooth the raw pressure first, with time-based Basic smoothing. Then apply the [pressure curve](pressure-curves/): low (dead zone), high (saturation) and bend. In this order, a pen that wobbles around the dead zone gives steady ink instead of flickering on and off.
 
-```text
+```
 k = 1 − exp(−dt / τ)        τ = 120 ms × (amount / 100)^1.6
 pressure = pressure + (raw − pressure) × k
 curved = 0                              if pressure ≤ low
@@ -94,11 +97,11 @@ This is the step most painters leave out. [Freehand curve reconstruction](curve-
 
 ### 8. Space dabs by distance
 
-Walk the path and put a dab every *interval* pixels. Carry the leftover distance from one piece to the next, across reports and frames, so the same path gives the same dabs however it was cut up ([Layer 5](../build-a-pen-web-app/5-brush-engine.md#dabs-spaced-by-distance)). Take the interval from the size of the last dab, so a stroke that thins keeps its dabs joined.
+Walk the path and put a dab every _interval_ pixels. Carry the leftover distance from one piece to the next, across reports and frames, so the same path gives the same dabs however it was cut up ([Layer 5](../build-a-pen-web-app/5-brush-engine.md#dabs-spaced-by-distance)). Take the interval from the size of the last dab, so a stroke that thins keeps its dabs joined.
 
 **Ink spacing.** Overlapping discs of diameter `d`, spaced `s` apart, leave scallops along the edge about `s² / (4d)` deep. At a fixed fraction of `d`, that depth grows with the brush. For a hard round brush, the Mac painter uses:
 
-```text
+```
 interval = max(0.35, min(0.06 × d, √(0.2 × d)))
 ```
 
@@ -108,14 +111,14 @@ Above about 56 px, `√(0.2d)` holds the scallop at 0.05 px for every size. Belo
 
 ### 9. Size each dab
 
-```text
+```
 d = size × curved pressure            (or size × the Size dynamic's output)
 d = max(minimum, d)                   when d > 0; 0 means no dab
 taper: t = clamp(min(along, total − along) / taper, 0, 1)
        d = max(minimum, max(min(1, d), d × t²(3 − 2t)))
 ```
 
-* **Dynamics.** Each setting that can vary (size, opacity, flow, angle, scatter) is driven by one *sensor*: pressure, tilt, bearing, twist, speed or random. Each sensor has its own low, high and bend, using the same curve as pressure. On the Mac, each characteristic in Brush Settings has a small popup that shows the sensor pointing at it, with the thresholds editable on the curve. Measure speed from real reports only, in screen pixels per second, with a 25 ms time constant.
+* **Dynamics.** Each setting that can vary (size, opacity, flow, angle, scatter) is driven by one _sensor_: pressure, tilt, bearing, twist, speed or random. Each sensor has its own low, high and bend, using the same curve as pressure. On the Mac, each characteristic in Brush Settings has a small popup that shows the sensor pointing at it, with the thresholds editable on the curve. Measure speed from real reports only, in screen pixels per second, with a 25 ms time constant.
 * **Watch for zero width.** A preset that drives Size from twist draws nothing when the pen reports no rotation, and most pens don't. The Mac painter warns: "Twist gave zero width. Size DYN → Pressure." Check every sensor a preset uses for a value the pen may never send.
 * **Taper** uses smoothstep, never goes below one pixel, and never goes below the minimum. The end can only be tapered once the pen lifts (step 11).
 
@@ -138,14 +141,14 @@ Run live drawing, the committed stroke, `--replay` of a recording, the benchmark
 
 ## The reference code
 
-| Step | Web reference painter | Mac painter (commit dc4dba8) |
-| --- | --- | --- |
-| 1, 3, 4 | [app.js](../build-a-pen-web-app/reference-painter/src/app.js), [view.js](../build-a-pen-web-app/reference-painter/src/view.js) | `stage-2a/Canvas.swift` (`input`, `route`), `stage-2a/main.swift` (merging off) |
-| 2, 5, 6 | [pressure.js](../build-a-pen-web-app/reference-painter/src/pressure.js) (`spreadBursts`, `SamplePipeline`) | `shared/Input.swift` (`spreadBursts`), `shared/Painter.swift` (`PaintStroke.receive`) |
-| 7 | [curve.js](../build-a-pen-web-app/reference-painter/src/curve.js) (`StrokeCurve`, `CurveFeeder`) | `shared/StrokeCurve.swift` |
-| 8, 9 | [brushes.js](../build-a-pen-web-app/reference-painter/src/brushes.js) (`dabInterval`, `BrushEngine.add`, `diameter`) | `shared/vectors/Spacing.swift` (`dabInterval`), `shared/Painter.swift` (`append`), `shared/Dynamics.swift` |
-| 10 | [brushes.js](../build-a-pen-web-app/reference-painter/src/brushes.js) (`stampRound`) | `shared/Painter.swift` (`stamp`) |
-| 11 | [app.js](../build-a-pen-web-app/reference-painter/src/app.js) (pen up), [brushes.js](../build-a-pen-web-app/reference-painter/src/brushes.js) (`end`) | `shared/Painter.swift` (`finish`, `commit`) |
+| Step    | Web reference painter                                                                                                                                 | Mac painter (commit dc4dba8)                                                                               |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 1, 3, 4 | [app.js](../build-a-pen-web-app/reference-painter/src/app.js), [view.js](../build-a-pen-web-app/reference-painter/src/view.js)                        | `stage-2a/Canvas.swift` (`input`, `route`), `stage-2a/main.swift` (merging off)                            |
+| 2, 5, 6 | [pressure.js](../build-a-pen-web-app/reference-painter/src/pressure.js) (`spreadBursts`, `SamplePipeline`)                                            | `shared/Input.swift` (`spreadBursts`), `shared/Painter.swift` (`PaintStroke.receive`)                      |
+| 7       | [curve.js](../build-a-pen-web-app/reference-painter/src/curve.js) (`StrokeCurve`, `CurveFeeder`)                                                      | `shared/StrokeCurve.swift`                                                                                 |
+| 8, 9    | [brushes.js](../build-a-pen-web-app/reference-painter/src/brushes.js) (`dabInterval`, `BrushEngine.add`, `diameter`)                                  | `shared/vectors/Spacing.swift` (`dabInterval`), `shared/Painter.swift` (`append`), `shared/Dynamics.swift` |
+| 10      | [brushes.js](../build-a-pen-web-app/reference-painter/src/brushes.js) (`stampRound`)                                                                  | `shared/Painter.swift` (`stamp`)                                                                           |
+| 11      | [app.js](../build-a-pen-web-app/reference-painter/src/app.js) (pen up), [brushes.js](../build-a-pen-web-app/reference-painter/src/brushes.js) (`end`) | `shared/Painter.swift` (`finish`, `commit`)                                                                |
 
 In the web painter, `#draw` hands each point from the pipeline to the curve, and `#paint` hands the curve's points to the brush. Each frame also calls `curve.idle()` for the 35 ms pause. In C#, the Windows foundation has the same pieces in `Pen.Strokes` (`StrokeCurve`, `CurveFeeder`, `InkSpacing`), with the same checks.
 
@@ -153,14 +156,14 @@ In the web painter, `#draw` hands each point from the pipeline to the curve, and
 
 Every piece has checks that run without a pen. The web painter runs them in its self-test (`node run-selftest.mjs`), and `check-faults.mjs` puts each fault back to show its check fails.
 
-| Check | What it proves | The fault it catches |
-| --- | --- | --- |
+| Check      | What it proves                                                                                                                                                             | The fault it catches                                                           |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | SF1 to SF8 | Smoothing: off means off, lag is speed × τ, the stroke reaches the pen on lift, the same at 100 and 200 Hz and in bursts ([Smoothing](smoothing-what-the-artist-feels.md)) | Smoothing per event instead of per time, a missing catch-up, bursts not spread |
-| CR1 to CR3 | The curve: a sparse circle stays round, geometry edge cases, pause and lift ([Freehand curve reconstruction](curve-reconstruction.md)) | Straight chords, overshoot at a reversal, a segment drawn twice or never |
-| PS1 | A 300 px round line's edge varies by under 0.25 px; a fixed 10% spacing fails | Ink spacing ignored |
-| PS2 | Pressing harder in place grows the dot; easing off adds nothing | Pressure at rest ignored |
-| PS4 | A round dab's fast middle fill matches the pixel-by-pixel result exactly, at all four anti-aliasing widths | A fast path one pixel off at the boundary |
-| PS3 | Through the whole app, with pen events: halfway between the samples of a 16-chord circle, the ink is within 1.25 px of the circle (measured 0.14 px) | The app skipping the curve, even if the curve's own tests pass |
+| CR1 to CR3 | The curve: a sparse circle stays round, geometry edge cases, pause and lift ([Freehand curve reconstruction](curve-reconstruction.md))                                     | Straight chords, overshoot at a reversal, a segment drawn twice or never       |
+| PS1        | A 300 px round line's edge varies by under 0.25 px; a fixed 10% spacing fails                                                                                              | Ink spacing ignored                                                            |
+| PS2        | Pressing harder in place grows the dot; easing off adds nothing                                                                                                            | Pressure at rest ignored                                                       |
+| PS4        | A round dab's fast middle fill matches the pixel-by-pixel result exactly, at all four anti-aliasing widths                                                                 | A fast path one pixel off at the boundary                                      |
+| PS3        | Through the whole app, with pen events: halfway between the samples of a 16-chord circle, the ink is within 1.25 px of the circle (measured 0.14 px)                       | The app skipping the curve, even if the curve's own tests pass                 |
 
 ## How to judge it with a pen
 

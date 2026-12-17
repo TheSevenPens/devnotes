@@ -1,5 +1,8 @@
 ---
-description: Part 4, page 16. Saving and opening in a browser - Save and Save as with file handles, the download fallback, saving without stopping the artist, encoding only what changed, opening by picker and by drag and drop, recent documents, autosave to the browser's storage with crash recovery, and leaving the page with unsaved work.
+description: >-
+  Part 4, page 16. Saving and opening in a browser - Save and Save as with file
+  handles, the download fallback, saving without stopping the artist, encoding
+  only what changed, opening by picker and by d
 ---
 
 # 16. Saving, opening and autosave
@@ -46,7 +49,7 @@ A 4000 × 3000 layer takes about a quarter of a second to encode as PNG on the m
 
 * **Only encode what changed** since the last save (check SV1). Keep, for each document, the encoded PNG of each layer and mask with the layer's revision (bumped by every change to its pixels: strokes, fills, transforms, undo, redo). At the next save, reuse what has not changed. The fallbacks of page 15 depend on more than their own layer: a clipped layer's fallback changes when its base is painted, so its key includes the base's revision. The merged image and thumbnail change with any layer, and are always redone.
 * **Encode in a worker.** At the start of a save, copy the changed layers' pixels (the history position of that moment is what the file will hold; page 14), and send them to a `Worker`, transferring the copies. The worker converts to straight alpha, compresses with `CompressionStream`, and returns the PNGs. The page keeps painting meanwhile. With tiled layers (Part 2), copy only the tiles, or share them copy-on-write.
-* **Show progress** in the status bar (*Saving Portrait.ora… 60%*), and keep the tab's • until the save has finished.
+* **Show progress** in the status bar (_Saving Portrait.ora… 60%_), and keep the tab's • until the save has finished.
 * **One save at a time** per document. A second Ctrl+S during a save waits for it, and saves again only if there is something new.
 
 ### Browser notes for the worker
@@ -117,15 +120,15 @@ Closing the browser tab or window, or reloading, with unsaved documents: listen 
 
 ## Checks
 
-From the [documents reference](../reference-documents/README.md):
+From the [documents reference](../reference-documents/):
 
-| Check | What it tests | Catches |
-| --- | --- | --- |
-| SV1 | Saving again encodes only what changed: one layer painted, one layer encoded; a clipping base painted, it and the layers clipped to it | Re-encoding everything at every save; stale fallbacks |
-| SV2 | Autosave waits for a pause, never during a stroke, and still runs once a minute under constant change | Snapshots mid-stroke; never saving while the artist keeps working |
-| SV3 | A snapshot that fails halfway leaves the previous one whole and recoverable | Overwriting a snapshot in place |
-| SV4 | Autosave never marks a document saved; a failed save leaves it unsaved; a save that works removes its snapshot | Autosave mistaken for saving |
-| SV5 | A save race made to happen every time: an edit made while a snapshot is being written is written at the next pause; a document saved while its snapshot is being written leaves nothing to recover | Edits lost from autosave; saved documents offered back after a restart |
+| Check | What it tests                                                                                                                                                                                      | Catches                                                                |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| SV1   | Saving again encodes only what changed: one layer painted, one layer encoded; a clipping base painted, it and the layers clipped to it                                                             | Re-encoding everything at every save; stale fallbacks                  |
+| SV2   | Autosave waits for a pause, never during a stroke, and still runs once a minute under constant change                                                                                              | Snapshots mid-stroke; never saving while the artist keeps working      |
+| SV3   | A snapshot that fails halfway leaves the previous one whole and recoverable                                                                                                                        | Overwriting a snapshot in place                                        |
+| SV4   | Autosave never marks a document saved; a failed save leaves it unsaved; a save that works removes its snapshot                                                                                     | Autosave mistaken for saving                                           |
+| SV5   | A save race made to happen every time: an edit made while a snapshot is being written is written at the next pause; a document saved while its snapshot is being written leaves nothing to recover | Edits lost from autosave; saved documents offered back after a restart |
 
 These are tested with a store in memory and a fake clock. In the app, also test with the real storage: fill the quota on purpose, and **crash** the app in the middle of a snapshot. A crash means killing the browser's process, not reloading or navigating away: a page with unsaved work answers those with the `beforeunload` question, which stops an automated test. Gemini's test started Chrome with its own profile folder, stopped the app after the first write of a snapshot, killed Chrome's whole process tree, started Chrome again on the same profile, and checked that recovery offered the previous snapshot ([devnotes #99](https://github.com/TheSevenPens/devnotes/issues/99)). For file handles without a person to click the picker, the **origin private file system** (`navigator.storage.getDirectory()`) gives real `FileSystemFileHandle`s to save to and open from.
 
