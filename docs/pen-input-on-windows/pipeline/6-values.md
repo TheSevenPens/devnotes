@@ -32,7 +32,59 @@ Every API reports these values in its own type, range and encoding, and several 
 
 **The maximum is a range, not a level count.** A Wacom DTH246 over Wintab reports a maximum of 32767 and resolves 8192 levels, in steps of 4. Measured twice on different code paths: 99.8% of the gaps between consecutive distinct pressures are multiples of 4 in WinPenKit's `testdata/wintab-digitizer-stroke-1.75x.csv` (managed, Avalonia sample), and 99.7% in `testdata/winuinative-wintab-hires-stroke.csv` (native C ABI, 1683 points), where the smallest step is exactly 4. No driver declares granularity: Wintab's `AXIS` has `axUnits` and `axResolution`, and for `DVC_NPRESSURE` the driver returns `TU_NONE` and 0 while filling both for X and Y. Granularity can only be observed from a captured stream.
 
-**Pre-normalized pressure removes the device range.** A device with 8192 levels and one with 2048 both become 0.0 to 1.0, and WM\_POINTER's integer field can carry at most 1025 distinct values whatever the device resolves. If you need to model a coarser pen, see [Pressure quantization](../../processing-pen-data/pressure-quantization.md).
+**Pre-normalized pressure removes the device range.** A device with 8192 levels and one with 2048 both become 0.0 to 1.0, and WM\_POINTER's integer field (`POINTER_PEN_INFO.pressure`) can carry at most 1025 distinct values (0 to 1024) whatever the device resolves. If you need to model a coarser pen, see [Pressure quantization](../../processing-pen-data/pressure-quantization.md).
+
+#### Where pressure resolution is gated
+
+The 0–1024 cap is not in the tablet's HID report and not in Windows's kernel pointer stack (`win32k`). It happens specifically when Windows populates the Win32 `POINTER_PEN_INFO.pressure` integer field. Other paths on Windows handle pressure differently:
+
+* **Wintab (`wintab32.dll`)** bypasses the Windows pointer stack entirely and exposes `pkNormalPressure` in the device's own `0..axMax` range.
+* **Win32 `WM_POINTER` + `GetRawPointerDeviceData`** lets an app handling `WM_POINTER` query the device's raw HID Digitizer Tip Pressure usage (`UsagePage = 0x0D`, `Usage = 0x30`) via `GetPointerDeviceProperties` and read the un-normalized `LogicalMin..LogicalMax` values directly from `win32k`, bypassing `POINTER_PEN_INFO.pressure`'s 0–1024 cap. Apps only get this if they explicitly opt in.
+* **WinRT / WinUI 3 (`PointerPointProperties`)** exposes `Pressure` as a `float` (0.0 to 1.0) and also provides `GetUsageValue(0x0D, 0x30)` for raw HID Tip Pressure.
+* **RealTimeStylus / WPF (`StylusPoint`)** carries the device's native pressure range in RTS (`PACKET_NORMAL_PRESSURE`) and a `float` `PressureFactor` in WPF.
+
+Whether WinUI 3's `Pressure` float and WPF's `PressureFactor` preserve more than 1025 distinct steps in practice on an 8192-level tablet — and which creative applications actually call `GetRawPointerDeviceData` on Windows Ink rather than reading `POINTER_PEN_INFO.pressure` — has not yet been measured here.
+
+```mermaid
+flowchart TD
+    HW["1. Pen and Tablet Hardware<br/>Physical force to ADC (e.g. 4K / 8K / 16K)<br/>Gate: sensor noise floor, missing codes, pressure scan rate (Hz)"]
+    HID["USB / Bluetooth HID Report<br/>Vendor HID and/or HID Digitizer Tip Pressure (Page 0x0D, Usage 0x30)<br/>Full native LogicalMin..LogicalMax"]
+    DRV["2. Tablet Driver (Wacom / Huion / XP-Pen)<br/>Optional driver pressure curve applied at full native resolution<br/>Splits into two paths when 'Use Windows Ink' is enabled"]
+
+    HW --> HID --> DRV
+
+    subgraph WINTAB_PATH ["Path A: Wintab (bypasses Windows pointer stack)"]
+        WT["wintab32.dll -> pkNormalPressure (0..axMax)<br/>No 1,024 OS gate (full native levels)<br/>Note: axMax is a range, not a level count<br/>(e.g. Wacom DTH246: 0..32767 in steps of 4 = 8,192 levels)"]
+    end
+
+    subgraph WIN_PATH ["Path B: Windows Pointer Input Stack (win32k)"]
+        WIN32K["win32k Pointer Stack<br/>Holds full-res raw HID Tip Pressure (0..4095 / 8191 / 16383)"]
+
+        WMP["Win32 WM_POINTER: GetPointerPenInfo()<br/>POINTER_PEN_INFO.pressure<br/>Gate: hard-capped at 0..1024 (1,025 integers)<br/>Inherited by Qt/Krita (WinInk), WinForms WM_POINTER, Chromium"]
+
+        RAW["Win32 WM_POINTER + GetRawPointerDeviceData()<br/>Reads raw HID Usage 0x0D / 0x30<br/>No 1,024 gate (full native HID range; requires explicit opt-in)"]
+
+        WINRT["WinRT / UWP / WinUI 3<br/>PointerPointProperties.Pressure (float 0.0-1.0)<br/>and GetUsageValue(0x0D, 0x30)<br/>Float plus raw HID path (needs empirical check per driver)"]
+
+        RTS["RealTimeStylus (RTS) / WPF StylusPoint<br/>PACKET_NORMAL_PRESSURE -> PressureFactor (float)<br/>Native range in RTS; modern WPF routing needs empirical check"]
+
+        WIN32K --> WMP
+        WIN32K --> RAW
+        WIN32K --> WINRT
+        WIN32K --> RTS
+    end
+
+    DRV -->|"Always available"| WT
+    DRV -->|"When 'Use Windows Ink' is ON"| WIN32K
+
+    APP["4. Creative App and Brush Engine<br/>Gate: app pressure curve (stretches whatever survived upstream)<br/>Masking: between-packet dab interpolation and optional smoothing<br/>Output: sub-pixel AA brush, 8-bit vs 16-bit alpha, or 3D float mesh"]
+
+    WT --> APP
+    WMP --> APP
+    RAW --> APP
+    WINRT --> APP
+    RTS --> APP
+```
 
 ### Tilt and twist
 
