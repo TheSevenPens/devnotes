@@ -47,26 +47,27 @@ Whether WinUI 3's `Pressure` float and WPF's `PressureFactor` preserve more than
 
 ```mermaid
 flowchart TD
-    HW["#1 Pen and tablet hardware<br/>Output: Full native pressure resolution (e.g. 4K / 8K / 16K)"]
-    HID["#2 HID report<br/>Output: Full native pressure resolution (LogicalMin..LogicalMax)"]
-    DRV["#3 Tablet driver<br/>Output: Full native pressure resolution<br/>(Splits into two paths when 'Use Windows Ink' is enabled)"]
+    HW["#1 Pen and tablet hardware<br/>Full native pressure resolution"]
+    HID["#2 HID report<br/>Full native pressure resolution"]
+    DRV["#3 Tablet driver<br/>Full native pressure resolution"]
+    DEC{"#4 Is Windows Ink enabled?"}
 
-    HW --> HID --> DRV
+    HW --> HID --> DRV --> DEC
 
     subgraph WINTAB_PATH ["Path A: Wintab"]
-        WT["#4 Wintab (wintab32.dll)<br/>Output: Full native pressure resolution<br/>(pkNormalPressure, 0..axMax — no 1,024 gate)"]
+        WT["#5 Wintab<br/>Full native pressure resolution"]
     end
 
     subgraph WIN_PATH ["Path B: Windows Pointer Input Stack"]
-        WIN32K["#5 win32k pointer stack<br/>Output: Full native pressure resolution<br/>(Raw HID Tip Pressure 0x0D / 0x30 kept intact)"]
+        WIN32K["#6 win32k pointer stack<br/>Full native pressure resolution"]
 
-        WMP["#6 Win32 WM_POINTER (GetPointerPenInfo)<br/>Output: CAPPED at 0..1024 (1,025 integers)<br/>(POINTER_PEN_INFO.pressure — 1,024 gate)"]
+        WMP["#7 Win32 WM_POINTER<br/>Capped at 0..1024"]
 
-        RAW["#7 Win32 WM_POINTER + GetRawPointerDeviceData()<br/>Output: Full native pressure resolution<br/>(Raw HID 0x0D / 0x30 — bypasses 1,024 gate)"]
+        RAW["#8 Win32 WM_POINTER + GetRawPointerDeviceData<br/>Full native pressure resolution"]
 
-        WINRT["#8 WinRT / WinUI 3 (PointerPointProperties)<br/>Output: float 0.0-1.0 (Pressure) or full native (GetUsageValue)<br/>(Actual float step count unverified)"]
+        WINRT["#9 WinRT / WinUI 3<br/>Normalized 0.0 to 1.0 (resolution unverified)<br/>or full native pressure resolution"]
 
-        RTS["#9 RealTimeStylus / WPF (StylusPoint)<br/>Output: Native range (RTS) / float 0.0-1.0 (WPF)<br/>(Modern WPF step count unverified)"]
+        RTS["#10 RealTimeStylus / WPF<br/>Full native pressure resolution (RTS)<br/>or normalized 0.0 to 1.0 (WPF, resolution unverified)"]
 
         WIN32K --> WMP
         WIN32K --> RAW
@@ -74,10 +75,10 @@ flowchart TD
         WIN32K --> RTS
     end
 
-    DRV -->|"Always available"| WT
-    DRV -->|"When 'Use Windows Ink' is ON"| WIN32K
+    DEC -->|"Always available"| WT
+    DEC -->|"Yes"| WIN32K
 
-    APP["#10 Creative app<br/>Receives the output pressure resolution of its chosen API"]
+    APP["#11 Creative app<br/>Uses the pressure resolution of its chosen API"]
 
     WT --> APP
     WMP --> APP
