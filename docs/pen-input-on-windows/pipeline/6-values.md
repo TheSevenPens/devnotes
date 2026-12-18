@@ -47,26 +47,26 @@ Whether WinUI 3's `Pressure` float and WPF's `PressureFactor` preserve more than
 
 ```mermaid
 flowchart TD
-    HW["1. Pen and Tablet Hardware<br/>Physical force to ADC (e.g. 4K / 8K / 16K)<br/>Gate: sensor noise floor, missing codes, pressure scan rate (Hz)"]
-    HID["USB / Bluetooth HID Report<br/>Vendor HID and/or HID Digitizer Tip Pressure (Page 0x0D, Usage 0x30)<br/>Full native LogicalMin..LogicalMax"]
-    DRV["2. Tablet Driver (Wacom / Huion / XP-Pen)<br/>Optional driver pressure curve applied at full native resolution<br/>Splits into two paths when 'Use Windows Ink' is enabled"]
+    HW["#1 Pen and tablet hardware<br/>Output: Full native pressure resolution (e.g. 4K / 8K / 16K)"]
+    HID["#2 HID report<br/>Output: Full native pressure resolution (LogicalMin..LogicalMax)"]
+    DRV["#3 Tablet driver<br/>Output: Full native pressure resolution<br/>(Splits into two paths when 'Use Windows Ink' is enabled)"]
 
     HW --> HID --> DRV
 
-    subgraph WINTAB_PATH ["Path A: Wintab (bypasses Windows pointer stack)"]
-        WT["wintab32.dll -> pkNormalPressure (0..axMax)<br/>No 1,024 OS gate (full native levels)<br/>Note: axMax is a range, not a level count<br/>(e.g. Wacom DTH246: 0..32767 in steps of 4 = 8,192 levels)"]
+    subgraph WINTAB_PATH ["Path A: Wintab"]
+        WT["#4 Wintab (wintab32.dll)<br/>Output: Full native pressure resolution<br/>(pkNormalPressure, 0..axMax — no 1,024 gate)"]
     end
 
-    subgraph WIN_PATH ["Path B: Windows Pointer Input Stack (win32k)"]
-        WIN32K["win32k Pointer Stack<br/>Holds full-res raw HID Tip Pressure (0..4095 / 8191 / 16383)"]
+    subgraph WIN_PATH ["Path B: Windows Pointer Input Stack"]
+        WIN32K["#5 win32k pointer stack<br/>Output: Full native pressure resolution<br/>(Raw HID Tip Pressure 0x0D / 0x30 kept intact)"]
 
-        WMP["Win32 WM_POINTER: GetPointerPenInfo()<br/>POINTER_PEN_INFO.pressure<br/>Gate: hard-capped at 0..1024 (1,025 integers)<br/>Inherited by Qt/Krita (WinInk), WinForms WM_POINTER, Chromium"]
+        WMP["#6 Win32 WM_POINTER (GetPointerPenInfo)<br/>Output: CAPPED at 0..1024 (1,025 integers)<br/>(POINTER_PEN_INFO.pressure — 1,024 gate)"]
 
-        RAW["Win32 WM_POINTER + GetRawPointerDeviceData()<br/>Reads raw HID Usage 0x0D / 0x30<br/>No 1,024 gate (full native HID range; requires explicit opt-in)"]
+        RAW["#7 Win32 WM_POINTER + GetRawPointerDeviceData()<br/>Output: Full native pressure resolution<br/>(Raw HID 0x0D / 0x30 — bypasses 1,024 gate)"]
 
-        WINRT["WinRT / UWP / WinUI 3<br/>PointerPointProperties.Pressure (float 0.0-1.0)<br/>and GetUsageValue(0x0D, 0x30)<br/>Float plus raw HID path (needs empirical check per driver)"]
+        WINRT["#8 WinRT / WinUI 3 (PointerPointProperties)<br/>Output: float 0.0-1.0 (Pressure) or full native (GetUsageValue)<br/>(Actual float step count unverified)"]
 
-        RTS["RealTimeStylus (RTS) / WPF StylusPoint<br/>PACKET_NORMAL_PRESSURE -> PressureFactor (float)<br/>Native range in RTS; modern WPF routing needs empirical check"]
+        RTS["#9 RealTimeStylus / WPF (StylusPoint)<br/>Output: Native range (RTS) / float 0.0-1.0 (WPF)<br/>(Modern WPF step count unverified)"]
 
         WIN32K --> WMP
         WIN32K --> RAW
@@ -77,7 +77,7 @@ flowchart TD
     DRV -->|"Always available"| WT
     DRV -->|"When 'Use Windows Ink' is ON"| WIN32K
 
-    APP["4. Creative App and Brush Engine<br/>Gate: app pressure curve (stretches whatever survived upstream)<br/>Masking: between-packet dab interpolation and optional smoothing<br/>Output: sub-pixel AA brush, 8-bit vs 16-bit alpha, or 3D float mesh"]
+    APP["#10 Creative app<br/>Receives the output pressure resolution of its chosen API"]
 
     WT --> APP
     WMP --> APP
