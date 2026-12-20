@@ -145,6 +145,8 @@ This round trip is **exact** for every value at every alpha: the straight value 
 
 **Do not encode layers with `canvas.toBlob()` or `convertToBlob()`.** A 2D canvas keeps its pixels premultiplied inside the browser, and putting straight pixels in to get a PNG out rounds partly transparent colors on the way, differently in each browser; soft brush edges come back slightly changed, a little more at each save. Encode PNGs yourself: rows, a filter byte, `CompressionStream('deflate')`, chunks with CRCs; the reference's `png.js` is about 80 lines. **Two kinds of compression, easily mixed up:** PNG's image data is a _zlib_ stream, `CompressionStream('deflate')`; a zip entry is _raw_ deflate, `CompressionStream('deflate-raw')`. Each gives files the other cannot read. Decoding with `createImageBitmap()` has the same problem for partly transparent pixels, so decode the PNGs this app writes yourself too, and use the browser only for kinds you do not handle.
 
+**Never save layers in a lossy format.** Concept Brute saves its canvas chunks as WebP at quality 0.95 ([Concept Brute](../misc/concept-brute.md#architecture)). Every save of a reopened chunk compresses it again, so a painting worked on over many sessions slowly loses detail.
+
 ## The same document, the same bytes
 
 Make saving **deterministic**: the same document gives the same file, byte for byte, and opening a file and saving it again without changes gives the file back (check OR7). Then an artist's sync tool or backup sees no change when there is none, and a check can compare files directly. That means:
