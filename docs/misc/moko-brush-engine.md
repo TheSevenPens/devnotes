@@ -9,7 +9,7 @@ description: >-
 
 Moko is a painting app by Marc Brunet (Cubebrush), built on Electron. Its pen input is in [How Moko handles pen input](moko-pen-input.md), and how it stores the canvas and draws dabs on the GPU is in [Moko's GPU canvas](moko-gpu-canvas.md#brush-dabs). This page is about the brush itself: what a brush is made of, and the kinds of paint it can simulate.
 
-> **Read from version 1.0.0 only,** on 15 December 2026, the day after its release. **Take another pass at a later version.** The Mac build's brush code is byte-identical to the Windows build's, so this page applies to both ([Moko's GPU canvas](moko-gpu-canvas.md#macos)).
+> **Read from version 1.0.0** on 15 December 2026, the day after its release, **and checked against the Windows build of 1.0.1** on 24 December. [What the update changed](moko-brush-engine.md#what-the-update-changed) lists the differences. **Take another pass at a later version.** In 1.0.0 the Mac build's brush code was byte-identical to the Windows build's ([Moko's GPU canvas](moko-gpu-canvas.md#macos)); the 1.0.1 Mac build has not been compared.
 >
 > **How sure each part is.** Three sources, each marked: **brush pack** (the default brushes' settings, a plain JSON file), **shader** (WGSL source, which ships readable inside the minified bundle, comments included), and **minified** (the page's JavaScript, which could be read wrong in small ways). The original review was static. The later Mac comparison includes Seven’s visual observation. We have no instrumented Moko stroke measurements.
 
@@ -20,9 +20,19 @@ Moko is a painting app by Marc Brunet (Cubebrush), built on Electron. Its pen in
 * **Image tips are mip-filtered** by the dab's size on screen, so a textured tip shrunk small does not break into holes.
 * **Paint simulations sit on top of the dabs:** smudge, a mixer with pigment mixing, watercolor, and "natural" oil brushes with per-bristle paint and height.
 
+## What the update changed
+
+The excerpts of the dab, mixing and bristle shaders we had kept from 1.0.0 are all still there, unchanged apart from layout and minified names. The changes are in the defaults and around the engine:
+
+* **Pigment mixing is now the default for smudge and mixer brushes.** All 20 of them in the default pack use it. In 1.0.0, 13 did; the others mixed as plain color. Other modes can still be chosen. **Brush pack.**
+* **One pressure curve can drive every brush,** in place of each brush's own ([pressure](moko-pen-input.md#pressure)). **Minified.**
+* **Watercolor keeps spreading after the pen lifts,** according to the release notes. The pack's setting for it (`settle`, 1.2 seconds on all seven watercolor brushes) and the code that runs it were already in 1.0.0, so what changed there was not found. The loop updates one painted area at a time, at most about 30 times a second, and stops early when the next stroke starts. **Brush pack, minified.**
+* **The default pack** still has 77 brushes in nine groups. Nine brushes and one group were renamed; apart from color mixing, no brush's paint settings changed. **Brush pack.**
+* **Imports,** from the release notes: some Clip Studio brushes that came in upside down are now upright, and Photoshop brush files can be up to 2 GB.
+
 ## Freehand curves
 
-**Mac 1.0.0, minified.** The shipped JavaScript contains a separate curve step even with the stabilizer at zero. Follow `feedCurvePoint`, `stampCurve`, `walkTo` and `flushCurve` in the main renderer bundle. The first three points allow the first span to be drawn. Four points then supply the neighbors for each interior span. The final span is flushed on release.
+**Mac 1.0.0, minified; the 1.0.1 Windows build has the same functions, precision and step cap.** The shipped JavaScript contains a separate curve step even with the stabilizer at zero. Follow `feedCurvePoint`, `stampCurve`, `walkTo` and `flushCurve` in the main renderer bundle. The first three points allow the first span to be drawn. Four points then supply the neighbors for each interior span. The final span is flushed on release.
 
 The curve evaluator uses the cubic Hermite basis with distance-aware, limited derivatives. It can take a straight path across an isolated gap. It subdivides according to the bend and view scale, with a 0.12 px precision parameter and a cap of 128 steps. The distance walker receives intermediate positions, pressure and pen data. Leftover distance carries forward to the next piece.
 
@@ -30,7 +40,7 @@ This explains how a brush with zero stabilization can still draw smooth fast arc
 
 ## What a brush is made of
 
-**Brush pack.** The default pack (`mb-foundations`, a 10 MB zip) is a manifest plus one image per tip: 77 brushes in nine groups, such as Pencil Wands, Ink Quills, Watercolor Potions and Bristle Beasts. Each brush has about 60 settings:
+**Brush pack.** The default pack (`mb-foundations`, a 10 MB zip) is a manifest plus one image per tip: 77 brushes in nine groups, such as Pencil Wands, Ink Quills, Watercolor Potions and Beast Bristles. Each brush has about 60 settings:
 
 | Group          | Settings                                                                                                                                                                                         |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -63,7 +73,7 @@ Every pressure-driven setting has a minimum, as Photoshop's do: a Pixie pencil's
 These change the dab from "stamp a color" to "move paint".
 
 * **Smudge** (8 default brushes). A strength, finger painting, and whether to sample all layers, with dynamics for wetness and mix. **Brush pack, shader.**
-* **Mixer** (12). The brush carries paint: `wet`, `load` and `mix`, auto clean and auto load, and a `colorMixing` setting. **Pigment mixing** uses a **Mixbox** lookup table, loaded as a 3D texture labelled "Moko Mixbox LUT", so blue and yellow make green rather than grey. **Brush pack, minified.**
+* **Mixer** (12). The brush carries paint: `wet`, `load` and `mix`, auto clean and auto load, and a `colorMixing` setting. **Pigment mixing** uses a **Mixbox** lookup table, loaded as a 3D texture labelled "Moko Mixbox LUT", so blue and yellow make green rather than grey. Since 1.0.1 every default smudge and mixer brush uses it. **Brush pack, minified.**
 * **Watercolor** (7). Water, pigment, spread, edge, granulation, roughness, staining, paper wetness, drying, settle, charge, pull and glaze. **Brush pack;** the shader has watercolor grain and mixing functions.
 * **Natural** (7, all `oil`). Mix, load, drag, viscosity, bristles, length, dryness and stretch. **Shader:** each bristle has its own paint load at the stroke's start, drifts along the stroke on two slow waves, and releases and runs dry at its own rate; fast strokes stretch the waves. The paint leaves height, which later strokes rework. The shader comments read like a design log: "Marc preferred r6's bristle variation, so the r6 model is back".
 * **Paper.** A 5.6 MB canvas heightmap ships with the app, with paper settings for scale, depth and contact, and the shaders have paper-height functions. Which paint types react to it was not traced. **Minified, shader.**

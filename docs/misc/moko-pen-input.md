@@ -6,7 +6,7 @@ description: How Moko, an Electron painting app, handles pen and tablet input on
 
 Moko is a painting app by Marc Brunet (Cubebrush). Its GPU canvas and its brushes have pages of their own: [Moko's GPU canvas](moko-gpu-canvas.md) and [Moko's brush engine](moko-brush-engine.md). It is an Electron app: a web page that paints with WebGPU, inside Chromium, with a few native helpers. That makes it the closest shipping example of what these notes' web track builds, and its code works around several problems the notes describe.
 
-> **Read from version 1.0.0 only.** Moko 1.0.0 (Electron 43.8.7, Chromium 150) was released on 14 December 2026, and read the next day. Everything here comes from its installed code, not from running it with a tablet, except where [macOS](#macos) says otherwise. Outside that section, "code" means the Windows build. **Take another pass at a later version:** a 1.0 changes quickly, and several of its workarounds are dated weeks before release.
+> **Read from versions 1.0.0 and 1.0.1.** Moko 1.0.0 (Electron 43.8.7, Chromium 150) was released on 14 December 2026, and read the next day. The Windows build of 1.0.1 (built 23 December 2026, same Electron) was compared with it on 24 December; [What the update changed](#what-the-update-changed) lists the differences. **The [macOS](#macos) section is still 1.0.0:** the 1.0.1 Mac build has not been read. Everything here comes from the installed code, not from running it with a tablet, except where the macOS section says otherwise. Outside that section, "code" means the Windows build. **Take another pass at a later version.**
 >
 > **How sure each part is.** The main-process files ship as readable source with long comments; statements from them are marked **code**. The page's own code ships as a minified bundle; statements from it are marked **minified**, and could be off in small ways. Only one thing here is **measured**: the pressure steps on macOS.
 
@@ -17,6 +17,14 @@ Moko is a painting app by Marc Brunet (Cubebrush). Its GPU canvas and its brushe
 * **Electron's main thread is the input thread.** Moko never starts a process or does slow work on it.
 * **On macOS none of that exists.** Moko has only Chromium's pointer events there, probably at about half the rate the pen can give (worked out, not measured).
 * **Every repair writes a short, private log line,** so a user's tablet problem can be diagnosed from one log file.
+
+## What the update changed
+
+**Almost nothing in the pen path.** The Windows files for WinTab, pen history, pointer history, the side-button relay, helper starting, frame pacing and title-bar dragging are byte-identical to 1.0.0's. **(code)** The page's coalesced events, eraser handling, popup clocks, first-dab pressure, pressure easing, gap filling and history merging are the same code apart from renamed variables. **(minified)** What did change:
+
+* **WinTab pressure reaches more tools:** Lasso Paint, Liquify, the Magic Fill Brush and the Pen tool, according to the release notes. How it does that is under [WinTab](#wintab-in-an-electron-app).
+* **One pressure curve for all brushes,** as an option ([Pressure](#pressure)).
+* **A failed stroke is taken back more carefully.** When painting fails part-way, for example because the GPU device was lost, the page now restores the tiles of every stroke that has no History entry yet, not only the current one. **(minified)**
 
 ## The layers
 
@@ -55,6 +63,8 @@ WinTab is opt-in, labelled *WinTab (experimental)*, and the hint tells the user 
 * **One context per window.** Some drivers, Huion's among them, feed only the context of the window in front, so each floating window has its own readers. When focus moves, the new window starts reading first and the old one stops 100 ms later.
 * **Fusing by time.** For each mouse event, Moko uses the latest packet only if it arrived within 50 ms, then the packet nearest the event's `timeStamp`.
 * **Sub-pixel positions.** Moko learns the offset between the two streams and uses WinTab's finer position when it agrees with the mouse event within 0.75 device pixels.
+* **No pressure left over from the last stroke (1.0.1).** A mouse press can arrive before its first WinTab packet, when the newest packet still belongs to the previous contact. 1.0.1 remembers when the last contact ended and marks such a sample as stale. Lasso Paint and the other tools that ask for the pen's pressure then see "no reading yet" instead of the old value.
+* **Pressure for a tap (1.0.1).** Tools that place points, such as Lasso Paint's polygon, take the firmest packet between press and release, so a short tap still gets a real pressure even if no move event fell inside it.
 
 ## The pen side button under Windows Ink
 
@@ -70,9 +80,12 @@ Moko places the press at the last pen hover point and offers it to the page, whi
 
 * **First-dab pressure** (Moko's #1301). When pressure drives size, the press's pressure is compared with the next samples; if the first dab is more than 0.04 above the pen's reading, the lower value is used, so a stroke does not start with a blob. **(minified)**
 * **Easing with a fast release.** Pressure is eased part of the way towards each new reading, but when the eased value runs more than 0.04 above the pen it snaps to the pen and follows it exactly while pressure keeps falling. Small jitters are smoothed; lifts stay crisp. **(minified)** Compare [Pressure smoothing is separate](../processing-pen-data/smoothing-what-the-artist-feels.md#pressure-smoothing-is-separate).
+* **One curve for all brushes (1.0.1).** *All brushes*, under the pressure graph, replaces each brush's own pressure curve with a shared one. It starts as a copy of the current brush's curve, and turning it off brings the brushes' own curves back. **(minified)**
 * **Stabilizers:** *Smooth*, and *Rope* with a rope length, a pulled string. **(minified)**
 
 ## macOS
+
+> **Version 1.0.0.** The 1.0.1 Mac build has not been read. The page code for tablets that arrive as a mouse is unchanged in the 1.0.1 Windows build, and in 1.0.0 both platforms shipped the same page code, but nothing below was rechecked on a Mac.
 
 Read on 15 December 2026 from the Mac build of 1.0.0 (Electron 43.8.7, Chromium 150.0.7871.250, the versions the Windows build has), on an M4 Pro Mac mini with macOS 27.2.1 and a Wacom Cintiq 24 Touch.
 
@@ -144,6 +157,7 @@ These need a person with the pen, or a second machine: which `pointerType` the C
 * **No process starts on the main thread** (Moko's #925). Node's `spawn` blocks until Windows' `CreateProcess` returns; on one test machine an antivirus held each new helper about 26 s, so the page never loaded. Every helper now starts on a worker thread, and the helpers start before they are needed, never during a stroke.
 * **Occlusion detection off.** Chromium's `CalculateNativeWinOcclusion` "misfires on some setups and throttles a visibly-focused window's rAF to ~1fps", so Moko disables it.
 * **The fast GPU** (Moko's #846). WebGPU's `powerPreference` is ignored on Windows, so Moko asks Chromium for the high-performance GPU with a command-line switch.
+* **Small machines (1.0.1).** On Windows PCs with 4 GB of RAM or less, Moko turns off resource suballocation in Dawn, Chromium's WebGPU layer (`disable_resource_suballocation`).
 * **GPU recovery.** After a GPU reset Chromium can block 3D APIs for the page until restart; Moko turns that off so it can create a new WebGPU device.
 * **Frame pacing per monitor.** When the window sits on a secondary monitor whose refresh rate differs from the primary's by more than 5 Hz, the page paces frames to the window's own rate.
 * **Pen drag on the title bar.** A pen or touch drag on the custom title bar moves the window, because native window dragging does not always work with a pen.
