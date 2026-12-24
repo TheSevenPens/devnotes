@@ -116,13 +116,13 @@ Each of these is a simulation of its own, with state textures beside the color:
 
 ### Input
 
-| | Concept Brute | Moko 1.0.0 | Krita |
+| | Concept Brute | Moko 1.0.1 | Krita |
 | --- | --- | --- | --- |
 | Platform | Browser page | Electron (Chromium) with native helpers | Native, through Qt |
 | Pen APIs | Pointer events only | Pointer events, plus native recovery of lost Windows samples, and WinTab in a helper process | WinTab or Windows Ink on Windows, through Qt's tablet events |
 | Samples painted | Coalesced, decimated per frame under load (24 or 6 per frame) | Coalesced, plus `pointerrawupdate` in some places. No per-frame cap found | Every tablet event Qt delivers |
 | First pressure | Replaced by the second sample's | Can wait for the next samples and use theirs | Not checked |
-| Pressure response | Influence (linear blend or power), smoothed over time | Five-point curve per brush, with a minimum. Eased, with a fast fall | Global curve, plus a curve per setting and sensor |
+| Pressure response | Influence (linear blend or power), smoothed over time | Five-point curve per brush, or one shared by all brushes, with a minimum. Eased, with a fast fall | Global curve, plus a curve per setting and sensor |
 | Tilt and twist | Tilt in dry media only. Twist unused | Read, from pointer events or WinTab | Sensors for tilt, rotation, tangential pressure |
 | Eraser end | Not handled | Treated as a tip | Its own tool and preset |
 | Between samples | Midpoint quadratic Bézier (does not pass through samples) | Limited cubic Hermite through samples, subdivided by zoom | Cubic Bézier through samples |
@@ -130,7 +130,7 @@ Each of these is a simulation of its own, with state textures beside the color:
 
 ### Brush engine
 
-| | Concept Brute | Moko 1.0.0 | Krita |
+| | Concept Brute | Moko 1.0.1 | Krita |
 | --- | --- | --- | --- |
 | Model | A dab engine plus one simulation per medium | Photoshop's brush model, with paint modules (mixer, watercolor, natural) | Many brush engines (pixel, color smudge, bristle, and others) with shared sensors |
 | GPU | WebGL2 for every tool | WebGPU | CPU painting, GPU display |
